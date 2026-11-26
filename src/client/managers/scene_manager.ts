@@ -50,6 +50,7 @@ import { NodeMaterialManager } from './node_material_manager';
 import { OverlayManager } from './overlay_manager';
 import { SkyManager } from './sky_manager';
 import { VisualEffectsManager } from './visual_effects_manager';
+import { WaterManager } from './water_manager';
 
 import type { EffectType } from '../types/effects';
 import type { Environment, LightConfig, ColliderType } from '../types/environment';
@@ -78,6 +79,8 @@ export class SceneManager {
 
   // Default light tracking
   private defaultLight: BABYLON.HemisphericLight | null = null;
+
+  private waterManager: WaterManager | null = null;
 
   private sceneOptimizer: InstanceType<typeof SceneOptimizer> | null = null;
   private sceneOptimizerStarted = false;
@@ -314,6 +317,11 @@ export class SceneManager {
     AudioManager.removeAmbientSounds();
     // Dispose existing environment lights
     this.disposeEnvironmentLights();
+    // Dispose existing water manager
+    if (this.waterManager) {
+      this.waterManager.dispose();
+      this.waterManager = null;
+    }
 
     try {
       this.discardEnvironmentHiddenTracking();
@@ -348,6 +356,10 @@ export class SceneManager {
             }
           }
         }
+
+        // Apply water shaders to water meshes
+        this.waterManager = new WaterManager(this.scene);
+        this.waterManager.applyToMeshes(result.meshes);
 
         // Keep env invisible until character GLB is attached and physics is resumed (boot + switch).
         this.stashEnvironmentMeshesHidden(result.meshes);
@@ -1320,6 +1332,11 @@ export class SceneManager {
     }
     if (this.smoothFollowController) {
       this.smoothFollowController.dispose();
+    }
+
+    if (this.waterManager) {
+      this.waterManager.dispose();
+      this.waterManager = null;
     }
 
     CameraManager.dispose();

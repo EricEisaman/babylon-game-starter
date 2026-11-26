@@ -178,6 +178,25 @@ export const ASSETS = {
   ] satisfies readonly Character[],
   ENVIRONMENTS: [
     {
+      name: 'Forest',
+      isDefault: true,
+      model:
+        'https://raw.githubusercontent.com/EricEisaman/assets/main/environment/forest_lake.glb',
+      lightmap: '',
+      scale: 8,
+      sky: {
+        TEXTURE_URL:
+          'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/images/skies/light-blue-sky-over-grassy-plain.png',
+        ROTATION_Y: 0,
+        BLUR: 0.2,
+        TYPE: 'SPHERE' satisfies SkyType
+      },
+      lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
+      physicsObjects: EMPTY_PHYSICS_OBJECTS,
+      spawnPoint: new BABYLON.Vector3(0, 20, 0),
+      spawnRotation: new BABYLON.Vector3(0, 0, 0)
+    },
+    {
       name: 'Level Test',
       model:
         'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/models/environments/levelTest/levelTest.glb',
@@ -915,7 +934,7 @@ export const ASSETS = {
       // Authored in the same untransformed space; SceneManager skips GLB X-invert/lightmap.
       // Physics bodies attach only to colliderMesh inside loadSplatEnvironment — never to the splat.
       name: 'Tropical Compound',
-      isDefault: true,
+      isDefault: false,
       model: '', // unused for splat environments (splat gate owns load)
       cameraOffset: new BABYLON.Vector3(0, 0.5, -4.5),
       splat: {
