@@ -178,29 +178,6 @@ export const ASSETS = {
   ] satisfies readonly Character[],
   ENVIRONMENTS: [
     {
-      name: 'Forest',
-      isDefault: true,
-      model:
-        'https://raw.githubusercontent.com/EricEisaman/assets/main/environment/forest_lake.glb',
-      lightmap: '',
-      scale: 8,
-      backgroundMusic: {
-        url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/audio/ambience/meadow.mp3',
-        volume: 0.09
-      },
-      sky: {
-        TEXTURE_URL:
-          'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/images/skies/light-blue-sky-over-grassy-plain.png',
-        ROTATION_Y: 0,
-        BLUR: 0.2,
-        TYPE: 'SPHERE' satisfies SkyType
-      },
-      lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
-      physicsObjects: EMPTY_PHYSICS_OBJECTS,
-      spawnPoint: new BABYLON.Vector3(0, 20, 0),
-      spawnRotation: new BABYLON.Vector3(0, 0, 0)
-    },
-    {
       name: 'Level Test',
       model:
         'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/models/environments/levelTest/levelTest.glb',

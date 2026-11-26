@@ -154,7 +154,7 @@ export default defineConfig(async () => {
       }
     },
     build: {
-      target: 'es2020',
+      target: 'ES2020',
       outDir: distOutDir,
       sourcemap: true,
       emptyOutDir: true
