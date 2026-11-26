@@ -66,8 +66,34 @@ function hasSkipPhysicsMetadata(mesh: BABYLON.AbstractMesh): boolean {
     }
     node = node.parent;
   }
+
+  // Auto-skip physics for foliage imposters and decorative meshes
+  const meshName = mesh.name.toLowerCase();
+  const foliagePatterns = [
+    'foliage',
+    'imposter',
+    'tree',
+    'trees',
+    'bush',
+    'bushes',
+    'shrub',
+    'shrubs',
+    'grass',
+    'plant',
+    'plants',
+    'leaf',
+    'leaves'
+  ];
+
+  for (const pattern of foliagePatterns) {
+    if (meshName.includes(pattern)) {
+      return true;
+    }
+  }
+
   return false;
 }
+
 
 export class SceneManager {
   private readonly scene: BABYLON.Scene;
