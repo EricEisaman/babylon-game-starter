@@ -16,8 +16,8 @@
 - Last updated: 2026-12-21
 - Current phase: D (vehicles manager). C1-C7 lake world ported and verified live; D1 procedural boat spawn landed. I1 and I2 pulled forward into D1 per section 18. Every phase item carries files, dependencies, and a done condition per section 20.
 - Code changes so far: src/client/config/water.ts (B2), src/client/config/vehicles.ts (B3), src/client/config/input_keys.ts (B4), src/client/config/assets.ts (Forest environment entry, H2 default, vehicles section), src/client/types/environment.ts (water + vehicles fields), src/client/types/vehicles.ts (section 18 spawn shape), src/client/managers/water_manager.ts plus 18 modules under src/client/managers/water/ (C1, C6), src/client/managers/vehicles_manager.ts plus src/client/managers/vehicles/lake_launch.ts and lake_kayak.ts (D1), and src/client/managers/scene_manager.ts (water + vehicles lifecycle branches). Committed and pushed on dec26 as 6cb5f2d (C1+C6) and the D1 commit; verify branch state before new work.
-- Checklist: 23 of 60 phase items done (A1 to A9, A10, A11, B1, B2, B3, B4, B5, J1, C1, C6, H2, D1, I1, I2).
-- Next unblocked items: C2, C4, I3. D2 depends on C4; J2 remains blocked on D4; F1 blocked on D2. H1 stays open for sky/ambience/behaviors and observer-order verification (terrain collider, vehicles section, and world geometry now landed).
+- Checklist: 23 of 61 phase items done (A1 to A9, A10, A11, B1, B2, B3, B4, B5, J1, C1, C6, H2, D1, I1, I2). E0 FSM infrastructure added 2026-12-21.
+- Next unblocked items: C2, C4, I3, E0. D2 depends on C4; J2 remains blocked on D4; F1 blocked on D2. H1 stays open for sky/ambience/behaviors and observer-order verification (terrain collider, vehicles section, and world geometry now landed).
 - Handoff: D1 completed and verified live on 2026-12-21 — lake-launch-1 and lake-kayak-1 spawn from the Forest vehicles section at sampled water height, unparented roots at scale 1. Section 20 records the C1 module layout and lifecycle wiring; the D1 progress notes carry the vehicle details.
 <!-- STATUS:END -->
 
@@ -552,6 +552,8 @@ When possession ends:
 | `exiting` | Control is transferring back to character | No duplicate possession command |
 | `cooldown` | Character just exited | Wait for cooldown and proximity re-evaluation |
 
+These five states are implemented by the E0 FSM manager; transitions are config-declared, never ad-hoc flag flips in VehiclesManager, and every transition or rejection emits a typed event that subscribers use to effectuate the character, camera, HUD, and audio changes listed above.
+
 ## 10. Autonomous boat driving
 
 The boat can drive independently of user interaction.
@@ -771,6 +773,7 @@ State change events drive visual and audio transitions once; per-frame code upda
     - Files: vehicles_manager.ts drive model; hull sample points use C4 sampling.
     - Depends on: C4 and D1.
     - Done when: one throttle and steering interface serves player and autonomous input, pitch, roll, and heave follow sampled surface, shoreline and dock collision use named static colliders, and the hull body is ANIMATED kinematic without touching the water mesh.
+    - Progress (2026-12-21, uncommitted): LakeBoatDrive.ts and LakeAudio.ts ported verbatim to src/client/managers/vehicles/ (same noUncheckedIndexedAccess adaptations). VehiclesManager runs drive.update plus five-point flotation (heave spring, pitch, roll slerp) per frame; drive is gated on possession matching SigmaWater.updateBoatDrive's boatDriving gate so idle hulls hold position. Possession prototype verified live: F within 5 m hides the player mesh, pauses physics, pins the capsule to the helm via controller.setPosition (displayCapsule is overwritten by updatePosition each frame, so the physics body is the pin target), and the smooth-follow camera tracks the boat. Shift boost added per user request: VEHICLES_CONFIG.boat.boost speedMultiplier 1.5 scales LakeBoatDrive target speed, motorVolumeMultiplier 1.6 scales LakeAudio motor gain. Open issues: WASD drive input registered but boat motion not yet confirmed live; Shift still triggers the character boost sound while possessed (E0 control-owner gating addresses); only the default model spawns — lakeKayak moved to (13, 175) inside the z 166-246 drive corridor since LakeBoatDrive clamps every hull to the route; model switching deferred. Proximity enter radius set to 5 m per user direction (was planned 6 m).
 - [ ] D3. Connect wake and foam emission.
     - Files: vehicles_manager.ts emitter registration with water_manager.ts.
     - Depends on: C3 and D2.
@@ -785,6 +788,11 @@ State change events drive visual and audio transitions once; per-frame code upda
 
 ### Phase E: Proximity possession
 
+- [ ] E0. Add finite state machine manager and FSM config.
+    - Files: src/client/managers/fsm_manager.ts (generic typed FSM following the static manager lifecycle: initialize once, registerMachine per domain, one shared onBeforeRenderObservable tick, dispose on teardown); src/client/types/fsm.ts (machine/state/transition/guard types); domain machines declared inside their own config sections per the A9 single-owner rule — VEHICLES_CONFIG.boat.possession.states first, autonomous.states for F1 — not a grab-bag config/fsm.ts; src/client/config/character_states.ts is the existing precedent for state declarations living in config.
+    - Design: domain managers keep their sensors and effectors (VehiclesManager keeps proximity measurement, drive, flotation, audio) but send events into machines and subscribe to transition events rather than calling each other. Every transition emits typed events (stateExited, stateEntered, transitioned, transitionRejected with guard reason) on a central FsmManager dispatcher; subscribers perform the actual changes — character controller suspends input and physics on possessed, camera follow target transfers, HUD swaps prompt to exit action, LakeAudio enables, notifications fire. Guards that reject a command (tooFar, boatMoving, alreadyPossessed, cooldownActive) surface as transitionRejected events so HUD can show the reason. Machines never touch the scene directly, so transitions, guards, and emitted events are unit-testable without Babylon. Derived readouts such as driveInputActive, boostActive, and occupied come from machine.currentState so exclusive modes cannot coexist. Character locomotion CHARACTER_STATES is a later optional consumer, out of scope here.
+    - Depends on: nothing; may be pulled forward ahead of D2 verification. Informs E1 to E5 and F1 to F4.
+    - Done when: possession states onFoot, nearVehicle, possessed, exiting, and cooldown are explicit FSM states with config-declared transitions and guards (proximity hysteresis, boardingMaxSpeed, exitMaxSpeed, cooldown timer); every transition and rejection emits a typed event that subscribers use to effectuate character, camera, HUD, audio, and notification changes with no direct manager-to-manager calls; no implicit boolean flags drive possession behavior; exclusive states cannot be entered simultaneously; character-side boost and jump inputs cannot fire while possessed; and the same manager backs the F-phase autonomous schedule with no detached timers surviving environment switch.
 - [ ] E1. Add boat proximity effect through existing behavior system.
     - Files: behavior_manager.ts effect registration for the boat interaction anchor; radii from config/vehicles.ts, planned enter 6 m and exit 7.5 m.
     - Depends on: D4. Read section 9 proximity rule first.
@@ -1432,7 +1440,7 @@ done condition. This section is the contract for picking one up.
 
 ### Master checklist status
 
-- Total phase items: 60. Done: 23 (A1 to A9, A10, A11, B1, B2, B3, B4, B5, J1, C1, C6, H2, D1, I1, I2). Open: 37.
-- Next unblocked items: C2, C4, I3. D2 depends on C4; J2 still depends on D4; F1 depends on D2. H1 remains partially landed per its progress note; sky/ambience/behaviors and observer-order verification remain.
+- Total phase items: 61. Done: 23 (A1 to A9, A10, A11, B1, B2, B3, B4, B5, J1, C1, C6, H2, D1, I1, I2). Open: 38.
+- Next unblocked items: C2, C4, I3, E0. D2 depends on C4; J2 still depends on D4; F1 depends on D2. H1 remains partially landed per its progress note; sky/ambience/behaviors and observer-order verification remain.
 - Refresh these counts whenever an item is claimed or ticked; the
   section 14 checkboxes are the source of truth.

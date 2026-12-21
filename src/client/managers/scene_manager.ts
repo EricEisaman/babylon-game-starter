@@ -198,6 +198,7 @@ export class SceneManager {
     // Initialize BehaviorManager after character is set up
     if (this.characterController) {
       BehaviorManager.initialize(this.scene, this.characterController);
+      VehiclesManager.setCharacterController(this.characterController);
       BehaviorManager.setFallRespawnHandlers({
         resetToSpawn: () => {
           this.resetToStartPosition();

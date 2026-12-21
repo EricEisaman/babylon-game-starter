@@ -275,6 +275,20 @@ export class CharacterController {
       return; // Don't process other keybinds for this key
     }
 
+    // Paused (environment switch, vehicle possession): character-control keys
+    // are inert so boat drive input never triggers movement, jump, or boost.
+    if (
+      this.physicsPaused &&
+      (this.isForwardKey(key) ||
+        this.isBackwardKey(key) ||
+        this.isStrafeLeftKey(key) ||
+        this.isStrafeRightKey(key) ||
+        this.isJumpKey(key) ||
+        this.isBoostKey(key))
+    ) {
+      return;
+    }
+
     // Movement input
     if (this.isForwardKey(key)) {
       this.inputDirection.z = 1;
@@ -472,6 +486,9 @@ export class CharacterController {
   };
 
   private updateRotation(): void {
+    // Paused (environment switch, vehicle possession): no input-driven facing.
+    if (this.physicsPaused) return;
+
     // Click-to-move: face the movement direction set by setNavigationMove, bypassing the
     // camera-driven rotation (which would otherwise turn the capsule to face away from the camera).
     if (this.navMoveActive) {
@@ -1220,6 +1237,9 @@ export class CharacterController {
     this.physicsPaused = true;
     // Set velocity to zero to stop movement
     this.characterController.setVelocity(this.zeroLinearVelocity);
+    // Kill any held boost so its sound/particles cannot leak into possessed mode
+    this.boostActive = false;
+    this.updateParticleSystem();
   }
 
   /**

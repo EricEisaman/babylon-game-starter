@@ -1,21 +1,33 @@
 // ============================================================================
-// VEHICLES MANAGER (PLAN.md phase D)
+// VEHICLES MANAGER (PLAN.md phases D + E)
 // Static initialize-once / apply-per-environment / clear-on-switch pattern,
-// same lifecycle contract as WaterManager (PLAN.md §13). D1 scope: spawn the
-// procedural lakeLaunch and lakeKayak models from the environment's by-type
-// vehicles section (section 18). Drive, buoyancy, wake emission, possession,
-// and autonomous schedule land in D2-D4 and E/F.
+// same lifecycle contract as WaterManager (PLAN.md §13).
+//
+// D1: spawn procedural lakeLaunch/lakeKayak from the environment vehicles
+//     section (section 18). D2: LakeBoatDrive throttle/steering plus hull
+//     flotation on sampled surface. E2/E3-lite: INTERACT possession — the
+//     character capsule pins to the helm so the existing smooth-follow camera
+//     tracks the boat, physics pauses, and LakeAudio motor/paddle runs.
+// Wake emission (D3), full state reporting (D4), exit-speed gating, cooldown,
+// autonomous schedule (F), and GLB normalization (I3) remain open.
 // ============================================================================
 
-import type { Scene, TransformNode } from '@babylonjs/core';
-import { Vector3 } from '@babylonjs/core';
+import type { Observer, Scene, TransformNode } from '@babylonjs/core';
+import { Quaternion, Vector3 } from '@babylonjs/core';
 
+import { inputPromptLabel, INPUT_KEYS } from '../config/input_keys';
 import { VEHICLES_CONFIG } from '../config/vehicles';
+import { WATER_ASSET_BASE_URL, WATER_CONFIG } from '../config/water';
+import { Notification } from '../utils/notification';
 
+import { LakeAudio, type SoundState } from './vehicles/lake_audio';
+import { LakeBoatDrive } from './vehicles/lake_boat_drive';
 import { createLakeKayak } from './vehicles/lake_kayak';
 import { createLakeLaunch, type LakeLaunchModel } from './vehicles/lake_launch';
+import { level } from './water/lake_world';
 import { WaterManager } from './water_manager';
 
+import type { CharacterController } from '../controllers/character_controller';
 import type { Environment } from '../types/environment';
 import type { BoatModelId, VehicleSpawnConfig, VehicleType } from '../types/vehicles';
 
@@ -25,16 +37,106 @@ interface SpawnedVehicle {
   readonly modelId: BoatModelId;
   readonly spawn: VehicleSpawnConfig;
   readonly model: LakeLaunchModel;
+  /** Hull sampling frame in metres (section 18 lengthMeters, config width). */
+  readonly length: number;
+  readonly width: number;
+  readonly yOffset: number;
+}
+
+/** Why the drive command is unavailable, for HUD/prompt display (section 9). */
+export type VehicleCommandBlockReason = 'tooFar' | 'boatMoving' | 'alreadyPossessed';
+
+/** Per-vehicle proximity and command state exposed to possession code. */
+export interface VehicleProximityState {
+  readonly name: string;
+  readonly type: VehicleType;
+  /** Distance from the character to the vehicle interaction anchor. */
+  readonly distanceMeters: number;
+  /** Inside the enter/exit hysteresis band (enter radius to exit radius). */
+  readonly near: boolean;
+  /** True while this vehicle holds possession. */
+  readonly possessed: boolean;
+  /** True when the shared possession command may run for this vehicle. */
+  readonly canCommand: boolean;
+  /** Null when canCommand; otherwise the reason the command is disabled. */
+  readonly blockedReason: VehicleCommandBlockReason | null;
+}
+
+interface VehicleRuntimeState {
+  near: boolean;
+  distanceMeters: number;
+  /** Last command-availability value a notification was fired for. */
+  canCommand: boolean;
+  possessed: boolean;
+  /** Course yaw shared by drive and flotation (sigma boatHeadingYaw). */
+  headingYaw: number;
+  readonly drive: LakeBoatDrive;
+  throttle: number;
+  steering: number;
+  speed: number;
+  verticalVelocity: number;
 }
 
 export class VehiclesManager {
   private static scene: Scene | null = null;
+  private static characterController: CharacterController | null = null;
   private static readonly vehicles: SpawnedVehicle[] = [];
+  private static readonly runtimeStates = new Map<string, VehicleRuntimeState>();
+  private static proximityObserver: Observer<Scene> | null = null;
+  private static keyboardObserver: BABYLON.Observer<BABYLON.KeyboardInfo> | null = null;
+  private static readonly keysDown = new Set<string>();
+  private static possessedName: string | null = null;
+  private static lakeAudio: LakeAudio | null = null;
+  private static elapsedTime = 0;
 
   public static initialize(scene: BABYLON.Scene): void {
     // BABYLON.* and @babylonjs/core types are distinct declarations in this
     // project; same cast WaterManager.initialize uses.
     this.scene = scene as unknown as Scene;
+    this.proximityObserver ??= this.scene.onBeforeRenderObservable.add(() => {
+      const dt = Math.min(0.08, this.scene?.getEngine().getDeltaTime() ?? 0) / 1000;
+      this.elapsedTime += dt;
+      this.updateProximity();
+      this.updateVehicles(dt);
+      this.updateAudio();
+    });
+    this.keyboardObserver ??= (this.scene as unknown as BABYLON.Scene).onKeyboardObservable.add(
+      (kb: BABYLON.KeyboardInfo) => {
+        // Same guard as sigma-water Home.tsx: never drive or possess while
+        // typing into a form field (chat box, settings inputs).
+        const target = kb.event.target;
+        if (
+          target instanceof HTMLElement &&
+          (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+        ) {
+          return;
+        }
+        const key = kb.event.key.toLowerCase();
+        if (kb.type === BABYLON.KeyboardEventTypes.KEYDOWN) {
+          this.keysDown.add(key);
+          if (INPUT_KEYS.INTERACT.some((k) => k === key)) {
+            this.togglePossession();
+          } else if (this.possessedName !== null && this.isDriveKey(key)) {
+            // Drive keys must not scroll the page or trigger browser defaults.
+            kb.event.preventDefault();
+          }
+        } else if (kb.type === BABYLON.KeyboardEventTypes.KEYUP) {
+          this.keysDown.delete(key);
+        }
+      }
+    );
+    // Sigma-water clears held drive inputs on window blur; without this a
+    // stuck key keeps the boat driving after alt-tabbing.
+    window.addEventListener('blur', this.clearKeysDown);
+  }
+
+  /**
+   * Supplies the character controller used for proximity measurement and
+   * possession. Called by SceneManager after setupCharacter; the controller
+   * does not exist yet at initialize time.
+   */
+  public static setCharacterController(controller: CharacterController | null): void {
+    this.characterController = controller;
   }
 
   /**
@@ -43,12 +145,18 @@ export class VehiclesManager {
    * sample the live wave-displaced surface. No-op when the section is absent.
    */
   public static applyEnvironmentVehicles(environment: Environment): void {
-    this.clearVehicles();
+    this.exitPossession();
     const section = environment.vehicles;
     if (!section) {
       return;
     }
+    // One vehicle at a time: only the configured default model spawns. The
+    // lakeKayak spawn entry stays in assets.ts for the later model-switch
+    // feature; non-default models are skipped until that lands.
     for (const spawn of section.boat ?? []) {
+      if (spawn.model !== VEHICLES_CONFIG.boat.model.defaultModelId) {
+        continue;
+      }
       this.spawnBoat(spawn);
     }
   }
@@ -76,14 +184,14 @@ export class VehiclesManager {
       ? WaterManager.sampleWaterSurface(spawn.position.x, spawn.position.z)
       : { height: 0, normal: Vector3.Up() };
     const yOffset = spawn.yOffset ?? definition.defaultYOffset;
+    const scale = VEHICLES_CONFIG.boat.spawn.proceduralScale.value;
     root.position.set(spawn.position.x, surface.height + yOffset, spawn.position.z);
-    root.rotation.y =
-      ((spawn.headingDegrees ?? VEHICLES_CONFIG.boat.spawn.defaultHeadingDegrees) * Math.PI) / 180;
+    const headingDegrees = spawn.headingDegrees ?? VEHICLES_CONFIG.boat.spawn.defaultHeadingDegrees;
+    root.rotation.y = (headingDegrees * Math.PI) / 180;
 
     // Replicated root contract (section 18/19): unparented, bow +Z at heading 0.
     // proceduralScale is the WaterControls boat-scale parameter; it is 1 by
     // default and any non-1 value is a user tuning override.
-    const scale = VEHICLES_CONFIG.boat.spawn.proceduralScale.value;
     if (scale !== 1) {
       root.scaling.setAll(scale);
     }
@@ -93,24 +201,505 @@ export class VehiclesManager {
       mesh.isPickable = false;
     }
 
+    const runtime: VehicleRuntimeState = {
+      near: false,
+      distanceMeters: Infinity,
+      canCommand: false,
+      possessed: false,
+      headingYaw: (headingDegrees * Math.PI) / 180,
+      drive: new LakeBoatDrive(),
+      throttle: 0,
+      steering: 0,
+      speed: 0,
+      verticalVelocity: 0
+    };
+    this.runtimeStates.set(spawn.name, runtime);
     this.vehicles.push({
       type: 'boat',
       name: spawn.name,
       modelId: spawn.model,
       spawn,
-      model
+      model,
+      length: (spawn.lengthMeters ?? definition.lengthMeters) * scale,
+      // Kayak beam is ~0.68 m; the launch fallback width comes from config.
+      width:
+        (spawn.model === 'lakeKayak' ? 0.7 : VEHICLES_CONFIG.boat.buoyancy.fallbackWidthAtScale1) *
+        scale,
+      yOffset
     });
+  }
+
+  // ------------------------------------------------------------------
+  // Possession (section 9; E2 command + E3-lite state transfer)
+  // ------------------------------------------------------------------
+
+  /** Shared INTERACT command: possess the commandable vehicle or exit. */
+  private static togglePossession(): void {
+    if (this.possessedName !== null) {
+      this.exitPossession();
+      return;
+    }
+    const target = this.vehicles.find(
+      (vehicle) => this.runtimeStates.get(vehicle.name)?.canCommand === true
+    );
+    if (target) {
+      this.possess(target);
+    }
+  }
+
+  private static possess(vehicle: SpawnedVehicle): void {
+    const state = this.runtimeStates.get(vehicle.name);
+    const controller = this.characterController;
+    if (!state || state.possessed || !controller) {
+      return;
+    }
+    state.possessed = true;
+    this.possessedName = vehicle.name;
+    state.drive.reset();
+
+    // Character becomes the vehicle: physics capsule pauses, the visible
+    // model hides, and the capsule pins to the helm each frame so the
+    // existing smooth-follow camera tracks the boat (§9 step 4-5, §19.9).
+    controller.pausePhysics();
+    controller.getPlayerMesh()?.setEnabled(false);
+    this.pinCapsuleToHelm(vehicle);
+
+    const label = VEHICLES_CONFIG.boat.model.models[vehicle.modelId].label;
+    Notification.create({
+      message: `${label}: ${inputPromptLabel('INTERACT', 'exit')} — WASD to drive`,
+      delay: 0,
+      duration: 3000,
+      scene: this.scene as unknown as BABYLON.Scene,
+      background: 'rgba(0, 120, 255, 0.9)',
+      color: 'white'
+    });
+
+    void this.ensureAudio()
+      .then((audio) => audio?.setEnabled(true))
+      .catch((error: unknown) => {
+        console.warn('[VehiclesManager] lake audio enable failed:', error);
+      });
+  }
+
+  private static exitPossession(): void {
+    const name = this.possessedName;
+    const vehicle = this.vehicles.find((v) => v.name === name);
+    const state = name ? this.runtimeStates.get(name) : undefined;
+    const controller = this.characterController;
+    if (state) {
+      state.possessed = false;
+      state.drive.reset();
+      state.throttle = 0;
+      state.steering = 0;
+      state.speed = 0;
+    }
+    this.possessedName = null;
+    this.keysDown.clear();
+
+    if (vehicle && controller) {
+      // Disembark beside the hull on the starboard side, above the surface.
+      const root = vehicle.model.root;
+      const yaw = state?.headingYaw ?? root.rotation.y;
+      const rightX = Math.cos(yaw);
+      const rightZ = -Math.sin(yaw);
+      const surface = WaterManager.isApplied()
+        ? WaterManager.sampleWaterSurface(root.position.x, root.position.z).height
+        : root.position.y;
+      const disembark = new BABYLON.Vector3(
+        root.position.x + rightX * 2.2,
+        surface + 1.0,
+        root.position.z + rightZ * 2.2
+      );
+      controller.setPosition(disembark);
+      controller.resumePhysics();
+      controller.getPlayerMesh()?.setEnabled(true);
+      controller.resetInputDirection();
+    } else {
+      controller?.resumePhysics();
+      controller?.getPlayerMesh()?.setEnabled(true);
+    }
+
+    void this.lakeAudio?.setEnabled(false).catch(() => undefined);
+  }
+
+  /**
+   * Pins the physics body to the boat helm so updatePosition carries the
+   * display capsule (and the smooth-follow camera) with the hull. Writing
+   * displayCapsule directly would be overwritten by updatePosition each frame.
+   */
+  private static pinCapsuleToHelm(vehicle: SpawnedVehicle): void {
+    const controller = this.characterController;
+    if (!controller) {
+      return;
+    }
+    const p = vehicle.model.root.getAbsolutePosition();
+    controller.setPosition(new BABYLON.Vector3(p.x, p.y + 0.9, p.z));
+  }
+
+  private static ensureAudio(): Promise<LakeAudio | null> {
+    if (this.lakeAudio) {
+      return Promise.resolve(this.lakeAudio);
+    }
+    this.lakeAudio = new LakeAudio(`${WATER_ASSET_BASE_URL}lake-sounds.mp3`);
+    return Promise.resolve(this.lakeAudio);
+  }
+
+  // ------------------------------------------------------------------
+  // Per-frame drive + flotation (sigma updateBoatDrive + applyBoatFlotation)
+  // ------------------------------------------------------------------
+
+  private static updateVehicles(dt: number): void {
+    if (this.vehicles.length === 0) {
+      return;
+    }
+    const applied = WaterManager.isApplied();
+    for (const vehicle of this.vehicles) {
+      const state = this.runtimeStates.get(vehicle.name);
+      if (!state) {
+        continue;
+      }
+      const possessed = state.possessed;
+      const isKayak = vehicle.modelId === 'lakeKayak';
+
+      const throttleInput = this.axisInput(INPUT_KEYS.FORWARD, INPUT_KEYS.BACKWARD);
+      const steerInput = this.axisInput(INPUT_KEYS.RIGHT, INPUT_KEYS.LEFT);
+      // TEMP DEBUG
+      if ((globalThis as Record<string, unknown>).__vehDebug) {
+        console.log('[veh]', { possessed, throttleInput, steerInput, keys: [...this.keysDown], speed: state.speed });
+      }
+      const boost =
+        possessed && INPUT_KEYS.BOOST.some((k) => this.keysDown.has(k))
+          ? VEHICLES_CONFIG.boat.boost.speedMultiplier
+          : 1;
+
+      const root = vehicle.model.root;
+      // SigmaWater.updateBoatDrive gates on boatDriving: idleThrottleLever
+      // is the zero-input cruise while possessed, not autonomous waypoints.
+      // Unpossessed hulls hold position until F-phase autonomy (F1).
+      if (possessed) {
+        const pose = state.drive.update(
+          root.position.x,
+          root.position.z,
+          state.headingYaw,
+          throttleInput,
+          steerInput,
+          dt,
+          isKayak,
+          boost
+        );
+        root.position.x = pose.x;
+        root.position.z = pose.z;
+        state.headingYaw = pose.yaw;
+        state.speed = state.drive.speed;
+        state.throttle = state.drive.throttle;
+        state.steering = state.drive.steering;
+      }
+
+      if (applied) {
+        this.applyFlotation(vehicle, state, dt);
+      }
+
+      vehicle.model.animate(
+        this.elapsedTime,
+        possessed ? state.steering : 0,
+        possessed ? state.speed : 0
+      );
+
+      if (possessed) {
+        this.pinCapsuleToHelm(vehicle);
+      }
+    }
+  }
+
+  /** W/S + arrows forward-back, A/D + arrows left-right (sigma Home.tsx map). */
+  private static isDriveKey(key: string): boolean {
+    const driveKeys: readonly string[] = [
+      ...INPUT_KEYS.FORWARD,
+      ...INPUT_KEYS.BACKWARD,
+      ...INPUT_KEYS.LEFT,
+      ...INPUT_KEYS.RIGHT
+    ];
+    return driveKeys.includes(key);
+  }
+
+  private static readonly clearKeysDown = (): void => {
+    VehiclesManager.keysDown.clear();
+  };
+
+  /** W/S forward-back, D/A right-left; returns -1, 0, or 1. */
+  private static axisInput(positive: readonly string[], negative: readonly string[]): number {
+    const pos = positive.some((k) => this.keysDown.has(k)) ? 1 : 0;
+    const neg = negative.some((k) => this.keysDown.has(k)) ? 1 : 0;
+    return pos - neg;
+  }
+
+  /**
+   * SigmaWater.applyBoatFlotation (non-ripple path): five-point hull sampling
+   * drives heave spring, pitch, and roll on the wave-displaced surface.
+   */
+  private static applyFlotation(
+    vehicle: SpawnedVehicle,
+    state: VehicleRuntimeState,
+    dt: number
+  ): void {
+    const root = vehicle.model.root;
+    const {
+      heaveSpring,
+      heaveDamping,
+      pitchFactor,
+      pitchLimit,
+      rollFactor,
+      rollLimit,
+      rotationSlerpRate
+    } = VEHICLES_CONFIG.boat.buoyancy;
+    const boatX = root.position.x;
+    const boatZ = root.position.z;
+    const boatLength = Math.max(vehicle.length, 1.4);
+    const boatWidth = Math.max(vehicle.width, 0.9);
+
+    const headingYaw = state.headingYaw;
+    const forwardX = Math.sin(headingYaw);
+    const forwardZ = Math.cos(headingYaw);
+    const rightX = forwardZ;
+    const rightZ = -forwardX;
+
+    const heightAt = (x: number, z: number) => WaterManager.getWaterSurfaceHeight(x, z);
+    const centerHeight = heightAt(boatX, boatZ);
+    const frontHeight = heightAt(
+      boatX + forwardX * boatLength * 0.45,
+      boatZ + forwardZ * boatLength * 0.45
+    );
+    const backHeight = heightAt(
+      boatX - forwardX * boatLength * 0.45,
+      boatZ - forwardZ * boatLength * 0.45
+    );
+    const leftHeight = heightAt(boatX - rightX * boatWidth * 0.5, boatZ - rightZ * boatWidth * 0.5);
+    const rightHeight = heightAt(
+      boatX + rightX * boatWidth * 0.5,
+      boatZ + rightZ * boatWidth * 0.5
+    );
+
+    const targetY = centerHeight + vehicle.yOffset;
+    const displacement = targetY - root.position.y;
+    const acceleration = displacement * heaveSpring - state.verticalVelocity * heaveDamping;
+    state.verticalVelocity += acceleration * dt;
+    root.position.y += state.verticalVelocity * dt;
+
+    const pitch = Math.max(
+      -pitchLimit,
+      Math.min(pitchLimit, Math.atan2(frontHeight - backHeight, boatLength) * pitchFactor)
+    );
+    const roll = Math.max(
+      -rollLimit,
+      Math.min(rollLimit, Math.atan2(rightHeight - leftHeight, boatWidth) * rollFactor)
+    );
+
+    const targetRotation = Quaternion.RotationYawPitchRoll(headingYaw, pitch, -roll);
+    if (!root.rotationQuaternion) {
+      root.rotationQuaternion = targetRotation;
+    } else {
+      root.rotationQuaternion = Quaternion.Slerp(
+        root.rotationQuaternion,
+        targetRotation,
+        Math.min(dt * rotationSlerpRate, 1)
+      );
+    }
+  }
+
+  /** LakeAudio.update state for the possessed vehicle (sigma camera-space state). */
+  private static updateAudio(): void {
+    const audio = this.lakeAudio;
+    const scene = this.scene;
+    if (!audio || !scene?.activeCamera) {
+      return;
+    }
+    const camera = scene.activeCamera;
+    const vehicle = this.vehicles.find((v) => v.name === this.possessedName);
+    const state = vehicle ? this.runtimeStates.get(vehicle.name) : undefined;
+    if (!vehicle || !state) {
+      return;
+    }
+    const position = camera.position as unknown as BABYLON.Vector3;
+    const surface = WaterManager.sampleVisibleLakeWaterHeight(position.x, position.z);
+    const soundState: SoundState = {
+      model: vehicle.modelId,
+      driving: true,
+      speed: state.speed,
+      throttle: state.throttle,
+      paddling: vehicle.modelId === 'lakeKayak' && state.throttle > 0,
+      paddlePhase: vehicle.model.getPaddlePhase?.() ?? 0,
+      underwater: surface !== null && position.y < surface,
+      cameraY: position.y,
+      cameraZ: position.z,
+      waterHeight: surface ?? level(position.z),
+      wind: WATER_CONFIG.wind.windSpeed.value,
+      boost: INPUT_KEYS.BOOST.some((k) => this.keysDown.has(k))
+    };
+    audio.update(soundState);
+  }
+
+  // ------------------------------------------------------------------
+  // Proximity (section 9)
+  // ------------------------------------------------------------------
+
+  /**
+   * Per-frame proximity evaluation (section 9): distance from the character to
+   * each vehicle's interaction anchor with enter/exit hysteresis. Entering
+   * proximity enables the shared possession command; leaving disables it.
+   */
+  private static updateProximity(): void {
+    const controller = this.characterController;
+    if (!controller) {
+      return;
+    }
+    // CharacterController returns the global BABYLON.Vector3 declaration;
+    // cast to the @babylonjs/core type DistanceSquared expects.
+    const characterPosition = controller.getPosition() as unknown as Vector3;
+    const { enterRadiusMeters, exitRadiusMeters } = VEHICLES_CONFIG.boat.possession;
+    const enterSq = enterRadiusMeters * enterRadiusMeters;
+    const exitSq = exitRadiusMeters * exitRadiusMeters;
+
+    for (const vehicle of this.vehicles) {
+      const state = this.runtimeStates.get(vehicle.name);
+      if (!state) {
+        continue;
+      }
+      // Interaction anchor: vehicle root for now; the helm seat offset is an
+      // E3 concern. getAbsolutePosition follows the moving hull.
+      const anchor = vehicle.model.root.getAbsolutePosition();
+      const distanceSq = Vector3.DistanceSquared(characterPosition, anchor);
+      state.distanceMeters = Math.sqrt(distanceSq);
+
+      if (!state.possessed) {
+        if (!state.near && distanceSq <= enterSq) {
+          state.near = true;
+        } else if (state.near && distanceSq > exitSq) {
+          state.near = false;
+        }
+      }
+
+      // Notify on every command-availability toggle, same pattern as the
+      // character/environment lock-unlock notifications. Possessed vehicles
+      // toggle silently — the possess/exit prompts already cover that state.
+      const canCommand = this.commandBlockReason(state) === null;
+      // TEMP DEBUG
+      if ((globalThis as Record<string, unknown>).__vehDebug) {
+        console.log('[prox]', vehicle.name, {
+          dist: +state.distanceMeters.toFixed(2),
+          near: state.near,
+          canCommand,
+          charPos: characterPosition.asArray?.().map((v: number) => +v.toFixed(1))
+        });
+      }
+      if (canCommand !== state.canCommand) {
+        state.canCommand = canCommand;
+        if (!state.possessed) {
+          this.notifyCommandToggle(vehicle, canCommand);
+        }
+      }
+    }
+  }
+
+  private static notifyCommandToggle(vehicle: SpawnedVehicle, available: boolean): void {
+    const scene = this.scene;
+    if (!scene) {
+      return;
+    }
+    const label = VEHICLES_CONFIG.boat.model.models[vehicle.modelId].label;
+    Notification.create({
+      message: available
+        ? inputPromptLabel('INTERACT', `Drive the ${label}!`)
+        : `${label} is no longer available to drive.`,
+      delay: 0,
+      duration: 2500,
+      scene: scene as unknown as BABYLON.Scene,
+      background: available ? 'rgba(0, 255, 136, 0.9)' : 'rgba(188, 70, 76, 0.9)',
+      color: 'black'
+    });
+  }
+
+  /**
+   * Snapshot of every spawned vehicle's proximity and command state. The
+   * possession command and HUD read this; no per-frame allocation beyond the
+   * small array.
+   */
+  public static getVehicleProximityStates(): VehicleProximityState[] {
+    return this.vehicles.map((vehicle) => {
+      const state = this.runtimeStates.get(vehicle.name) ?? {
+        near: false,
+        distanceMeters: Infinity,
+        canCommand: false,
+        possessed: false,
+        headingYaw: 0,
+        drive: new LakeBoatDrive(),
+        throttle: 0,
+        steering: 0,
+        speed: 0,
+        verticalVelocity: 0
+      };
+      const blockedReason = this.commandBlockReason(state);
+      return {
+        name: vehicle.name,
+        type: vehicle.type,
+        distanceMeters: state.distanceMeters,
+        near: state.near,
+        possessed: state.possessed,
+        canCommand: blockedReason === null,
+        blockedReason
+      };
+    });
+  }
+
+  /** True when at least one vehicle can accept the possession command. */
+  public static canCommandAnyVehicle(): boolean {
+    return this.getVehicleProximityStates().some((state) => state.canCommand);
+  }
+
+  /** Name of the currently possessed vehicle, or null. */
+  public static getPossessedVehicleName(): string | null {
+    return this.possessedName;
+  }
+
+  private static commandBlockReason(state: VehicleRuntimeState): VehicleCommandBlockReason | null {
+    if (state.possessed) {
+      return 'alreadyPossessed';
+    }
+    if (!state.near) {
+      return 'tooFar';
+    }
+    // Hull speed gate uses live drive speed now that D2 drive exists.
+    const maxSpeed = VEHICLES_CONFIG.boat.possession.boardingMaxSpeed;
+    if (maxSpeed !== null && state.speed > maxSpeed) {
+      return 'boatMoving';
+    }
+    return null;
   }
 
   /** Removes every spawned vehicle. Called on environment switch and dispose. */
   public static clearVehicles(): void {
+    this.exitPossession();
     for (const vehicle of this.vehicles.splice(0)) {
       vehicle.model.dispose();
     }
+    this.runtimeStates.clear();
+    this.possessedName = null;
   }
 
   public static dispose(): void {
     this.clearVehicles();
+    this.lakeAudio?.dispose();
+    this.lakeAudio = null;
+    if (this.keyboardObserver && this.scene) {
+      (this.scene as unknown as BABYLON.Scene).onKeyboardObservable.remove(this.keyboardObserver);
+      this.keyboardObserver = null;
+    }
+    if (this.proximityObserver && this.scene) {
+      this.scene.onBeforeRenderObservable.remove(this.proximityObserver);
+      this.proximityObserver = null;
+    }
+    this.keysDown.clear();
+    window.removeEventListener('blur', this.clearKeysDown);
     this.scene = null;
+    this.characterController = null;
   }
 }

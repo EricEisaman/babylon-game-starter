@@ -145,6 +145,13 @@ export const VEHICLES_CONFIG = {
         collisionSpeedDecayRate: 2.7
       }
     },
+    boost: {
+      // Shift while possessed: scales the drive model's target speed and the
+      // motor gain. Sigma-water Shift only boosted camera speed; boat boost
+      // is a starter addition requested during D2 verification.
+      speedMultiplier: 1.5,
+      motorVolumeMultiplier: 1.6
+    },
     buoyancy: {
       fallbackLengthAtScale1: 4.1,
       fallbackWidthAtScale1: 1.52,
@@ -212,7 +219,8 @@ export const VEHICLES_CONFIG = {
       topDownBehavior: null
     },
     possession: {
-      enterRadiusMeters: 6,
+      // User-directed: boarding ability engages at 5 m (was planned 6 m).
+      enterRadiusMeters: 5,
       exitRadiusMeters: 7.5,
       // Boarding and exit speed limits and cooldown are decided in E2 and E4.
       boardingMaxSpeed: null,
