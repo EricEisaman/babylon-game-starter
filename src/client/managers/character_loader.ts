@@ -120,6 +120,19 @@ export class CharacterLoader {
         // Process node materials for character meshes
         await NodeMaterialManager.processImportResult(result);
 
+        // Character PBR materials must not take scene IBL: the lake environment is
+        // the only env with scene.environmentTexture, and metallic=1 exports like
+        // the Red astronaut mirror the sky into a blown-out surface. Other
+        // environments have no environmentTexture, so this is a no-op for them.
+        const seenMaterials = new Set<BABYLON.Material>();
+        for (const mesh of result.meshes) {
+          const material = mesh.material;
+          if (material instanceof BABYLON.PBRMaterial && !seenMaterials.has(material)) {
+            seenMaterials.add(material);
+            material.environmentIntensity = 0;
+          }
+        }
+
         // Rename the root node to "player" for better organization
         if (result.meshes.length > 0) {
           // Find the root mesh (the one without a parent)

@@ -27,10 +27,7 @@ export interface PythonEndpointService extends BaseEndpointService {
 }
 
 export type EndpointService =
-  | NodeEndpointService
-  | RustEndpointService
-  | GoEndpointService
-  | PythonEndpointService;
+  NodeEndpointService | RustEndpointService | GoEndpointService | PythonEndpointService;
 
 /** CI metadata for GitHub Pages when `host` is `github.io`. */
 export interface GithubPagesDeploymentConfig {

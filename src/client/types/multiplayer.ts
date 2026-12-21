@@ -275,12 +275,7 @@ export interface ClientConnectionEvent {
  * Server error message
  */
 export type ServerErrorDetailValue =
-  | string
-  | number
-  | boolean
-  | null
-  | readonly ServerErrorDetailValue[]
-  | ServerErrorDetailObject;
+  string | number | boolean | null | readonly ServerErrorDetailValue[] | ServerErrorDetailObject;
 
 // Recursive JSON-like object types need an index signature; `Record` aliases are rejected by TS 5.3 here.
 export interface ServerErrorDetailObject {

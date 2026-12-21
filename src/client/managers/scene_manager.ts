@@ -50,6 +50,7 @@ import { NodeMaterialManager } from './node_material_manager';
 import { OverlayManager } from './overlay_manager';
 import { SkyManager } from './sky_manager';
 import { VisualEffectsManager } from './visual_effects_manager';
+import { WaterManager } from './water_manager';
 
 import type { EffectType } from '../types/effects';
 import type { Environment, LightConfig, ColliderType } from '../types/environment';
@@ -110,6 +111,9 @@ export class SceneManager {
     this.setupPhysics();
     NavigationManager.initialize(this.scene);
     this.setupSky();
+    // WaterManager observes once per scene (initialize-once pattern, PLAN.md §13);
+    // apply/clear happen per environment inside loadEnvironment.
+    WaterManager.initialize(this.scene, this.camera);
 
     // Character + BehaviorManager before effects/env load so fall-OOB registration never races ahead of init.
     this.setupCharacter();
@@ -298,6 +302,9 @@ export class SceneManager {
   public async loadEnvironment(environmentName: string): Promise<void> {
     BehaviorManager.unregisterFallOutOfWorld();
     OverlayManager.clearAllOverlays();
+    // Clear lake-owned resources before disposeEnvironmentLights' orphan sweep
+    // and before any new environment content is built (PLAN.md §13).
+    WaterManager.clearLakeEnvironment();
 
     // Find the environment by name
     const environment = ASSETS.ENVIRONMENTS.find((env) => env.name === environmentName);
@@ -323,7 +330,11 @@ export class SceneManager {
       CameraManager.setOffset(environment.cameraOffset ?? CONFIG.CAMERA.OFFSET);
       this.applyEnvironmentCameraMode(environment);
 
-      if (environment.splat) {
+      if (environment.water === 'lake') {
+        // Procedural sigma-water lake: WaterManager.applyLakeEnvironment() below
+        // owns the water mesh, shader, lights, render targets, and wake field.
+        // No GLB, splat, navmesh, or ImportMeshAsync on this branch.
+      } else if (environment.splat) {
         // Splat environments load the visible splat + invisible collider + prebaked
         // navmesh in the same untransformed space (no X-invert, no lightmap). Physics
         // and click-to-move are wired here instead of via setupEnvironmentPhysics.
@@ -351,6 +362,12 @@ export class SceneManager {
 
         // Keep env invisible until character GLB is attached and physics is resumed (boot + switch).
         this.stashEnvironmentMeshesHidden(result.meshes);
+      }
+
+      // Lake world must exist before setupEnvironmentPhysics so named
+      // physicsObjects (e.g. 'lakeTerrain') resolve to real meshes (PLAN.md §13).
+      if (environment.water === 'lake') {
+        WaterManager.applyLakeEnvironment();
       }
 
       await this.applyEnvironmentBackgroundMusic(environment);
@@ -776,8 +793,14 @@ export class SceneManager {
     this.setupJoints(environment);
 
     // Fallback: If no physics objects or lightmapped meshes are configured,
-    // create physics bodies for all environment meshes to prevent falling through
-    if (environment.physicsObjects.length === 0 && environment.lightmappedMeshes.length === 0) {
+    // create physics bodies for all environment meshes to prevent falling through.
+    // Water environments are excluded: the lake mesh and helpers are physics-ignored
+    // by contract (PLAN.md §7), so a fallback aggregate must never reach them.
+    if (
+      !environment.water &&
+      environment.physicsObjects.length === 0 &&
+      environment.lightmappedMeshes.length === 0
+    ) {
       this.setupFallbackPhysics(environment);
     }
   }
@@ -1286,23 +1309,27 @@ export class SceneManager {
    * @param environment The environment configuration
    */
   private setupEnvironmentLights(environment: Environment): void {
-    if (environment.lights && environment.lights.length > 0) {
+    // Water environments own their lighting via WaterManager (lakeSunLight +
+    // lakeSkyFill, sigma-water parity); the default hemisphere would double the
+    // ambient and blow out character materials.
+    const hasConfiguredLights = environment.lights !== undefined && environment.lights.length > 0;
+    if (environment.water || hasConfiguredLights) {
       // Environment has lights configured - disable default light
       if (this.defaultLight !== null) {
         this.defaultLight.setEnabled(false);
-      }
-
-      // Create environment lights
-      for (const lightConfig of environment.lights) {
-        const light = this.createLightFromConfig(lightConfig);
-        if (light !== null) {
-          this.environmentLights.push(light);
-        }
       }
     } else {
       // Environment has no lights configured - enable default light
       if (this.defaultLight !== null) {
         this.defaultLight.setEnabled(true);
+      }
+    }
+
+    // Create environment lights
+    for (const lightConfig of environment.lights ?? []) {
+      const light = this.createLightFromConfig(lightConfig);
+      if (light !== null) {
+        this.environmentLights.push(light);
       }
     }
 
@@ -1324,6 +1351,7 @@ export class SceneManager {
 
     CameraManager.dispose();
     BehaviorManager.dispose();
+    WaterManager.dispose();
 
     // Dispose cached character meshes via CharacterLoader
     CharacterLoader.pruneCache(0); // Clear all cached characters

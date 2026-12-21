@@ -14,11 +14,11 @@
 
 <!-- STATUS:START -->
 - Last updated: 2026-12-21
-- Current phase: C (water manager). Phase A inventory and phase B assets and config complete. Multiplayer and vehicle-model design locked in sections 18 and 19. Every phase item carries files, dependencies, and a done condition per section 20.
-- Code changes so far: src/client/config/water.ts created in B2, src/client/config/vehicles.ts created in B3, and src/client/config/input_keys.ts modified in B4. The user requested a handoff commit and push on dec26 containing PLAN.md plus those three config files; verify the resulting commit and a clean working tree after pulling.
-- Checklist: 16 of 60 phase items done (A1 to A9, A10, A11, B1, B2, B3, B4, B5).
-- Next unblocked items: C1, J1.
-- Handoff: C1 investigation started on 2026-12-21, but no C1 code was written and C1 remains open for the next agent. Section 20 records the source wiring, unresolved defaults boundary, lifecycle verification gap, and exact next steps. J1 is untouched.
+- Current phase: C (water manager). Phase A inventory and phase B assets and config complete. C1 ported and verified; H1 environment wiring and H2 default flag landed early per user direction (H1 world content still open). Multiplayer and vehicle-model design locked in sections 18 and 19. Every phase item carries files, dependencies, and a done condition per section 20.
+- Code changes so far: src/client/config/water.ts (B2), src/client/config/vehicles.ts (B3), src/client/config/input_keys.ts (B4), src/client/config/assets.ts (Forest environment entry, H2 default), src/client/types/environment.ts (water field), src/client/managers/water_manager.ts plus 14 modules under src/client/managers/water/ (C1), and src/client/managers/scene_manager.ts (water lifecycle branch). User authorized the earlier handoff commit and push on dec26; verify branch state before new work.
+- Checklist: 19 of 60 phase items done (A1 to A9, A10, A11, B1, B2, B3, B4, B5, J1, C1, H2).
+- Next unblocked items: C2, C4, D1. J2 remains blocked on D4. H1 stays open for terrain colliders, sky, ambience, vehicles section, and observer-order verification.
+- Handoff: C1 completed and verified live in the real app flow on 2026-12-21; the user pulled the Forest environment entry and default flag forward from H1/H2. Section 20 records the module layout, lifecycle wiring, verification evidence, and exact next steps.
 <!-- STATUS:END -->
 
 ## Contents
@@ -729,11 +729,11 @@ State change events drive visual and audio transitions once; per-frame code upda
 
 ### Phase C: Water manager
 
-- [ ] C1. Port lake shader and water mesh.
+- [x] C1. Port lake shader and water mesh.
     - Files: src/client/managers/water_manager.ts plus supporting modules under src/client/managers/water/; GLSL copied by script from the sigma-water clone into .ts string modules, never retyped and never as .glsl or .wgsl files the Playground export would miss.
     - Depends on: A7 and B2. Read sections 3 and 7 first.
     - Done when: the lake renders with source defaults, no Babylon WaterMaterial substitute exists, water and helper meshes carry the section 7 physics exclusion, and WebGL2 versus WebGPU behavior is explicitly confirmed and recorded in section 17.
-    - Handoff note (2026-12-21): investigation only; no water_manager.ts or managers/water modules were created, and the checkbox is intentionally left open for the next agent. Read the section 20 current handoff before implementing.
+    - Finding (2026-12-21): ported as static WaterManager (initialize once, applyLakeEnvironment/clearLakeEnvironment per environment, setParameter, surface sampling) plus 14 modules under src/client/managers/water/. GLSL embedded verbatim in lake_vertex_shader.ts and lake_fragment_shader.ts string modules; lake_definition.ts carries the full uniform/sampler/attribute/default contract. Verified live in the real app flow: fresh load opened env "Forest" with lake shader registered, activated, and the onAfterRender health check passing; lakeWater mesh reports ShaderMaterial (no WaterMaterial), checkCollisions false, isPickable false, metadata.physicsIgnore true, 82659 vertices, 4 custom render targets, lights lakeSunLight + lakeSkyFill. parameterState is seeded by flattening numeric leaves of config/water.ts (waveAmplitude 1.8, waveFrequency 1.2 — the WaterControls defaults; lakeDefinition.defaults remain only as pre-apply fallback). Uniform declaration gap resolved: ShaderContext.supportedUniforms silently drops undeclared uniforms, so boat*/underwater* keys are stored in parameterState but never reach the material until their phase declares them. RippleFlux, collision uniforms, intersection foam field, underwater post-process, adaptive retier, boat drive, and wake emission intentionally absent (C2-C6, D phases). WebGL2 confirmed working; WebGPU deferred per user direction, recorded in section 17. The C1 verification path became the real app flow when the user directed the Forest environment entry early (H1/H2 scope pulled forward); see section 17 and the section 20 handoff.
 - [ ] C2. Port parameter application.
     - Files: water_manager.ts parameter state and uniform updates, pulling only from config/water.ts.
     - Depends on: C1 and the A9 matrix.
@@ -750,6 +750,7 @@ State change events drive visual and audio transitions once; per-frame code upda
     - Files: water_manager.ts detector plus underwater post-process module; state machine per section 12.
     - Depends on: C4 and B2 underwater section.
     - Done when: camera crossing the dynamic surface transitions aboveWater, enteringWater, underwater, leavingWater with hysteresis and no crest flicker, and state resets on environment switch.
+    - Concern (2026-12-21, user-reported): as of the C6 world port there is no underwater state at all — when the camera goes below the lake surface nothing invokes the underwater shader state or the underwater post-process, so the view does not transition. This is expected until C5 lands; do not treat it as a C6 regression.
 - [ ] C6. Port lake world scene elements through the chosen environment builder path.
     - Files: terrain, forest, mountains, island or boathouse, sky dome, environment map; procedural builder under src/client/managers/water/; assets from B1 URLs.
     - Depends on: B1, C1, and the A6 lifecycle pattern in section 13.
@@ -851,10 +852,12 @@ after Phases I and J.
     - Files: src/client/config/assets.ts lake entry with spawn, camera, sky, ambience, behaviors, named terrain colliders, and the by-type vehicles section of section 18; SceneManager.loadEnvironment lake branch beside the splat branch.
     - Depends on: C6 and D1. Read section 13 first.
     - Done when: the lake loads through the existing scene lifecycle with the procedural branch skipping ImportMeshAsync and physics fallback, managers initialized once with per-environment apply and clear per section 13, and observer registration order verified against the section 13 update list.
-- [ ] H2. Make lake environment the default.
+    - Progress (2026-12-21, user-directed early landing): environment "Forest" added to assets.ts with `water: 'lake'`, isDefault true; Environment type gained `water?: WaterEnvironmentKind`; SceneManager gained the water branch beside the splat branch, WaterManager.initialize in initializeScene, clearLakeEnvironment at the top of loadEnvironment, applyLakeEnvironment after overlays, setupEnvironmentPhysics skipped for water envs, and WaterManager.dispose in dispose. Still open: named terrain and dock colliders (C6), sky/ambience/behaviors, the section 18 vehicles section (D1), and observer-order verification against the section 13 update list.
+- [x] H2. Make lake environment the default.
     - Files: assets.ts isDefault flag moves from Tropical Compound at line 918 to the lake entry; game_config.ts does not own the default (its catalog changes land in G1, not here).
     - Depends on: H1.
     - Done when: a fresh load opens the lake and exactly one environment carries isDefault.
+    - Finding (2026-12-21): landed early per user direction alongside the H1 progress above. Tropical Compound isDefault flipped to false, Forest carries isDefault true (the only one), and a fresh `npm run dev` load opened env "Forest" with the lake applied — verified in the browser console log (`env="Forest"`, shader=lake health check passed).
 - [ ] H3. Verify environment switching away and back.
     - Depends on: H2, and run again after I and J.
     - Done when: no duplicated water meshes, boats, wake emitters, audio loops, observers, or proximity effects after a round trip.
@@ -895,10 +898,11 @@ after Phases I and J.
 
 ### Phase J: Multiplayer kinematic authority (section 19)
 
-- [ ] J1. Amend MULTIPLAYER_SYNCH.md sections 4.7 and 4.8 scope and vehicle exception.
+- [x] J1. Amend MULTIPLAYER_SYNCH.md sections 4.7 and 4.8 scope and vehicle exception.
     - Files: MULTIPLAYER_SYNCH.md on dec26; vehicle identity envName::vehicle::type::name and kinematic exception per section 19 items 1 and 3.
     - Depends on: nothing. Read section 19 and the synch doc invariants first.
     - Done when: scope includes environment vehicles, the flip-to-DYNAMIC exception and receiver interpolation amendment are written, and no server change is required or made.
+    - Finding (2026-12-21): section 4.7 rule 7 now forbids proximity auto-claims for vehicle instanceIds, rule 8 scope adds vehicles, and the flip-to-DYNAMIC timing invariant and non-owner kinematic invariant carry the vehicle exception pointer. Section 4.8 rule 5 scope adds vehicles and new rule 9 "Vehicle-class items" records single-simulator ownership, the ANIMATED-on-every-client kinematic exception including the ItemSync DYNAMIC short-circuit and motion-type seeding carve-outs, no proximity auto-claim with explicit possess claim and denied feedback, the 50 ms dedicated ItemSync publish, the 120 ms pose-buffer lerp/slerp receiver amendment with snap and extrapolation cap, distance-keyed wake stamps, and epoch-modulo autonomy continuity. No server change made or required; the doc states the server derives environment from the instanceId prefix and keeps no item registry.
 - [ ] J2. Add vehicles sync sampling and replica apply with pose buffer interpolation.
     - Files: vehicles sync sampling from D4 state; dedicated ItemSync publish at config throttle, default 50 ms; replica pose buffer rendering at now minus replicaRenderDelayMs, default 120 ms, lerp and slerp, snap on large gaps, capped extrapolation.
     - Depends on: D4 and J1.
@@ -1148,9 +1152,46 @@ after Phases I and J.
   scene, and engine; starter managers dispose their subset on environment
   switch and scene dispose, never the shared engine or scene.
 
+- Water environment declaration: `Environment.water?: WaterEnvironmentKind`
+  ('lake') in types/environment.ts selects the WaterManager branch in
+  SceneManager.loadEnvironment, ordered water → splat → GLB import.
+  setupEnvironmentPhysics is skipped for water environments so the empty
+  physicsObjects/lightmappedMeshes fallback can never aggregate the water
+  mesh; named terrain and dock colliders arrive with C6.
+- C1 defaults boundary resolved: WaterManager.parameterState is seeded by
+  flattening numeric leaves of config/water.ts, so runtime values are the
+  WaterControls defaults (waveAmplitude 1.8, waveFrequency 1.2). The
+  lakeDefinition.defaults block is only a pre-apply fallback; the source
+  CPU sampling fallback waveAmplitude ?? 1.2 is preserved verbatim.
+- Uniform declaration gap resolved: ShaderContext.supportedUniforms is
+  built from the declared contract, so boat*, underwater*, and collision
+  uniforms are stored in parameterState but silently dropped at the
+  material until their owning phase declares them — matching source
+  behavior, nothing invented.
+- Starter physics-ignore mechanism: none existed; C1 sets
+  checkCollisions=false, isPickable=false, and metadata.physicsIgnore=true
+  on the water mesh (children included). scene.pick, navigation,
+  click-to-move, collectible, and fall-respawn raycasts all respect
+  isPickable, and no Havok body or PhysicsAggregate is ever created for
+  water. Helper meshes (wake, foam, sky) must repeat the same marking in
+  their phases.
+- BABYLON global is the @babylonjs/core ESM namespace: Legacy/legacy.js
+  assigns the ESM classes onto globalThis.BABYLON, so ported
+  managers/water modules (named ESM imports) share class identity with
+  starter BABYLON.* usage; water_manager.ts bridges the two type
+  declarations with casts only.
+- Lake environment naming: the default environment is named "Forest" per
+  user direction (2026-12-21); it carries water: 'lake' and isDefault,
+  taking the flag from Tropical Compound. H1 world content (terrain,
+  forest, mountains, sky, colliders, vehicles section) remains open.
+
 ### Still open
 
-- WebGPU behavior for the GLSL lake shader: starter default ENGINE is webgl, WebGPU is opt-in; C1 decides WGSL port versus documented WebGL requirement for the lake.
+- WebGPU behavior for the GLSL lake shader: deferred per user direction
+  (2026-12-21, "focus on webgl for now"). The lake is GLSL/WebGL2-only
+  (ShaderLanguage.GLSL with preferFallbackShader); VITE_ENGINE=webgpu will
+  not render it correctly until a WGSL port decision is made. Revisit when
+  WebGPU becomes a target.
 - Safe disembark anchor placement.
 
 ## 18. Vehicles section by type with swappable GLB models
@@ -1378,7 +1419,7 @@ done condition. This section is the contract for picking one up.
 
 ### Master checklist status
 
-- Total phase items: 60. Done: 16 (A1 to A9, A10, A11, B1, B2, B3, B4, B5). Open: 44.
-- Next unblocked items: C1, J1. C1 investigation was handed off on 2026-12-21 with no C1 code written; see the current handoff above.
+- Total phase items: 60. Done: 19 (A1 to A9, A10, A11, B1, B2, B3, B4, B5, J1, C1, H2). Open: 41.
+- Next unblocked items: C2, C4, D1. J2 still depends on D4. H1 remains partially landed per its progress note; C6 and D1 still gate its completion.
 - Refresh these counts whenever an item is claimed or ticked; the
   section 14 checkboxes are the source of truth.

@@ -41,8 +41,7 @@ export class CollectiblesManager {
    * bootstrap so the synchronizer can record an `ItemCollectionEvent` for the wire.
    */
   public static onItemCollected:
-    | ((instanceId: string, itemName: string, creditsEarned: number) => void)
-    | null = null;
+    ((instanceId: string, itemName: string, creditsEarned: number) => void) | null = null;
 
   /**
    * Fires once all configured items (collectibles + non-collectible physics instances) for

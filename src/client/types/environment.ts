@@ -161,6 +161,15 @@ export interface ColliderMeshAsset {
   readonly url: string;
 }
 
+/**
+ * Procedural water environments owned by WaterManager (sigma-water port).
+ * Presence of `water` selects the water branch in `SceneManager.loadEnvironment`
+ * instead of `ImportMeshAsync(model)` / `loadSplatEnvironment`: the water
+ * manager builds the lake mesh, shader, lights, render targets, and wake field.
+ * Terrain, structures, sky, and named static colliders are added per phase.
+ */
+export type WaterEnvironmentKind = 'lake';
+
 export interface NavMeshAsset {
   readonly url: string;
 }
@@ -178,6 +187,8 @@ export interface Environment {
   readonly colliderMesh?: ColliderMeshAsset;
   /** Prebaked Recast navmesh binary (.nav) consumed via recast-navigation's importNavMesh. */
   readonly navmesh?: NavMeshAsset;
+  /** Procedural water environment (sigma-water). Presence selects the WaterManager branch; `model` is unused. */
+  readonly water?: WaterEnvironmentKind;
   /** Enables hybrid click-to-move for this environment (requires `navmesh` + `colliderMesh`). */
   readonly clickToMove?: boolean;
   /**

@@ -915,7 +915,7 @@ export const ASSETS = {
       // Authored in the same untransformed space; SceneManager skips GLB X-invert/lightmap.
       // Physics bodies attach only to colliderMesh inside loadSplatEnvironment — never to the splat.
       name: 'Tropical Compound',
-      isDefault: true,
+      isDefault: false,
       model: '', // unused for splat environments (splat gate owns load)
       cameraOffset: new BABYLON.Vector3(0, 0.5, -4.5),
       splat: {
@@ -977,6 +977,35 @@ export const ASSETS = {
           intensity: 0.55
         }
       ]
+    },
+    {
+      // Sigma-water lake world (PLAN.md phase C+). Procedural water environment:
+      // no GLB, splat, navmesh, or physics fallback — WaterManager owns the lake
+      // mesh, shader, lights, render targets, wake field, terrain, mountains,
+      // forest, sky, and environment map. Terrain collision registers as the
+      // named static 'lakeTerrain' MESH collider so the fallback aggregate path
+      // never reaches water or helper meshes (PLAN.md §7, §13).
+      name: 'Forest',
+      isDefault: true,
+      model: '', // unused for water environments (water gate owns load)
+      water: 'lake',
+      lightmap: '',
+      scale: 1,
+      lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
+      physicsObjects: [
+        {
+          name: 'lakeTerrain',
+          mass: 0,
+          scale: 1,
+          role: OBJECT_ROLE.DYNAMIC,
+          colliderType: 'MESH',
+          friction: 0.9
+        }
+      ],
+      // East-shore overlook near the boat launch (DEFAULT_BOAT_X/Z); y is
+      // terrainHeight(43, 170) ≈ 0.09 plus capsule clearance, facing the lake.
+      spawnPoint: new BABYLON.Vector3(43, 0.9, 170),
+      spawnRotation: new BABYLON.Vector3(0, -Math.PI / 2, 0)
     }
   ] satisfies readonly Environment[]
 } as const;
