@@ -6,7 +6,9 @@
 // defers to later phases stay null here instead of being invented.
 // ============================================================================
 
-import type { BoatModelId } from '../types/vehicles';
+import type { BoatModelId, BowAxis } from '../types/vehicles';
+
+export type { BowAxis };
 
 export interface VehicleNumericParameter {
   readonly value: number;
@@ -16,8 +18,6 @@ export interface VehicleNumericParameter {
   readonly label: string;
   readonly urlKey: string;
 }
-
-export type BowAxis = '+z' | '-z' | '+x' | '-x';
 
 export interface BoatModelDefinition {
   readonly id: BoatModelId;

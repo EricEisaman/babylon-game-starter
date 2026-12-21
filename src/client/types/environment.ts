@@ -5,6 +5,7 @@
 import type { BehaviorConfig, FallRespawnConfig } from './behaviors';
 import type { ItemEffectKind } from './config';
 import type { EffectType, EnvironmentOverlayBinding, FogParticleConfig } from './effects';
+import type { VehicleEnvironmentSection } from './vehicles';
 
 export const OBJECT_ROLE = {
   DYNAMIC_BOX: 'DYNAMIC_BOX',
@@ -189,6 +190,8 @@ export interface Environment {
   readonly navmesh?: NavMeshAsset;
   /** Procedural water environment (sigma-water). Presence selects the WaterManager branch; `model` is unused. */
   readonly water?: WaterEnvironmentKind;
+  /** By-type vehicle spawns (PLAN.md section 18). Spawned by VehiclesManager after the water world applies. */
+  readonly vehicles?: VehicleEnvironmentSection;
   /** Enables hybrid click-to-move for this environment (requires `navmesh` + `colliderMesh`). */
   readonly clickToMove?: boolean;
   /**

@@ -6,6 +6,9 @@ export type VehicleType = 'boat';
 
 export type BoatModelId = 'lakeLaunch' | 'lakeKayak';
 
+/** Declared bow axis of a vehicle hull; normalization rotates bow to +Z. */
+export type BowAxis = '+z' | '-z' | '+x' | '-x';
+
 export interface VehicleModelOption<T extends string = BoatModelId> {
   readonly id: T;
   readonly type: VehicleType;
@@ -36,17 +39,34 @@ export interface VehicleControlValues {
 
 export type VehicleNumericParameterKey = Exclude<keyof VehicleControlValues, 'boatModel'>;
 
+/**
+ * Per-instance vehicle spawn entry in the environment's by-type vehicles
+ * section (PLAN.md section 18). `model` selects a BoatModelDefinition from
+ * VEHICLES_CONFIG; `modelUrl` is reserved for the phase-I GLB swap path and
+ * is ignored while the procedural model path is active. `lengthMeters` and
+ * `bowAxis` describe the normalized hull contract shared by procedural and
+ * GLB instances; defaults come from the selected model definition.
+ */
 export interface VehicleSpawnConfig {
   readonly type: VehicleType;
-  readonly modelId: BoatModelId;
-  readonly name?: string;
-  readonly x?: number;
-  readonly z?: number;
-  readonly scale?: number;
+  readonly name: string;
+  readonly model: BoatModelId;
+  readonly position: { readonly x: number; readonly z: number };
+  readonly headingDegrees?: number;
+  readonly lengthMeters?: number;
   readonly yOffset?: number;
-  readonly heading?: number;
+  readonly bowAxis?: BowAxis;
+  readonly modelUrl?: string | null;
   readonly showSkipper?: boolean;
+  readonly autonomous?: {
+    readonly enabled: boolean;
+    readonly driveMinutes?: number;
+    readonly stopMinutes?: number;
+  };
 }
+
+/** By-type vehicles record carried on the environment config (section 18). */
+export type VehicleEnvironmentSection = Partial<Record<VehicleType, readonly VehicleSpawnConfig[]>>;
 
 export interface BoatModelHandle {
   readonly root: BABYLON.TransformNode;

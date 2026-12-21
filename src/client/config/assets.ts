@@ -1005,7 +1005,37 @@ export const ASSETS = {
       // East-shore overlook near the boat launch (DEFAULT_BOAT_X/Z); y is
       // terrainHeight(43, 170) ≈ 0.09 plus capsule clearance, facing the lake.
       spawnPoint: new BABYLON.Vector3(43, 0.9, 170),
-      spawnRotation: new BABYLON.Vector3(0, -Math.PI / 2, 0)
+      spawnRotation: new BABYLON.Vector3(0, -Math.PI / 2, 0),
+      // Section 18 by-type vehicles section. Positions are the sigma-water
+      // defaults (DEFAULT_BOAT_X/Z for the launch); the kayak sits in the
+      // upper river reach at z=2 per the section 18 example. modelUrl stays
+      // unset — procedural models until phase I GLB normalization lands.
+      vehicles: {
+        boat: [
+          {
+            type: 'boat',
+            name: 'lake-launch-1',
+            model: 'lakeLaunch',
+            position: { x: 11.2, z: 168.2 },
+            headingDegrees: 0,
+            lengthMeters: 4.1,
+            yOffset: 0.05,
+            bowAxis: '+z',
+            showSkipper: true,
+            autonomous: { enabled: true, driveMinutes: 3, stopMinutes: 3 }
+          },
+          {
+            type: 'boat',
+            name: 'lake-kayak-1',
+            model: 'lakeKayak',
+            position: { x: 6, z: 2 },
+            headingDegrees: 0,
+            lengthMeters: 2.76,
+            yOffset: 0.28,
+            bowAxis: '+z'
+          }
+        ]
+      }
     }
   ] satisfies readonly Environment[]
 } as const;

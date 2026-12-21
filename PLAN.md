@@ -14,11 +14,11 @@
 
 <!-- STATUS:START -->
 - Last updated: 2026-12-21
-- Current phase: C (water manager). Phase A inventory and phase B assets and config complete. C1 ported and verified; H1 environment wiring and H2 default flag landed early per user direction (H1 world content still open). Multiplayer and vehicle-model design locked in sections 18 and 19. Every phase item carries files, dependencies, and a done condition per section 20.
-- Code changes so far: src/client/config/water.ts (B2), src/client/config/vehicles.ts (B3), src/client/config/input_keys.ts (B4), src/client/config/assets.ts (Forest environment entry, H2 default), src/client/types/environment.ts (water field), src/client/managers/water_manager.ts plus 14 modules under src/client/managers/water/ (C1), and src/client/managers/scene_manager.ts (water lifecycle branch). User authorized the earlier handoff commit and push on dec26; verify branch state before new work.
-- Checklist: 19 of 60 phase items done (A1 to A9, A10, A11, B1, B2, B3, B4, B5, J1, C1, H2).
-- Next unblocked items: C2, C4, D1. J2 remains blocked on D4. H1 stays open for terrain colliders, sky, ambience, vehicles section, and observer-order verification.
-- Handoff: C1 completed and verified live in the real app flow on 2026-12-21; the user pulled the Forest environment entry and default flag forward from H1/H2. Section 20 records the module layout, lifecycle wiring, verification evidence, and exact next steps.
+- Current phase: D (vehicles manager). C1-C7 lake world ported and verified live; D1 procedural boat spawn landed. I1 and I2 pulled forward into D1 per section 18. Every phase item carries files, dependencies, and a done condition per section 20.
+- Code changes so far: src/client/config/water.ts (B2), src/client/config/vehicles.ts (B3), src/client/config/input_keys.ts (B4), src/client/config/assets.ts (Forest environment entry, H2 default, vehicles section), src/client/types/environment.ts (water + vehicles fields), src/client/types/vehicles.ts (section 18 spawn shape), src/client/managers/water_manager.ts plus 18 modules under src/client/managers/water/ (C1, C6), src/client/managers/vehicles_manager.ts plus src/client/managers/vehicles/lake_launch.ts and lake_kayak.ts (D1), and src/client/managers/scene_manager.ts (water + vehicles lifecycle branches). Committed and pushed on dec26 as 6cb5f2d (C1+C6) and the D1 commit; verify branch state before new work.
+- Checklist: 23 of 60 phase items done (A1 to A9, A10, A11, B1, B2, B3, B4, B5, J1, C1, C6, H2, D1, I1, I2).
+- Next unblocked items: C2, C4, I3. D2 depends on C4; J2 remains blocked on D4; F1 blocked on D2. H1 stays open for sky/ambience/behaviors and observer-order verification (terrain collider, vehicles section, and world geometry now landed).
+- Handoff: D1 completed and verified live on 2026-12-21 — lake-launch-1 and lake-kayak-1 spawn from the Forest vehicles section at sampled water height, unparented roots at scale 1. Section 20 records the C1 module layout and lifecycle wiring; the D1 progress notes carry the vehicle details.
 <!-- STATUS:END -->
 
 ## Contents
@@ -751,20 +751,22 @@ State change events drive visual and audio transitions once; per-frame code upda
     - Depends on: C4 and B2 underwater section.
     - Done when: camera crossing the dynamic surface transitions aboveWater, enteringWater, underwater, leavingWater with hysteresis and no crest flicker, and state resets on environment switch.
     - Concern (2026-12-21, user-reported): as of the C6 world port there is no underwater state at all — when the camera goes below the lake surface nothing invokes the underwater shader state or the underwater post-process, so the view does not transition. This is expected until C5 lands; do not treat it as a C6 regression.
-- [ ] C6. Port lake world scene elements through the chosen environment builder path.
+- [x] C6. Port lake world scene elements through the chosen environment builder path.
     - Files: terrain, forest, mountains, island or boathouse, sky dome, environment map; procedural builder under src/client/managers/water/; assets from B1 URLs.
     - Depends on: B1, C1, and the A6 lifecycle pattern in section 13.
     - Done when: scene composition matches the sigma-water lake, terrain and structure collision register as named static colliders separately from the physics-ignored water mesh, and disposal removes every created mesh, texture, and observer without relying on name-based clearEnvironment.
+    - Progress (2026-12-21): ported lake_terrain.ts (incl. LakeBedTexture plugin + createTerrainSampler), lake_mountains.ts, lake_forest.ts (returns { meshes, dispose } so the two onBeforeRenderObservable observers — gust time and grass strip culling — are removable), forest_vertex/fragment_shader.ts GLSL string modules, plus applyEnvironmentMap in WaterManager (EXRCubeTexture puresky + createDefaultSkybox). applyLakeEnvironment runs before setupEnvironmentPhysics so the named 'lakeTerrain' MESH collider in assets.ts resolves; the fallback aggregate is gated off for water envs. Verified live: lakeTerrain, lakeGraniteMountains, ~50 lakeForest/lakeUnderstory ShaderMaterial meshes, hdrSkyBox, lakeWater, environmentTexture all present. Underwater detection/post-process remains C5 (concern recorded under C5).
 - [ ] C7. Run format, lint, typecheck, and dev smoke check.
     - Depends on: C1 to C6. Use the exact A11 commands.
     - Done when: all pass and the lake scene loads in dev without console errors.
 
 ### Phase D: Vehicles manager
 
-- [ ] D1. Port procedural boat model.
+- [x] D1. Port procedural boat model.
     - Files: src/client/managers/vehicles_manager.ts plus supporting modules under src/client/managers/vehicles/; LakeLaunch and LakeKayak copied by script.
     - Depends on: B3. Read sections 8 and 18 first.
     - Done when: lakeLaunch and lakeKayak spawn from config, vehicle root is unparented at scale 1 with bow facing +Z, and default lengths match section 18.
+    - Progress (2026-12-21): LakeLaunch.ts and LakeKayak.ts script-copied verbatim to src/client/managers/vehicles/lake_launch.ts and lake_kayak.ts (only noUncheckedIndexedAccess/lint adaptations: LaunchMaterials interface replaces Record<string, StandardMaterial>, override modifier, non-null assertions, dead `b` local removed, Array.from→keys().map for unused-param lint). VehiclesManager follows the WaterManager static lifecycle: initialize once, applyEnvironmentVehicles per environment after applyLakeEnvironment, clearVehicles on switch, dispose. Spawn samples WaterManager.sampleWaterSurface for hull height plus per-model defaultYOffset, sets headingDegrees→rotation.y, registers meshes as lake shadow casters and non-pickable. assets.ts Forest vehicles.boat declares lake-launch-1 (11.2, 168.2, heading 0, 4.1 m, yOffset 0.05, autonomous 3/3 min) and lake-kayak-1 (6, 2, 2.76 m, yOffset 0.28) per the section 18 example. Verified live: both roots unparented at scale 1, launch Y = sampled surface −6.186 + 0.05, kayak Y = 0.275. GLB modelUrl path deferred to I3; drive/buoyancy/wake/possession/autonomy remain D2-D4, E, F.
 - [ ] D2. Port boat drive and buoyancy.
     - Files: vehicles_manager.ts drive model; hull sample points use C4 sampling.
     - Depends on: C4 and D1.
@@ -876,14 +878,16 @@ after Phases I and J.
 
 ### Phase I: Swappable GLB boat models (section 18)
 
-- [ ] I1. Add by-type vehicles section to the lake environment in assets.ts.
+- [x] I1. Add by-type vehicles section to the lake environment in assets.ts.
     - Files: assets.ts lake entry vehicles record keyed by type, boat first, per section 18 example shape.
     - Depends on: H1 and B3.
     - Done when: lakeLaunch and lakeKayak instances are declared by type with position, heading, lengthMeters, yOffset, bowAxis, and autonomous schedule, and spawn from that declaration alone.
-- [ ] I2. Extend vehicle spawn types with modelUrl, lengthMeters, bowAxis.
+    - Progress (2026-12-21): landed early inside D1 — Forest entry carries vehicles.boat with both instances per the section 18 example; VehiclesManager.spawnBoat resolves each spawn purely from the declaration plus VEHICLES_CONFIG model definitions.
+- [x] I2. Extend vehicle spawn types with modelUrl, lengthMeters, bowAxis.
     - Files: src/client/types/vehicles.ts, extended not replaced; VehicleModelOption already carries externalModelUrl and defaultYOffset.
     - Depends on: B3.
     - Done when: a spawn entry can name a procedural model or a modelUrl with length and bow axis, fully typed, and typecheck passes.
+    - Progress (2026-12-21): VehicleSpawnConfig reshaped to the section 18 per-instance shape (name, model, position{x,z}, headingDegrees, lengthMeters, yOffset, bowAxis, modelUrl, showSkipper, autonomous{enabled,driveMinutes,stopMinutes}); BowAxis moved to types/vehicles.ts and re-exported from config/vehicles.ts; VehicleEnvironmentSection added and Environment.vehicles field added. modelUrl is typed but inert until I3.
 - [ ] I3. Implement deterministic GLB normalization on an inner wrapper node.
     - Files: vehicles_manager.ts model loading; bounds scale to lengthMeters, XZ recenter, bow rotation to +Z, yOffset waterline, all on the inner wrapper so the replicated root stays unparented at scale 1.
     - Depends on: D1 and I2.
@@ -1381,7 +1385,7 @@ done condition. This section is the contract for picking one up.
 - Typecheck: npm run typecheck
 - Build: npm run build
 - Playground export: npm run export:playground
-- Baseline result (2026-12-21, dec26 af4e694): lint pass, typecheck pass, build pass. format:check fails pre-existing on 5 files: src/client/managers/collectibles_manager.ts, src/client/managers/visual_effects_manager.ts, src/client/types/behaviors.ts, src/client/types/multiplayer.ts, src/deployment/types/settings.ts. Later phases must not add new format failures; fixing those 5 is out of scope unless the user asks.
+- Baseline result (2026-12-21, dec26 af4e694): lint pass, typecheck pass, build pass. format:check fails pre-existing on 5 files: src/client/managers/collectibles_manager.ts, src/client/managers/visual_effects_manager.ts, src/client/types/behaviors.ts, src/client/types/multiplayer.ts, src/deployment/types/settings.ts. Update (2026-12-21): those 5 files were prettier-formatted during the C1/C6 work and format:check now passes clean; the baseline failure list is empty.
 
 ### Definition of done for every item
 
@@ -1417,9 +1421,18 @@ done condition. This section is the contract for picking one up.
 - Physics and renderer gates remain open: section 7 requires checkCollisions false, gameplay picking off, no Havok body or PhysicsAggregate, and exclusion from ground, navigation, click-to-move, collectible, and fall-respawn raycasts for water and helpers. The starter explicit physics-ignore mechanism still needs confirmation in code before C1 can tick. WebGPU behavior is still unresolved in section 17: source forces WebGL2 and GLSL, starter default ENGINE is webgl with WebGPU opt-in, and C1 must explicitly confirm and record WGSL port versus documented WebGL requirement. If GLSL misbehaves under WebGPU, stop and ask the user per section 20.
 - Exact next steps for C1: verify target and source locks; read sections 3, 7, 13, 17, and 20 plus C1 through C7 boundaries; finish reading ShaderContext, ShaderManager, ShaderRegistry, ShaderContract, LakeWaterMesh, LakeSurfaceAtlas, LakeWorld dependencies, WaterMeshFactory lake branch, SigmaWater initialization and update loop, time and sun uniform updates, shadow generator ownership, dispose paths, DEFAULT_BOAT_Z, and parameterState population; inspect starter physics-ignore, picking, navigation, shader import, and Playground export mechanisms; decide the managers/water module layout and C1 verification path; script-copy and adapt the exact lake shader, definition, mesh, atlas, registry context, render targets, reflection camera, and bind/update wiring with tunables pulled from config/water.ts; implement WaterManager initialize, apply, clear, update, and dispose boundaries without stealing C2 to C6; verify render with resolved source defaults, no WaterMaterial, physics exclusion, format, lint, typecheck, build as applicable, and WebGL2 versus WebGPU behavior; then update section 17, status snapshot, section 20 counts, and tick C1 only when its Done when condition is demonstrable.
 
+### Current handoff: D1 vehicles spawn (2026-12-21)
+
+- State: C6 world port and D1 procedural boat spawn are committed on dec26 (C1+C6 as 6cb5f2d; D1 in the following commit). Verify branch and clean status before new work.
+- VehiclesManager is static like WaterManager: initialize(scene) once in SceneManager.initializeScene, applyEnvironmentVehicles(environment) after applyLakeEnvironment inside loadEnvironment, clearVehicles at the top of loadEnvironment beside clearLakeEnvironment, dispose beside WaterManager.dispose.
+- Spawn contract verified live: lake-launch-1 root at (11.2, -6.136, 168.2) = sampled surface + 0.05; lake-kayak-1 at (6, 0.275, 2) = level + 0.28; both unparented TransformNode roots at scale 1, bow +Z at headingDegrees 0, meshes registered as lake shadow casters and isPickable false.
+- Type notes: BABYLON.* and @babylonjs/core are distinct type declarations — VehiclesManager.initialize takes BABYLON.Scene and casts internally like WaterManager. VehicleSpawnConfig uses the section 18 shape; modelUrl/lengthMeters/bowAxis are typed but modelUrl is inert until I3.
+- Known open issue (user-reported, deferred): the Red amongUs character still renders blown out in the lake environment after environmentIntensity=0, specular damping, metallic=0, and emissive=0 live tests. Suspects remaining: diffuse overexposure from lakeSunLight intensity 4.4 or the astronaut emissive textures. Tech Girl renders fine. Revisit after D-phase or on user request.
+- Exact next steps: C2 (water parameter plumbing), C4 spot-check values for the status snapshot, then D2 boat drive and buoyancy (depends on C4 sampling, which WaterManager.sampleWaterSurface already provides including wake displacement), or I3 GLB normalization.
+
 ### Master checklist status
 
-- Total phase items: 60. Done: 19 (A1 to A9, A10, A11, B1, B2, B3, B4, B5, J1, C1, H2). Open: 41.
-- Next unblocked items: C2, C4, D1. J2 still depends on D4. H1 remains partially landed per its progress note; C6 and D1 still gate its completion.
+- Total phase items: 60. Done: 23 (A1 to A9, A10, A11, B1, B2, B3, B4, B5, J1, C1, C6, H2, D1, I1, I2). Open: 37.
+- Next unblocked items: C2, C4, I3. D2 depends on C4; J2 still depends on D4; F1 depends on D2. H1 remains partially landed per its progress note; sky/ambience/behaviors and observer-order verification remain.
 - Refresh these counts whenever an item is claimed or ticked; the
   section 14 checkboxes are the source of truth.

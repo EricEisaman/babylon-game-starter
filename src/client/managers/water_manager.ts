@@ -163,6 +163,11 @@ export class WaterManager {
     return this.oceanMesh;
   }
 
+  /** Registers a mesh as a shadow caster on the lake shadow map (vehicles, D-phase). */
+  public static addShadowCaster(mesh: AbstractMesh): void {
+    this.shadowGenerator?.addShadowCaster(mesh);
+  }
+
   public static getWaterSurfaceHeight(x: number, z: number): number {
     return this.sampleLakeWaterHeight(x, z);
   }

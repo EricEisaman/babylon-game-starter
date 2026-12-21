@@ -49,6 +49,7 @@ import { NavigationManager } from './navigation_manager';
 import { NodeMaterialManager } from './node_material_manager';
 import { OverlayManager } from './overlay_manager';
 import { SkyManager } from './sky_manager';
+import { VehiclesManager } from './vehicles_manager';
 import { VisualEffectsManager } from './visual_effects_manager';
 import { WaterManager } from './water_manager';
 
@@ -114,6 +115,7 @@ export class SceneManager {
     // WaterManager observes once per scene (initialize-once pattern, PLAN.md §13);
     // apply/clear happen per environment inside loadEnvironment.
     WaterManager.initialize(this.scene, this.camera);
+    VehiclesManager.initialize(this.scene);
 
     // Character + BehaviorManager before effects/env load so fall-OOB registration never races ahead of init.
     this.setupCharacter();
@@ -305,6 +307,7 @@ export class SceneManager {
     // Clear lake-owned resources before disposeEnvironmentLights' orphan sweep
     // and before any new environment content is built (PLAN.md §13).
     WaterManager.clearLakeEnvironment();
+    VehiclesManager.clearVehicles();
 
     // Find the environment by name
     const environment = ASSETS.ENVIRONMENTS.find((env) => env.name === environmentName);
@@ -369,6 +372,10 @@ export class SceneManager {
       if (environment.water === 'lake') {
         WaterManager.applyLakeEnvironment();
       }
+
+      // Vehicles spawn after the water world so hull heights sample the live
+      // surface; no-ops for environments without a vehicles section.
+      VehiclesManager.applyEnvironmentVehicles(environment);
 
       await this.applyEnvironmentBackgroundMusic(environment);
       this.createEnvironmentSky(environment);
@@ -1352,6 +1359,7 @@ export class SceneManager {
     CameraManager.dispose();
     BehaviorManager.dispose();
     WaterManager.dispose();
+    VehiclesManager.dispose();
 
     // Dispose cached character meshes via CharacterLoader
     CharacterLoader.pruneCache(0); // Clear all cached characters
