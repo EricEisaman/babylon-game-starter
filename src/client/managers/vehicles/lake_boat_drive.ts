@@ -1,7 +1,7 @@
 // Ported verbatim from sigma-water @ 833ee57
 // packages/sigma-water-core/src/lib/lake/LakeBoatDrive.ts (PLAN.md phase D2).
 // Serves both player drive input and the F-phase autonomous schedule.
-import { center, clamp, level, rocks, smooth, width } from '../water/lake_world';
+import { center, clamp, level, rocks, smooth, width } from '../terrain/lake_world';
 
 const start = 166;
 const end = 246;
