@@ -1,7 +1,7 @@
 import type { Scene } from '@babylonjs/core';
 import { Mesh, VertexData } from '@babylonjs/core';
 
-import { center, clamp, level, smooth, width, ZMAX, ZMIN } from './lake_world';
+import { center, clamp, level, smooth, width, ZMAX, ZMIN } from '../terrain/lake_world';
 
 // lake-ref/src/swash.js: pack the outer columns toward the shoreline.
 function waterColumn(i: number, n: number, w: number, z: number): number {
