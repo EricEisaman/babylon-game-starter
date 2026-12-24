@@ -23,8 +23,51 @@ export function rand(seed: number): () => number {
   };
 }
 
-const rng = rand(35881);
-const values = Float32Array.from({ length: 65536 }, () => rng() * 2 - 1);
+export const LEGACY_TERRAIN_SEED = 1;
+
+function mixSeed(seed: number, salt: number): number {
+  let h = (seed | 0) ^ salt;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
+  return (h ^ (h >>> 16)) | 0;
+}
+
+function noiseSeedFor(seed: number): number {
+  return seed === LEGACY_TERRAIN_SEED ? 35881 : mixSeed(seed, 0x35881);
+}
+
+function rockSeedFor(seed: number): number {
+  return seed === LEGACY_TERRAIN_SEED ? 105922 : mixSeed(seed, 0x105922);
+}
+
+function buildNoiseValues(seed: number): Float32Array {
+  const rng = rand(seed);
+  return Float32Array.from({ length: 65536 }, () => rng() * 2 - 1);
+}
+
+let activeSeed = LEGACY_TERRAIN_SEED;
+let values = buildNoiseValues(noiseSeedFor(activeSeed));
+
+export function getLakeWorldSeed(): number {
+  return activeSeed;
+}
+
+/**
+ * Reseeds the shared valley profile. Water, scatter, and vehicles still read
+ * these functions directly, so TerrainManager reseeds before building and
+ * resets to the legacy seed on clear. Seed 1 reproduces the current valley.
+ */
+export function setLakeWorldSeed(seed: number): void {
+  if (!Number.isInteger(seed)) {
+    throw new Error(`Terrain seed must be an integer, got ${seed}`);
+  }
+  if (seed === activeSeed) {
+    return;
+  }
+  activeSeed = seed;
+  values = buildNoiseValues(noiseSeedFor(seed));
+  rebuildRocks(rockSeedFor(seed));
+}
 
 export function noise(x: number, z: number): number {
   const i = Math.floor(x);
@@ -183,7 +226,7 @@ export interface LakeRock {
 
 // Shore and river boulder sites from lake-ref/src/world.js.
 export const rocks: LakeRock[] = [];
-const rockRandom = rand(105922);
+let rockRandom = rand(rockSeedFor(LEGACY_TERRAIN_SEED));
 function boulder(
   u: number,
   z: number,
@@ -197,71 +240,76 @@ function boulder(
   const y = (Math.abs(u) > 0.98 ? ground(x, z) : level(z)) + top - ry;
   rocks.push({ x, y, z, rx, ry, rz, rot: angle });
 }
-for (const side of [-1, 1]) {
-  for (let i = 0; i < 18; i++) {
-    const z = LIP - 5 + rockRandom() * 13;
-    const u = side * (1.03 + rockRandom() * 0.58);
-    const size = 1.7 + rockRandom() * 3.9;
-    boulder(u, z, size * 0.86, size * 1.32, size * 1.05, size * (0.56 + rockRandom() * 0.77));
-  }
-  for (let i = 0; i < 81; i++) {
-    const z = ZMIN + rockRandom() * (ZMAX - ZMIN);
-    if (z > -43 && z < -31) continue;
-    const u = side * (0.82 + rockRandom() * 0.58);
-    const size = 0.4 + 2.7 * rockRandom() ** 1.6;
-    boulder(
-      u,
-      z,
-      size,
-      size * (0.54 + rockRandom() * 0.52),
-      size * 0.89,
-      size * (0.38 + rockRandom() * 0.61)
-    );
-    for (let j = 0; j < 5; j++) {
-      const s = size * (0.09 + rockRandom() * 0.36);
+function rebuildRocks(seed: number): void {
+  rockRandom = rand(seed);
+  rocks.length = 0;
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 18; i++) {
+      const z = LIP - 5 + rockRandom() * 13;
+      const u = side * (1.03 + rockRandom() * 0.58);
+      const size = 1.7 + rockRandom() * 3.9;
+      boulder(u, z, size * 0.86, size * 1.32, size * 1.05, size * (0.56 + rockRandom() * 0.77));
+    }
+    for (let i = 0; i < 81; i++) {
+      const z = ZMIN + rockRandom() * (ZMAX - ZMIN);
+      if (z > -43 && z < -31) continue;
+      const u = side * (0.82 + rockRandom() * 0.58);
+      const size = 0.4 + 2.7 * rockRandom() ** 1.6;
       boulder(
-        u + side * (rockRandom() - 0.5) * 0.34,
-        z + (rockRandom() - 0.5) * size * 3,
-        s * 1.2,
-        s * 0.86,
-        s,
-        s * (0.19 + rockRandom() * 0.68)
+        u,
+        z,
+        size,
+        size * (0.54 + rockRandom() * 0.52),
+        size * 0.89,
+        size * (0.38 + rockRandom() * 0.61)
       );
+      for (let j = 0; j < 5; j++) {
+        const s = size * (0.09 + rockRandom() * 0.36);
+        boulder(
+          u + side * (rockRandom() - 0.5) * 0.34,
+          z + (rockRandom() - 0.5) * size * 3,
+          s * 1.2,
+          s * 0.86,
+          s,
+          s * (0.19 + rockRandom() * 0.68)
+        );
+      }
     }
   }
+  for (let i = 0; i < 176; i++) {
+    const z = -174 + rockRandom() * 329;
+    if ((z > -47 && z < 26) || rockRandom() > 0.21 + 0.88 * rapids(z)) continue;
+    const s = (0.28 + rockRandom() ** 2 * 1.4) * (0.8 + 0.25 * rapids(z));
+    const u = (rockRandom() * 2 - 1) * 0.9;
+    boulder(u, z, s, s * 0.9, s * 1.22, s * (rockRandom() * 0.88 - 0.12));
+    if (rockRandom() > 0.42)
+      boulder(u + rockRandom() * 0.19, z + s * 1.16, s * 0.54, s * 0.55, s * 0.59, s * 0.28);
+  }
+  const composedRocks: [number, number, number, number, number, number][] = [
+    [-0.55, -38.4, 1.42, 1.22, 1.7, 0.82],
+    [0.36, -39, 1.05, 1.2, 1.3, 0.29],
+    [0.68, -32.7, 2.85, 2.7, 1.85, 2.45],
+    [-0.16, -31.3, 1.52, 1.45, 1.15, 0.5],
+    [-0.78, -20.8, 2.44, 1.92, 2.7, 1.16],
+    [-0.59, -19.9, 1.21, 0.87, 1.22, 0.66],
+    [0.74, -13.7, 1.62, 1.63, 2.11, 1.51],
+    [0.59, -12.6, 0.85, 1.22, 1.22, 0.46],
+    [-0.2, -8.1, 0.76, 0.81, 1.34, 0.32],
+    [-0.06, -7.4, 0.42, 0.63, 0.57, 0.13],
+    [-0.54, -2.7, 1.51, 1.19, 1.54, 0.86],
+    [-0.39, -1.76, 0.68, 0.74, 0.7, 0.39],
+    [0.77, 2.4, 1.48, 1.26, 1.81, 1.02],
+    [0.61, 3.12, 0.78, 0.95, 0.99, 0.38],
+    [0.21, 7.45, 0.94, 1.45, 1.2, 0.44],
+    [0.37, 7.92, 0.49, 0.72, 0.53, 0.21],
+    [-0.7, 11, 2.2, 1.76, 1.62, 1.29],
+    [-0.5, 11.9, 0.82, 0.93, 1.32, 0.51],
+    [0.54, 15.8, 1.2, 1.5, 1.63, 0.79],
+    [-0.16, 21, 1.06, 1.2, 1.6, 0.44]
+  ];
+  for (const rock of composedRocks) boulder(...rock);
 }
-for (let i = 0; i < 176; i++) {
-  const z = -174 + rockRandom() * 329;
-  if ((z > -47 && z < 26) || rockRandom() > 0.21 + 0.88 * rapids(z)) continue;
-  const s = (0.28 + rockRandom() ** 2 * 1.4) * (0.8 + 0.25 * rapids(z));
-  const u = (rockRandom() * 2 - 1) * 0.9;
-  boulder(u, z, s, s * 0.9, s * 1.22, s * (rockRandom() * 0.88 - 0.12));
-  if (rockRandom() > 0.42)
-    boulder(u + rockRandom() * 0.19, z + s * 1.16, s * 0.54, s * 0.55, s * 0.59, s * 0.28);
-}
-const composedRocks: [number, number, number, number, number, number][] = [
-  [-0.55, -38.4, 1.42, 1.22, 1.7, 0.82],
-  [0.36, -39, 1.05, 1.2, 1.3, 0.29],
-  [0.68, -32.7, 2.85, 2.7, 1.85, 2.45],
-  [-0.16, -31.3, 1.52, 1.45, 1.15, 0.5],
-  [-0.78, -20.8, 2.44, 1.92, 2.7, 1.16],
-  [-0.59, -19.9, 1.21, 0.87, 1.22, 0.66],
-  [0.74, -13.7, 1.62, 1.63, 2.11, 1.51],
-  [0.59, -12.6, 0.85, 1.22, 1.22, 0.46],
-  [-0.2, -8.1, 0.76, 0.81, 1.34, 0.32],
-  [-0.06, -7.4, 0.42, 0.63, 0.57, 0.13],
-  [-0.54, -2.7, 1.51, 1.19, 1.54, 0.86],
-  [-0.39, -1.76, 0.68, 0.74, 0.7, 0.39],
-  [0.77, 2.4, 1.48, 1.26, 1.81, 1.02],
-  [0.61, 3.12, 0.78, 0.95, 0.99, 0.38],
-  [0.21, 7.45, 0.94, 1.45, 1.2, 0.44],
-  [0.37, 7.92, 0.49, 0.72, 0.53, 0.21],
-  [-0.7, 11, 2.2, 1.76, 1.62, 1.29],
-  [-0.5, 11.9, 0.82, 0.93, 1.32, 0.51],
-  [0.54, 15.8, 1.2, 1.5, 1.63, 0.79],
-  [-0.16, 21, 1.06, 1.2, 1.6, 0.44]
-];
-for (const rock of composedRocks) boulder(...rock);
+rebuildRocks(rockSeedFor(LEGACY_TERRAIN_SEED));
 
 // Port of terrainHeight in lake-ref/src/landscape.js.
 export function terrainHeight(
