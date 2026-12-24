@@ -1,9 +1,12 @@
 // Ported from sigma-water @ 833ee57
 // packages/sigma-water-core/src/lib/lake/LakeMountains.ts
 import type { Scene } from '@babylonjs/core';
-import { Color3, Mesh, StandardMaterial, Texture, VertexData } from '@babylonjs/core';
+import { Color3, Mesh, VertexData } from '@babylonjs/core';
 
 import { noise, smooth } from './lake_world';
+import { createTerrainMaterial } from './terrain_material';
+
+import type { ResolvedTerrainTextures } from '../../types/terrain';
 
 const { abs, cos, max, min, pow, sin, PI } = Math;
 const TAU = 2 * PI;
@@ -15,7 +18,7 @@ function bevel(a: number, b: number, radius: number): number {
 }
 
 // Adapted from Sierra Water's makeMassifs.
-export function createLakeMountains(scene: Scene, textureUrl: string): Mesh {
+export function createLakeMountains(scene: Scene, textures: ResolvedTerrainTextures): Mesh {
   const positions: number[] = [];
   const indices: number[] = [];
   const uvs: number[] = [];
@@ -214,10 +217,13 @@ export function createLakeMountains(scene: Scene, textureUrl: string): Mesh {
   const mesh = new Mesh('lakeGraniteMountains', scene);
   data.applyToMesh(mesh);
   mesh.isPickable = false;
-  const material = new StandardMaterial('lakeMountainGranite', scene);
-  material.diffuseTexture = new Texture(textureUrl, scene);
-  material.diffuseColor = new Color3(0.24, 0.25, 0.25);
-  material.specularColor = Color3.Black();
-  mesh.material = material;
+  mesh.material = createTerrainMaterial(scene, 'lakeMountainGranite', {
+    baseColor: new Color3(0.24, 0.25, 0.25),
+    diffuse: textures.rock,
+    snow: textures.snow.explicit ? textures.snow : null,
+    bedMode: 'none',
+    snowLine: 78,
+    pluginUvScale: 0.08
+  });
   return mesh;
 }
