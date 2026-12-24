@@ -1,10 +1,11 @@
 // ============================================================================
 // WATER MANAGER
-// Opt-in terrain, scatter, and water sections apply only when an environment
-// declares them. Absent sections do no work. SkyManager owns sky/atmosphere
-// and LightingManager owns lights/effects; water consumes their seams
-// (sun direction/intensity, shadow map, volumetric depth attach). Later
-// phases split terrain, scatter, and underwater into their own managers.
+// Opt-in scatter and water sections apply only when an environment declares
+// them. Absent sections do no work. TerrainManager owns terrain, SkyManager
+// owns sky/atmosphere, and LightingManager owns lights/effects; water
+// consumes their seams (heightAt, sun direction/intensity, shadow map,
+// volumetric depth attach). Later phases split scatter and underwater into
+// their own managers.
 // ============================================================================
 
 import {
@@ -28,28 +29,22 @@ import {
   type TargetCamera
 } from '@babylonjs/core';
 
-import {
-  LIGHTING_DEFAULTS,
-  SCATTER_DEFAULTS,
-  TERRAIN_DEFAULTS,
-  WATER_DEFAULTS
-} from '../config/assets';
+import { LIGHTING_DEFAULTS, SCATTER_DEFAULTS, WATER_DEFAULTS } from '../config/assets';
 import { WATER_CONFIG, WATER_ASSET_BASE_URL } from '../config/water';
 import { devLog } from '../utils/dev_log';
 
 import { LightingManager } from './lighting_manager';
 import { PhysicsManager } from './physics_manager';
+import { level } from './terrain/lake_world';
+import { TerrainManager } from './terrain_manager';
 import { createLakeForest } from './water/lake_forest';
-import { createLakeMountains } from './water/lake_mountains';
 import {
   buildLakeSurfaceAtlasData,
   createLakeSurfaceAtlas,
   sampleLakeDisplacement
 } from './water/lake_surface_atlas';
-import { createTerrainSampler, createLakeTerrain } from './water/lake_terrain';
 import { LakeWake } from './water/lake_wake';
 import { createLakeWaterMesh, sampleLakeWaterMeshHeight } from './water/lake_water_mesh';
-import { level } from './water/lake_world';
 import { SHADER_DEFINITIONS } from './water/shader_definitions';
 import {
   filterParameterStateForShader,
@@ -61,11 +56,13 @@ import type { Environment } from '../types/environment';
 
 const DEFAULT_BOAT_X = 11.2;
 const DEFAULT_BOAT_Z = 168.2;
-const LAKE_LEVEL = level(DEFAULT_BOAT_Z);
-const LAKE_TERRAIN_URL = `${WATER_ASSET_BASE_URL}lake-terrain/dry_river_pebbles_diff.webp`;
-const LAKE_BED_URL = `${WATER_ASSET_BASE_URL}lake-terrain/gravelly_sand_diff.webp`;
-const LAKE_MOUNTAIN_URL = `${WATER_ASSET_BASE_URL}lake-terrain/rock_boulder_dry_diff.webp`;
 const LAKE_FOREST_URL = `${WATER_ASSET_BASE_URL}lake-terrain/forest.webp`;
+
+// Read after TerrainManager reseeds the shared lake profile, never captured
+// at module load.
+function lakeLevel(): number {
+  return level(DEFAULT_BOAT_Z);
+}
 
 function collectNumericParameters(): Record<string, number> {
   const out: Record<string, number> = {};
@@ -95,8 +92,6 @@ export class WaterManager {
   private static resizeObserver: Observer<AbstractEngine> | null = null;
 
   private static oceanMesh: Mesh | null = null;
-  private static terrainMesh: Mesh | null = null;
-  private static mountainsMesh: Mesh | null = null;
   private static forestDispose: (() => void) | null = null;
   private static lakeReflectionTarget: RenderTargetTexture | null = null;
   private static lakeRefractionTarget: RenderTargetTexture | null = null;
@@ -204,9 +199,9 @@ export class WaterManager {
   }
 
   /**
-   * Applies only the declared terrain, scatter, and water sections.
-   * Authored water meshes arrive through importedMeshes in Phase 4.
-   * Idempotent: clears any previous application first.
+   * Applies only the declared scatter and water sections. TerrainManager
+   * must apply first. Authored water meshes arrive through importedMeshes
+   * in Phase 4. Idempotent: clears any previous application first.
    */
   public static apply(
     environment: Environment,
@@ -219,16 +214,16 @@ export class WaterManager {
     if (this.applied) {
       this.clear();
     }
-    if (!sections.terrain && !sections.scatter && !sections.water) {
+    if (!sections.scatter && !sections.water) {
       return;
     }
 
-    this.parameterState = collectNumericParameters();
-    this.createLakeWorld(sections.terrain, sections.scatter);
+    this.parameterState = sections.water ? collectNumericParameters() : {};
+    this.createLakeScatter(sections.scatter);
     if (sections.water) {
       this.createOceanMesh();
     } else {
-      LightingManager.attachVolumetricDepth(null, LAKE_LEVEL);
+      LightingManager.attachVolumetricDepth(null, lakeLevel());
     }
     this.lastFrameTimeMs = performance.now();
     this.elapsedTime = 0;
@@ -240,46 +235,18 @@ export class WaterManager {
     environment: Environment,
     importedMeshes: readonly AbstractMesh[]
   ): {
-    terrain: boolean;
     scatter: boolean;
     water: boolean;
   } {
-    const terrain = environment.terrain !== undefined;
     const scatter = environment.scatter !== undefined;
     const bodies = environment.water ?? [];
     const water = bodies.length > 0;
 
-    if (environment.terrain) {
-      const config = environment.terrain;
-      if (config.seed !== undefined && config.seed !== TERRAIN_DEFAULTS.seed) {
-        throw new Error('Terrain seed changes land in Phase 2');
-      }
-      if (config.mountains === false) {
-        throw new Error('Terrain mountains toggle lands in Phase 2');
-      }
-      if (config.textures) {
-        for (const slot of ['ground', 'rock', 'sand', 'snow'] as const) {
-          const value = config.textures[slot];
-          if (!value) {
-            continue;
-          }
-          const fallback = TERRAIN_DEFAULTS.textures[slot];
-          const normalized = typeof value === 'string' ? { url: value } : value;
-          const fallbackUrl = 'url' in fallback ? fallback.url : undefined;
-          if (
-            (normalized.url !== undefined && normalized.url !== fallbackUrl) ||
-            normalized.normal !== undefined ||
-            (normalized.scale !== undefined && normalized.scale !== fallback.scale)
-          ) {
-            throw new Error('Terrain texture overrides land in Phase 2');
-          }
-        }
-      }
-    }
-
     if (environment.scatter) {
-      if (!terrain) {
-        throw new Error('Scatter requires procedural terrain');
+      if (environment.terrain?.type !== 'lake') {
+        throw new Error(
+          `Environment "${environment.name}" scatter requires lake terrain until Phase 3`
+        );
       }
       const config = environment.scatter;
       if (config.seed !== undefined && config.seed !== SCATTER_DEFAULTS.seed) {
@@ -327,8 +294,8 @@ export class WaterManager {
       if (body.level !== undefined) {
         throw new Error('Water level overrides land in Phase 4');
       }
-      if (!terrain) {
-        throw new Error('Generated water requires procedural terrain');
+      if (environment.terrain?.type !== 'lake') {
+        throw new Error(`Environment "${environment.name}" generated water requires lake terrain`);
       }
     }
 
@@ -341,7 +308,7 @@ export class WaterManager {
       }
     }
 
-    return { terrain, scatter, water };
+    return { scatter, water };
   }
 
   /**
@@ -370,16 +337,6 @@ export class WaterManager {
     this.reflectionCamera = null;
     this.forestDispose?.();
     this.forestDispose = null;
-    for (const mesh of [this.mountainsMesh, this.terrainMesh]) {
-      if (!mesh) {
-        continue;
-      }
-      const material = mesh.material;
-      mesh.dispose();
-      material?.dispose(false, true);
-    }
-    this.mountainsMesh = null;
-    this.terrainMesh = null;
     this.oceanMesh?.dispose();
     this.oceanMesh = null;
     this.shaderRegistry?.dispose();
@@ -405,37 +362,29 @@ export class WaterManager {
   }
 
   /**
-   * SigmaWater.initialize world builders, in source order: terrain (also feeds the
-   * forest ground sampler), mountains, then the instanced-look forest. The terrain
-   * mesh keeps its 'lakeTerrain' name so assets.ts physicsObjects can bind the
-   * named static MESH collider (PLAN.md §13).
+   * Instanced-look forest on TerrainManager terrain. Scatter extraction to
+   * ScatterManager lands in Phase 3.
    */
-  private static createLakeWorld(includeTerrain: boolean, includeScatter: boolean): void {
+  private static createLakeScatter(includeScatter: boolean): void {
     const scene = this.scene;
-    if (!scene) {
+    if (!scene || !includeScatter) {
       return;
     }
-    if (includeTerrain) {
-      this.terrainMesh = createLakeTerrain(scene, LAKE_TERRAIN_URL, LAKE_BED_URL);
-      this.mountainsMesh = createLakeMountains(scene, LAKE_MOUNTAIN_URL);
-    }
-    if (includeScatter && this.terrainMesh) {
-      const forest = createLakeForest(
-        scene,
-        createTerrainSampler(this.terrainMesh),
-        LAKE_FOREST_URL,
-        {
-          ambientIntensity: () => LightingManager.getAmbientIntensity(),
-          sunIntensity: () => LightingManager.getSunIntensity(),
-          sunDirectionToSun: () => LightingManager.getSunDirectionToSun(),
-          shadowState: () => LightingManager.getSunShadowState(),
-          addShadowCaster: (mesh) => {
-            LightingManager.addShadowCaster(mesh);
-          }
+    const forest = createLakeForest(
+      scene,
+      (x, z) => TerrainManager.heightAt(x, z),
+      LAKE_FOREST_URL,
+      {
+        ambientIntensity: () => LightingManager.getAmbientIntensity(),
+        sunIntensity: () => LightingManager.getSunIntensity(),
+        sunDirectionToSun: () => LightingManager.getSunDirectionToSun(),
+        shadowState: () => LightingManager.getSunShadowState(),
+        addShadowCaster: (mesh) => {
+          LightingManager.addShadowCaster(mesh);
         }
-      );
-      this.forestDispose = forest.dispose;
-    }
+      }
+    );
+    this.forestDispose = forest.dispose;
   }
 
   private static createOceanMesh(): void {
@@ -456,7 +405,7 @@ export class WaterManager {
     this.createLakeRenderTargets();
     LightingManager.attachVolumetricDepth(
       this.lakeRefractionDepthRenderer?.getDepthMap() ?? null,
-      LAKE_LEVEL
+      lakeLevel()
     );
     this.lakeSurfaceAtlasData = buildLakeSurfaceAtlasData();
     this.lakeSurfaceAtlas = createLakeSurfaceAtlas(scene, this.lakeSurfaceAtlasData);
@@ -539,7 +488,7 @@ export class WaterManager {
     );
     this.lakeReflectionDepthRenderer.getDepthMap().renderListPredicate = withoutWater;
 
-    const reflectedClipPlane = new Plane(0, 1, 0, -LAKE_LEVEL + 0.12);
+    const reflectedClipPlane = new Plane(0, 1, 0, -lakeLevel() + 0.12);
     const applyReflectionClip = (target: RenderTargetTexture): void => {
       let previousClipPlane: Plane | null = null;
       target.onBeforeRenderObservable.add(() => {
@@ -648,14 +597,14 @@ export class WaterManager {
 
     this.reflectionCamera.position.set(
       camera.position.x,
-      2 * LAKE_LEVEL - camera.position.y,
+      2 * lakeLevel() - camera.position.y,
       camera.position.z
     );
     this.reflectionCamera.upVector.set(camera.upVector.x, -camera.upVector.y, camera.upVector.z);
     this.reflectionCamera.minZ = camera.minZ;
     this.reflectionCamera.maxZ = camera.maxZ;
     this.reflectionCamera.fov = camera.fov;
-    this.reflectionCamera.setTarget(new Vector3(target.x, 2 * LAKE_LEVEL - target.y, target.z));
+    this.reflectionCamera.setTarget(new Vector3(target.x, 2 * lakeLevel() - target.y, target.z));
     this.reflectionCamera.unfreezeProjectionMatrix();
     const reflectedProjectionValues = Array.from(this.reflectionCamera.getProjectionMatrix().m);
     reflectedProjectionValues[0]! *= 0.805;
@@ -769,7 +718,7 @@ export class WaterManager {
   }
 
   public static getLakeLevel(): number {
-    return LAKE_LEVEL;
+    return lakeLevel();
   }
 
   public static getDefaultBoatPosition(): { x: number; z: number } {
