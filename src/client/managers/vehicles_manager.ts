@@ -22,11 +22,11 @@ import { WATER_ASSET_BASE_URL, WATER_CONFIG } from '../config/water';
 import { Notification } from '../utils/notification';
 
 import { LightingManager } from './lighting_manager';
+import { level } from './terrain/lake_world';
 import { LakeAudio, type SoundState } from './vehicles/lake_audio';
 import { LakeBoatDrive } from './vehicles/lake_boat_drive';
 import { createLakeKayak } from './vehicles/lake_kayak';
 import { createLakeLaunch, type LakeLaunchModel } from './vehicles/lake_launch';
-import { level } from './water/lake_world';
 import { WaterManager } from './water_manager';
 
 import type { CharacterController } from '../controllers/character_controller';
