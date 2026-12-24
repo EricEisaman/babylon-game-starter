@@ -3,7 +3,7 @@
 // Deviation: imports rand/smooth from the ported lake_world and BoatModelId
 // from starter types; ambience bank still fetches lake-sounds.mp3.
 import { VEHICLES_CONFIG } from '../../config/vehicles';
-import { rand, smooth } from '../water/lake_world';
+import { rand, smooth } from '../terrain/lake_world';
 
 import type { BoatModelId } from '../../types/vehicles';
 
