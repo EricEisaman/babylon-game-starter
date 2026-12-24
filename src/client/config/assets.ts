@@ -13,7 +13,7 @@ import type { Environment, LightmappedMesh, PhysicsObject } from '../types/envir
 import type { LightingDefaults } from '../types/lighting';
 import type { ScatterConfig } from '../types/scatter';
 import type { SkyDefaults } from '../types/sky';
-import type { TerrainConfig } from '../types/terrain';
+import type { HeightmapTerrainConfig, LakeTerrainConfig } from '../types/terrain';
 import type { UnderwaterConfig } from '../types/underwater';
 import type { VehicleSpawnConfig } from '../types/vehicles';
 import type { WaterBodyConfig } from '../types/water';
@@ -33,9 +33,14 @@ export const TERRAIN_DEFAULTS = {
     ground: { url: `${WATER_ASSET_BASE_URL}lake-terrain/dry_river_pebbles_diff.webp`, scale: 1 },
     rock: { url: `${WATER_ASSET_BASE_URL}lake-terrain/rock_boulder_dry_diff.webp`, scale: 1 },
     sand: { url: `${WATER_ASSET_BASE_URL}lake-terrain/gravelly_sand_diff.webp`, scale: 1 },
-    snow: { scale: 1 }
+    snow: { tint: [0.92, 0.95, 1], scale: 1 }
   }
-} as const satisfies TerrainConfig;
+} as const satisfies LakeTerrainConfig;
+
+export const HEIGHTMAP_TERRAIN_DEFAULTS = {
+  size: 400,
+  height: 60
+} as const satisfies Pick<HeightmapTerrainConfig, 'size' | 'height'>;
 
 export const SCATTER_DEFAULTS = {
   seed: 1,
