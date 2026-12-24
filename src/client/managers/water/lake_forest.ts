@@ -17,10 +17,21 @@ import {
 } from '@babylonjs/core';
 
 import { LIGHTING_DEFAULTS } from '../../config/assets';
+import {
+  center,
+  ground,
+  level,
+  noise,
+  rand,
+  rocks,
+  smooth,
+  width,
+  ZMAX,
+  ZMIN
+} from '../terrain/lake_world';
 
 import { forestFragmentShaderGLSL } from './forest_fragment_shader';
 import { forestVertexShaderGLSL } from './forest_vertex_shader';
-import { center, ground, level, noise, rand, rocks, smooth, width, ZMAX, ZMIN } from './lake_world';
 
 import type { SunShadowState } from '../../types/lighting';
 
