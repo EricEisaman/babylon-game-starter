@@ -863,3 +863,10 @@ Phase 9: Multiplayer and final verification.
 - Done means code in place and checks run.
   Output pasted and read.
   Checklist updated in this file.
+- Commit after every file change.
+  One file, one commit, before touching the next file.
+  Message names what changed and why.
+  Closely packed commits let HEAD move back step by step
+  to isolate the exact diff that introduced a regression.
+  Never batch files into one commit.
+  Never leave a change uncommitted while starting the next.
