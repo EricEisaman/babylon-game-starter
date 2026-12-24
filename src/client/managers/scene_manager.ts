@@ -46,6 +46,7 @@ import { NodeMaterialManager } from './node_material_manager';
 import { OverlayManager } from './overlay_manager';
 import { PhysicsManager } from './physics_manager';
 import { SkyManager } from './sky_manager';
+import { TerrainManager } from './terrain_manager';
 import { VehiclesManager } from './vehicles_manager';
 import { VisualEffectsManager } from './visual_effects_manager';
 import { WaterManager } from './water_manager';
@@ -102,6 +103,7 @@ export class SceneManager {
     PhysicsManager.initialize(this.scene);
     NavigationManager.initialize(this.scene);
     SkyManager.initialize(this.scene);
+    TerrainManager.initialize(this.scene);
     // WaterManager observes once per scene (initialize-once pattern, PLAN.md §13);
     // apply/clear happen per environment inside loadEnvironment.
     WaterManager.initialize(this.scene, this.camera);
@@ -275,6 +277,7 @@ export class SceneManager {
     VehiclesManager.clearVehicles();
     PhysicsManager.clear();
     WaterManager.clear();
+    TerrainManager.clear();
     LightingManager.clearEnvironment();
     SkyManager.clear();
 
@@ -341,6 +344,7 @@ export class SceneManager {
         this.stashEnvironmentMeshesHidden([atmosphere.mesh]);
       }
       LightingManager.apply(environment, atmosphere);
+      await TerrainManager.apply(environment);
       WaterManager.apply(environment, importedMeshes);
       if (!environment.water?.length && !environment.terrain && !environment.scatter) {
         LightingManager.attachVolumetricDepth(null, 0);
@@ -963,6 +967,7 @@ export class SceneManager {
     CameraManager.dispose();
     BehaviorManager.dispose();
     WaterManager.dispose();
+    TerrainManager.dispose();
     LightingManager.dispose();
     SkyManager.dispose();
     VehiclesManager.dispose();
