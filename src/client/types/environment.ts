@@ -5,7 +5,13 @@
 import type { BehaviorConfig, FallRespawnConfig } from './behaviors';
 import type { ItemEffectKind } from './config';
 import type { EffectType, EnvironmentOverlayBinding, FogParticleConfig } from './effects';
+import type { AuthoredLightConfig, LightingConfig } from './lighting';
+import type { ScatterConfig } from './scatter';
+import type { SkyConfig } from './sky';
+import type { TerrainConfig } from './terrain';
+import type { UnderwaterConfig } from './underwater';
 import type { VehicleEnvironmentSection } from './vehicles';
+import type { WaterBodyConfig } from './water';
 
 export const OBJECT_ROLE = {
   DYNAMIC_BOX: 'DYNAMIC_BOX',
@@ -57,6 +63,15 @@ export interface CutScene {
   readonly fadeDurationMs?: number;
 }
 
+export interface PhysicsConfig {
+  /**
+   * Whole authored model gets static MESH colliders, skipping physics-ignored
+   * meshes. Absent or false means no model bodies: colliders come only from
+   * named physicsObjects, lightmappedMeshes, terrain, or scatter.
+   */
+  readonly model?: boolean;
+}
+
 export interface PhysicsObject {
   readonly name: string;
   readonly mass: number;
@@ -90,61 +105,6 @@ export interface AmbientSoundConfig {
   readonly maxDistance?: number; // Defaults to 40
 }
 
-// ============================================================================
-// LIGHT TYPE DEFINITIONS
-// ============================================================================
-
-export type LightType = 'POINT' | 'DIRECTIONAL' | 'SPOT' | 'HEMISPHERIC' | 'RECTANGULAR_AREA';
-
-export interface BaseLightConfig {
-  readonly lightType: LightType;
-  readonly name?: string;
-  readonly diffuseColor?: BABYLON.Color3;
-  readonly intensity?: number;
-  readonly specularColor?: BABYLON.Color3;
-}
-
-export interface PointLightConfig extends BaseLightConfig {
-  readonly lightType: 'POINT';
-  readonly position: BABYLON.Vector3;
-  readonly range?: number;
-  readonly radius?: number;
-}
-
-export interface DirectionalLightConfig extends BaseLightConfig {
-  readonly lightType: 'DIRECTIONAL';
-  readonly direction: BABYLON.Vector3;
-}
-
-export interface SpotLightConfig extends BaseLightConfig {
-  readonly lightType: 'SPOT';
-  readonly position: BABYLON.Vector3;
-  readonly direction: BABYLON.Vector3;
-  readonly angle?: number;
-  readonly exponent?: number;
-  readonly range?: number;
-}
-
-export interface HemisphericLightConfig extends BaseLightConfig {
-  readonly lightType: 'HEMISPHERIC';
-  readonly direction: BABYLON.Vector3;
-}
-
-export interface RectangularAreaLightConfig extends BaseLightConfig {
-  readonly lightType: 'RECTANGULAR_AREA';
-  readonly position: BABYLON.Vector3;
-  readonly direction: BABYLON.Vector3;
-  readonly width?: number;
-  readonly height?: number;
-}
-
-export type LightConfig =
-  | PointLightConfig
-  | DirectionalLightConfig
-  | SpotLightConfig
-  | HemisphericLightConfig
-  | RectangularAreaLightConfig;
-
 /**
  * Gaussian-splat environment assets. When `splat` is present the environment is a
  * "splat environment" (not a standard mesh world): the visible world is the splat,
@@ -161,15 +121,6 @@ export interface SplatAsset {
 export interface ColliderMeshAsset {
   readonly url: string;
 }
-
-/**
- * Procedural water environments owned by WaterManager (sigma-water port).
- * Presence of `water` selects the water branch in `SceneManager.loadEnvironment`
- * instead of `ImportMeshAsync(model)` / `loadSplatEnvironment`: the water
- * manager builds the lake mesh, shader, lights, render targets, and wake field.
- * Terrain, structures, sky, and named static colliders are added per phase.
- */
-export type WaterEnvironmentKind = 'lake';
 
 export interface NavMeshAsset {
   readonly url: string;
@@ -188,9 +139,15 @@ export interface Environment {
   readonly colliderMesh?: ColliderMeshAsset;
   /** Prebaked Recast navmesh binary (.nav) consumed via recast-navigation's importNavMesh. */
   readonly navmesh?: NavMeshAsset;
-  /** Procedural water environment (sigma-water). Presence selects the WaterManager branch; `model` is unused. */
-  readonly water?: WaterEnvironmentKind;
-  /** By-type vehicle spawns (PLAN.md section 18). Spawned by VehiclesManager after the water world applies. */
+  /** Procedural terrain. Presence replaces the authored model or splat world. */
+  readonly terrain?: TerrainConfig;
+  /** Trees, rocks, and later grass on procedural terrain. */
+  readonly scatter?: ScatterConfig;
+  /** Separate water bodies. Generated when meshes are omitted, authored when named. */
+  readonly water?: readonly WaterBodyConfig[];
+  /** Opt-in submersion tracking and effects. `{}` enables defaults. */
+  readonly underwater?: UnderwaterConfig;
+  /** By-type vehicle spawns, spawned after water applies. */
   readonly vehicles?: VehicleEnvironmentSection;
   /** Enables hybrid click-to-move for this environment (requires `navmesh` + `colliderMesh`). */
   readonly clickToMove?: boolean;
@@ -208,8 +165,17 @@ export interface Environment {
   readonly scale: number;
   readonly lightmappedMeshes: readonly LightmappedMesh[];
   readonly physicsObjects: readonly PhysicsObject[];
+  /** Opt-in environment physics. Absent means no whole-model colliders. */
+  readonly physics?: PhysicsConfig;
   locked?: boolean; // Locked state - runtime state managed separately via EnvironmentLock utility
-  readonly sky?: SkyConfig; // Optional sky configuration for this environment
+  /** Authored sky. Absent means no authored sky; terrain brings procedural sky by default. */
+  readonly sky?: SkyConfig;
+  /**
+   * Beginner lighting rig. Terrain brings it by default; `false` opts out.
+   * Authored environments opt in with `{}` or overrides. Absent keeps the
+   * default hemisphere or authored `lights` behavior.
+   */
+  readonly lighting?: LightingConfig | false;
   readonly spawnPoint: BABYLON.Vector3; // Spawn point for this environment
   readonly spawnRotation: BABYLON.Vector3; // Spawn rotation for this environment
   readonly transitionPosition?: BABYLON.Vector3; // Optional transition position during environment change
@@ -218,7 +184,7 @@ export interface Environment {
   readonly items?: readonly ItemConfig[]; // Optional items configuration for this environment
   readonly backgroundMusic?: BackgroundMusicConfig; // Optional looping non-positional BGM
   readonly ambientSounds?: readonly AmbientSoundConfig[]; // Optional positional ambient sounds
-  readonly lights?: readonly LightConfig[]; // Optional environment-specific lights
+  readonly lights?: readonly AuthoredLightConfig[]; // Authored environment lights
   readonly cameraOffset?: BABYLON.Vector3; // Optional camera offset for this environment
   /** Camera behavior for this environment (third person, top down, or user-cyclable). Defaults to `thirdPerson`. */
   readonly cameraMode?: CameraMode;
@@ -249,16 +215,6 @@ export interface Environment {
   /** Full-screen overlays (SFE / NME / dom) — cleared on every environment switch. */
   readonly overlays?: readonly EnvironmentOverlayBinding[];
 }
-
-// Forward declarations for circular dependencies
-export interface SkyConfig {
-  readonly TEXTURE_URL: string;
-  readonly ROTATION_Y: number;
-  readonly BLUR: number;
-  readonly TYPE: SkyType;
-}
-
-export type SkyType = 'BOX' | 'SPHERE';
 
 export interface ItemConfig {
   readonly name: string;

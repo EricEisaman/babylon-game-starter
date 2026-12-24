@@ -13,13 +13,16 @@ import {
   Vector3,
   VertexData,
   type Observer,
-  type Scene,
-  type ShadowGenerator
+  type Scene
 } from '@babylonjs/core';
+
+import { LIGHTING_DEFAULTS } from '../../config/assets';
 
 import { forestFragmentShaderGLSL } from './forest_fragment_shader';
 import { forestVertexShaderGLSL } from './forest_vertex_shader';
 import { center, ground, level, noise, rand, rocks, smooth, width, ZMAX, ZMIN } from './lake_world';
+
+import type { SunShadowState } from '../../types/lighting';
 
 type Tint = [number, number, number];
 type Tile = [number, number, number, number];
@@ -27,6 +30,7 @@ type Path = [number, number, number, number][];
 type Random = () => number;
 
 const { cos, sin, PI, abs, floor } = Math;
+const AMBIENT_STRENGTH_DIVISOR = 1.21;
 const outlines: [number, number][][] = [
   [
     [0, 0.55],
@@ -692,28 +696,35 @@ export interface LakeForestResult {
   readonly dispose: () => void;
 }
 
+/** Lighting seams published by LightingManager; forest owns no lights. */
+export interface LakeForestLighting {
+  readonly ambientIntensity: () => number;
+  readonly sunIntensity: () => number;
+  readonly sunDirectionToSun: () => Vector3;
+  readonly shadowState: () => SunShadowState | null;
+  readonly addShadowCaster: (mesh: Mesh) => void;
+}
+
 export function createLakeForest(
   scene: Scene,
   surfaceAt: (x: number, z: number) => number,
   atlasUrl: string,
-  shadowGenerator: ShadowGenerator
+  lighting: LakeForestLighting
 ): LakeForestResult {
   const atlas = new Texture(atlasUrl, scene);
   atlas.anisotropicFilteringLevel = 2;
   const material = new ForestMaterial(scene, atlas);
-  const ambientLight = scene.getLightByName('lakeSkyFill');
-  if (!ambientLight) throw new Error('Lake forest requires ambient lighting');
   material.backFaceCulling = false;
   material.transparencyMode = Material.MATERIAL_ALPHATEST;
   material.setTexture('foliageAtlas', atlas);
   material.shadowDepthWrapper = new ShadowDepthWrapper(material, scene);
-  material.setVector3('sunDirection', new Vector3(0.035, 0.41, -0.94).normalize());
+  material.setVector3('sunDirection', lighting.sunDirectionToSun());
   material.onBindObservable.add(() => {
-    const shadowMap = shadowGenerator.getShadowMapForRendering();
+    const shadow = lighting.shadowState();
     const effect = material.getEffect();
-    if (!shadowMap || !effect) return;
-    effect.setMatrix('sunMatrix', shadowGenerator.getTransformMatrix());
-    effect.setDepthStencilTexture('sunDepth', shadowMap);
+    if (!shadow || !effect) return;
+    effect.setMatrix('sunMatrix', shadow.matrix);
+    effect.setDepthStencilTexture('sunDepth', shadow.map);
   });
   let time = 0;
   const observers: Observer<Scene>[] = [];
@@ -721,8 +732,8 @@ export function createLakeForest(
     scene.onBeforeRenderObservable.add(() => {
       time += scene.getEngine().getDeltaTime() / 1000;
       material.setFloat('gustTime', time);
-      material.setFloat('ambientStrength', ambientLight.intensity / 1.21);
-      material.setFloat('sunStrength', shadowGenerator.getLight().intensity / 4.4);
+      material.setFloat('ambientStrength', lighting.ambientIntensity() / AMBIENT_STRENGTH_DIVISOR);
+      material.setFloat('sunStrength', lighting.sunIntensity() / LIGHTING_DEFAULTS.sun.intensity);
       material.setVector3('cameraPosition', scene.activeCamera?.globalPosition ?? Vector3.Zero());
     })
   );
@@ -1186,8 +1197,8 @@ export function createLakeForest(
     band,
     mesh: batch.attach(scene, material, `lakeUnderstory:${band}`)
   }));
-  for (const mesh of meshes) shadowGenerator.addShadowCaster(mesh);
-  for (const strip of grass) shadowGenerator.addShadowCaster(strip.mesh);
+  for (const mesh of meshes) lighting.addShadowCaster(mesh);
+  for (const strip of grass) lighting.addShadowCaster(strip.mesh);
   observers.push(
     scene.onBeforeRenderObservable.add(() => {
       const z = scene.activeCamera?.globalPosition.z;

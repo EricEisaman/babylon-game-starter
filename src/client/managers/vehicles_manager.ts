@@ -15,11 +15,13 @@
 import type { Observer, Scene, TransformNode } from '@babylonjs/core';
 import { Quaternion, Vector3 } from '@babylonjs/core';
 
+import { VEHICLE_DEFAULTS } from '../config/assets';
 import { inputPromptLabel, INPUT_KEYS } from '../config/input_keys';
 import { VEHICLES_CONFIG } from '../config/vehicles';
 import { WATER_ASSET_BASE_URL, WATER_CONFIG } from '../config/water';
 import { Notification } from '../utils/notification';
 
+import { LightingManager } from './lighting_manager';
 import { LakeAudio, type SoundState } from './vehicles/lake_audio';
 import { LakeBoatDrive } from './vehicles/lake_boat_drive';
 import { createLakeKayak } from './vehicles/lake_kayak';
@@ -37,7 +39,7 @@ interface SpawnedVehicle {
   readonly modelId: BoatModelId;
   readonly spawn: VehicleSpawnConfig;
   readonly model: LakeLaunchModel;
-  /** Hull sampling frame in metres (section 18 lengthMeters, config width). */
+  /** Hull sampling frame in metres (spawn length, config width). */
   readonly length: number;
   readonly width: number;
   readonly yOffset: number;
@@ -141,7 +143,7 @@ export class VehiclesManager {
 
   /**
    * Spawns every vehicle declared in `environment.vehicles`. Called once per
-   * environment load after WaterManager.applyLakeEnvironment so hull heights
+   * environment load after WaterManager.apply so hull heights
    * sample the live wave-displaced surface. No-op when the section is absent.
    */
   public static applyEnvironmentVehicles(environment: Environment): void {
@@ -154,39 +156,48 @@ export class VehiclesManager {
     // lakeKayak spawn entry stays in assets.ts for the later model-switch
     // feature; non-default models are skipped until that lands.
     for (const spawn of section.boat ?? []) {
-      if (spawn.model !== VEHICLES_CONFIG.boat.model.defaultModelId) {
+      if (spawn.meshes?.length) {
+        throw new Error('Authored vehicle meshes land in Phase 7');
+      }
+      if (spawn.bow && spawn.bow !== VEHICLE_DEFAULTS.bow) {
+        throw new Error('Vehicle bow normalization lands in Phase 7');
+      }
+      const model = spawn.model ?? VEHICLE_DEFAULTS.model;
+      if (!(model in VEHICLES_CONFIG.boat.model.models)) {
+        throw new Error('Vehicle model URLs land in Phase 7');
+      }
+      const modelId = model as BoatModelId;
+      if (modelId !== VEHICLES_CONFIG.boat.model.defaultModelId) {
         continue;
       }
-      this.spawnBoat(spawn);
+      this.spawnBoat(spawn, modelId);
     }
   }
 
-  private static spawnBoat(spawn: VehicleSpawnConfig): void {
+  private static spawnBoat(spawn: VehicleSpawnConfig, modelId: BoatModelId): void {
     const scene = this.scene;
     if (!scene) {
       return;
     }
-    // Phase I owns the GLB path (modelUrl + normalization wrapper); until then
-    // every instance resolves to its procedural model definition.
-    const definition = VEHICLES_CONFIG.boat.model.models[spawn.model];
+    const definition = VEHICLES_CONFIG.boat.model.models[modelId];
     const model =
-      spawn.model === 'lakeKayak'
+      modelId === 'lakeKayak'
         ? createLakeKayak(scene, spawn.name)
         : createLakeLaunch(scene, {
             name: spawn.name,
-            showSkipper: spawn.showSkipper
+            showSkipper: spawn.skipper ?? VEHICLE_DEFAULTS.skipper
           });
     const root: TransformNode = model.root;
 
     // Hull sits on the sampled wave surface plus the model's waterline offset,
     // matching SigmaWater.setupSceneObjects (boatWaterHeight + boatYOffset).
-    const surface = WaterManager.isApplied()
+    const surface = WaterManager.isWaterApplied()
       ? WaterManager.sampleWaterSurface(spawn.position.x, spawn.position.z)
       : { height: 0, normal: Vector3.Up() };
-    const yOffset = spawn.yOffset ?? definition.defaultYOffset;
+    const yOffset = spawn.y ?? definition.defaultYOffset;
     const scale = VEHICLES_CONFIG.boat.spawn.proceduralScale.value;
     root.position.set(spawn.position.x, surface.height + yOffset, spawn.position.z);
-    const headingDegrees = spawn.headingDegrees ?? VEHICLES_CONFIG.boat.spawn.defaultHeadingDegrees;
+    const headingDegrees = spawn.heading ?? VEHICLE_DEFAULTS.heading;
     root.rotation.y = (headingDegrees * Math.PI) / 180;
 
     // Replicated root contract (section 18/19): unparented, bow +Z at heading 0.
@@ -197,7 +208,7 @@ export class VehiclesManager {
     }
 
     for (const mesh of root.getChildMeshes()) {
-      WaterManager.addShadowCaster(mesh);
+      LightingManager.addShadowCaster(mesh);
       mesh.isPickable = false;
     }
 
@@ -217,13 +228,13 @@ export class VehiclesManager {
     this.vehicles.push({
       type: 'boat',
       name: spawn.name,
-      modelId: spawn.model,
+      modelId,
       spawn,
       model,
-      length: (spawn.lengthMeters ?? definition.lengthMeters) * scale,
+      length: (spawn.length ?? definition.lengthMeters) * scale,
       // Kayak beam is ~0.68 m; the launch fallback width comes from config.
       width:
-        (spawn.model === 'lakeKayak' ? 0.7 : VEHICLES_CONFIG.boat.buoyancy.fallbackWidthAtScale1) *
+        (modelId === 'lakeKayak' ? 0.7 : VEHICLES_CONFIG.boat.buoyancy.fallbackWidthAtScale1) *
         scale,
       yOffset
     });
@@ -302,7 +313,7 @@ export class VehiclesManager {
       const yaw = state?.headingYaw ?? root.rotation.y;
       const rightX = Math.cos(yaw);
       const rightZ = -Math.sin(yaw);
-      const surface = WaterManager.isApplied()
+      const surface = WaterManager.isWaterApplied()
         ? WaterManager.sampleWaterSurface(root.position.x, root.position.z).height
         : root.position.y;
       const disembark = new BABYLON.Vector3(
@@ -352,7 +363,7 @@ export class VehiclesManager {
     if (this.vehicles.length === 0) {
       return;
     }
-    const applied = WaterManager.isApplied();
+    const applied = WaterManager.isWaterApplied();
     for (const vehicle of this.vehicles) {
       const state = this.runtimeStates.get(vehicle.name);
       if (!state) {
@@ -365,7 +376,13 @@ export class VehiclesManager {
       const steerInput = this.axisInput(INPUT_KEYS.RIGHT, INPUT_KEYS.LEFT);
       // TEMP DEBUG
       if ((globalThis as Record<string, unknown>).__vehDebug) {
-        console.log('[veh]', { possessed, throttleInput, steerInput, keys: [...this.keysDown], speed: state.speed });
+        console.log('[veh]', {
+          possessed,
+          throttleInput,
+          steerInput,
+          keys: [...this.keysDown],
+          speed: state.speed
+        });
       }
       const boost =
         possessed && INPUT_KEYS.BOOST.some((k) => this.keysDown.has(k))

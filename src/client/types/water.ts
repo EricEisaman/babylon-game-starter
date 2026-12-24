@@ -2,7 +2,25 @@
 // WATER TYPE DEFINITIONS
 // ============================================================================
 
-export type WaterTypeId = 'lake' | 'rippleFlux';
+export type WaterTypeId = 'lake';
+
+/**
+ * One separate water body in an environment `water` array.
+ * Omitting `meshes` generates the surface from the procedural terrain profile.
+ * Naming meshes selects authored flat geometry, descendants included.
+ * Defaults live in WATER_DEFAULTS in config/assets.ts.
+ */
+export interface WaterBodyConfig {
+  readonly name: string;
+  /** Default 'lake', the only type now. */
+  readonly type?: WaterTypeId;
+  /** Authored mesh names, descendants included. */
+  readonly meshes?: readonly string[];
+  /** Default 'shader'. 'model' keeps the authored material. */
+  readonly material?: 'shader' | 'model';
+  /** Calm water level override. */
+  readonly level?: number;
+}
 
 export type FoamQuality = 'low' | 'medium' | 'high';
 
@@ -124,21 +142,6 @@ export type WaterNumericParameterKey = Exclude<
   keyof WaterControlValues,
   'skyPresetFile' | 'waterType'
 >;
-
-export interface WaterEnvironmentConfig {
-  readonly waterType: WaterTypeId;
-  readonly terrainTextureUrl: string;
-  readonly bedTextureUrl: string;
-  readonly mountainTextureUrl: string;
-  readonly forestAtlasUrl: string;
-  readonly lakeSoundsUrl?: string;
-  readonly enableTerrainCollision?: boolean;
-  readonly enableForest?: boolean;
-  readonly enableMountains?: boolean;
-  readonly enableShadows?: boolean;
-  readonly enableUnderwaterPostProcess?: boolean;
-  readonly enableVolumetricFog?: boolean;
-}
 
 export interface LakeRock {
   readonly x: number;

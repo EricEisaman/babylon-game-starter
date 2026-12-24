@@ -94,8 +94,7 @@ export class ChatUI {
     return Math.max(viewWidth * CONFIG.CHAT.PANEL_WIDTH_RATIO, CONFIG.CHAT.FULL_SCREEN_THRESHOLD);
   }
 
-  private static createChatButton(canvas: HTMLCanvasElement): void {
-    void canvas;
+  private static createChatButton(_canvas: HTMLCanvasElement): void {
     this.chatButton = document.createElement('div');
     this.chatButton.id = 'chat-button';
     this.chatButton.setAttribute('aria-label', 'Open chat');
@@ -123,8 +122,7 @@ export class ChatUI {
     document.body.appendChild(this.chatButton);
   }
 
-  private static createChatPanel(canvas: HTMLCanvasElement): void {
-    void canvas;
+  private static createChatPanel(_canvas: HTMLCanvasElement): void {
     this.chatPanel = document.createElement('div');
     this.chatPanel.id = 'chat-panel';
 

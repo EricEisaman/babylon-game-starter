@@ -234,8 +234,7 @@ export class SettingsUI {
     });
   }
 
-  private static createSettingsButton(canvas: HTMLCanvasElement): void {
-    void canvas;
+  private static createSettingsButton(_canvas: HTMLCanvasElement): void {
     // Create settings button
     this.settingsButton = document.createElement('div');
     this.settingsButton.id = 'settings-button';
@@ -275,8 +274,7 @@ export class SettingsUI {
     );
   }
 
-  private static createSettingsPanel(canvas: HTMLCanvasElement): void {
-    void canvas;
+  private static createSettingsPanel(_canvas: HTMLCanvasElement): void {
     // Create settings panel
     this.settingsPanel = document.createElement('div');
     this.settingsPanel.id = 'settings-panel';

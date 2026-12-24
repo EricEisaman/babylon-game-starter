@@ -65,10 +65,9 @@ export class InventoryUI {
 
   /**
    * Creates the inventory button
-   * @param canvas The canvas element
+   * @param _canvas The canvas element
    */
-  private static createInventoryButton(canvas: HTMLCanvasElement): void {
-    void canvas;
+  private static createInventoryButton(_canvas: HTMLCanvasElement): void {
     // Remove existing button if any
     if (this.inventoryButton) {
       this.inventoryButton.remove();
@@ -95,10 +94,9 @@ export class InventoryUI {
 
   /**
    * Creates the inventory panel
-   * @param canvas The canvas element
+   * @param _canvas The canvas element
    */
-  private static createInventoryPanel(canvas: HTMLCanvasElement): void {
-    void canvas;
+  private static createInventoryPanel(_canvas: HTMLCanvasElement): void {
     // Remove existing panel if any
     if (this.inventoryPanel) {
       this.inventoryPanel.remove();

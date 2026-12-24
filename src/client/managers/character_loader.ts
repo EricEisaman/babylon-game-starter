@@ -4,7 +4,7 @@
 
 // /// <reference path="../types/babylon.d.ts" />
 
-import { ASSETS } from '../config/assets';
+import { ASSETS, LIGHTING_DEFAULTS } from '../config/assets';
 import { CHARACTER_ANIM_META_KEY } from '../config/character_animation_meta';
 import { CONFIG } from '../config/game_config';
 import { disposeImportedLights } from '../utils/engine_lights';
@@ -14,6 +14,7 @@ import {
 } from '../utils/scene_perf_console_stamp';
 
 import { AudioManager } from './audio_manager';
+import { LightingManager } from './lighting_manager';
 import { NodeMaterialManager } from './node_material_manager';
 import { VisualEffectsManager } from './visual_effects_manager';
 
@@ -25,8 +26,6 @@ type CharacterEnvironmentReadyGate = Pick<
   SceneManager,
   'showPlayerMeshResumePhysicsAndRevealEnvironment'
 >;
-
-const DEFAULT_CHARACTER_DIRECT_LIGHT = 0.3;
 
 export class CharacterLoader {
   private static characterCache = new Map<string, BABYLON.AbstractMesh[]>();
@@ -61,18 +60,20 @@ export class CharacterLoader {
     character: Character,
     meshes: readonly BABYLON.AbstractMesh[]
   ): void {
-    // Character PBR materials must not take scene IBL: the lake environment is
-    // the only env with scene.environmentTexture, and metallic=1 exports like
-    // the Red astronaut mirror the sky into a blown-out surface. Other
-    // environments have no environmentTexture, so this is a no-op for them.
-    // directLight is the per-character direct-light weight from assets.ts.
-    const directLight = character.directLight ?? DEFAULT_CHARACTER_DIRECT_LIGHT;
+    // Character PBR materials take image-based light only at the weight the
+    // environment lighting rig declares (characterIntensity, default 0):
+    // metallic=1 exports like the Red astronaut mirror the sky into a
+    // blown-out surface at full IBL. directLight and imageBasedLight are the
+    // per-character weights from assets.ts.
+    const directLight = character.directLight ?? LIGHTING_DEFAULTS.characterDirectLight;
+    const imageBasedLight =
+      character.imageBasedLight ?? LightingManager.getCharacterImageBasedIntensity();
     const seenMaterials = new Set<object>();
     for (const mesh of meshes) {
       const material = mesh.material;
       if (material instanceof BABYLON.PBRMaterial && !seenMaterials.has(material)) {
         seenMaterials.add(material);
-        material.environmentIntensity = 0;
+        material.environmentIntensity = imageBasedLight;
         material.directIntensity = directLight;
       }
     }

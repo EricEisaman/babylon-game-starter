@@ -40,32 +40,31 @@ export interface VehicleControlValues {
 export type VehicleNumericParameterKey = Exclude<keyof VehicleControlValues, 'boatModel'>;
 
 /**
- * Per-instance vehicle spawn entry in the environment's by-type vehicles
- * section (PLAN.md section 18). `model` selects a BoatModelDefinition from
- * VEHICLES_CONFIG; `modelUrl` is reserved for the phase-I GLB swap path and
- * is ignored while the procedural model path is active. `lengthMeters` and
- * `bowAxis` describe the normalized hull contract shared by procedural and
- * GLB instances; defaults come from the selected model definition.
+ * Per-instance vehicle spawn entry in the environment vehicles section.
+ * `model` is a built-in boat id or a model URL. `meshes` instead selects
+ * contiguous authored meshes, descendants included, as this vehicle.
+ * Defaults live in VEHICLE_DEFAULTS in config/assets.ts.
  */
 export interface VehicleSpawnConfig {
-  readonly type: VehicleType;
   readonly name: string;
-  readonly model: BoatModelId;
+  readonly model?: BoatModelId | (string & {});
+  readonly meshes?: readonly string[];
   readonly position: { readonly x: number; readonly z: number };
-  readonly headingDegrees?: number;
-  readonly lengthMeters?: number;
-  readonly yOffset?: number;
-  readonly bowAxis?: BowAxis;
-  readonly modelUrl?: string | null;
-  readonly showSkipper?: boolean;
-  readonly autonomous?: {
-    readonly enabled: boolean;
-    readonly driveMinutes?: number;
-    readonly stopMinutes?: number;
-  };
+  /** Default 0. */
+  readonly heading?: number;
+  /** Hull length in metres. Default from the model. */
+  readonly length?: number;
+  /** Float height offset. Default from the model. */
+  readonly y?: number;
+  /** Default '+z'. */
+  readonly bow?: BowAxis;
+  /** Default true. */
+  readonly skipper?: boolean;
+  /** Default false. True uses default drive and stop minutes. */
+  readonly auto?: boolean | { readonly drive?: number; readonly stop?: number };
 }
 
-/** By-type vehicles record carried on the environment config (section 18). */
+/** By-type vehicles record carried on the environment config. */
 export type VehicleEnvironmentSection = Partial<Record<VehicleType, readonly VehicleSpawnConfig[]>>;
 
 export interface BoatModelHandle {

@@ -9,7 +9,6 @@ import {
   SceneOptimizer,
   SceneOptimizerOptions
 } from '@babylonjs/core/Misc/sceneOptimizer';
-import { ScenePerformancePriority } from '@babylonjs/core/scene';
 
 import { ASSETS } from '../config/assets';
 import { CONFIG } from '../config/game_config';
@@ -22,11 +21,7 @@ import {
 import { initializeSimulationIfEnabled } from '../simulation/simulation_bootstrap';
 import { OBJECT_ROLE } from '../types/environment';
 import { devLog, isViteDev } from '../utils/dev_log';
-import {
-  disposeImportedLights,
-  isWebGpuEngine,
-  markSceneMaterialsLightDirty
-} from '../utils/engine_lights';
+import { disposeImportedLights, isWebGpuEngine } from '../utils/engine_lights';
 import {
   registerDeferredScenePerfDevLogFlush,
   stampScenePerfConsoleContext
@@ -45,16 +40,18 @@ import { CharacterLoader } from './character_loader';
 import { CollectiblesManager } from './collectibles_manager';
 import { HUDManager } from './hud_manager';
 import { InventoryManager } from './inventory_manager';
+import { LightingManager } from './lighting_manager';
 import { NavigationManager } from './navigation_manager';
 import { NodeMaterialManager } from './node_material_manager';
 import { OverlayManager } from './overlay_manager';
+import { PhysicsManager } from './physics_manager';
 import { SkyManager } from './sky_manager';
 import { VehiclesManager } from './vehicles_manager';
 import { VisualEffectsManager } from './visual_effects_manager';
 import { WaterManager } from './water_manager';
 
 import type { EffectType } from '../types/effects';
-import type { Environment, LightConfig, ColliderType } from '../types/environment';
+import type { Environment } from '../types/environment';
 
 export class SceneManager {
   private readonly scene: BABYLON.Scene;
@@ -75,12 +72,6 @@ export class SceneManager {
 
   private readonly zeroVector = new BABYLON.Vector3(0, 0, 0);
 
-  // Environment lights tracking
-  private environmentLights: BABYLON.Light[] = [];
-
-  // Default light tracking
-  private defaultLight: BABYLON.HemisphericLight | null = null;
-
   private sceneOptimizer: InstanceType<typeof SceneOptimizer> | null = null;
   private sceneOptimizerStarted = false;
 
@@ -93,25 +84,24 @@ export class SceneManager {
   /** Resolves when lighting, physics, character, and BehaviorManager are ready. */
   private readonly ready: Promise<void>;
 
-  constructor(engine: BABYLON.AbstractEngine, canvas: HTMLCanvasElement) {
-    void canvas;
+  constructor(engine: BABYLON.AbstractEngine, _canvas: HTMLCanvasElement) {
     this.scene = new BABYLON.Scene(engine);
     this.camera = new BABYLON.TargetCamera('camera1', CONFIG.CAMERA.START_POSITION, this.scene);
     this.camera.maxZ = CONFIG.PERFORMANCE.CAMERA_MAX_Z;
     // WebGPU: Intermediate + dirty blocking / frozen materials can break light UBO bind groups; stay conservative.
     this.scene.performancePriority = isWebGpuEngine(engine)
-      ? ScenePerformancePriority.BackwardCompatible
-      : ScenePerformancePriority.Intermediate;
+      ? BABYLON.ScenePerformancePriority.BackwardCompatible
+      : BABYLON.ScenePerformancePriority.Intermediate;
     this.scene.constantlyUpdateMeshUnderPointer = false;
 
     this.ready = this.initializeScene();
   }
 
   private async initializeScene(): Promise<void> {
-    this.setupLighting();
-    this.setupPhysics();
+    LightingManager.initialize(this.scene, this.camera);
+    PhysicsManager.initialize(this.scene);
     NavigationManager.initialize(this.scene);
-    this.setupSky();
+    SkyManager.initialize(this.scene);
     // WaterManager observes once per scene (initialize-once pattern, PLAN.md §13);
     // apply/clear happen per environment inside loadEnvironment.
     WaterManager.initialize(this.scene, this.camera);
@@ -141,31 +131,6 @@ export class SceneManager {
    */
   public completeInitialization(): void {
     // Initialization is complete - environment will be loaded via switchToEnvironment
-  }
-
-  private setupLighting(): void {
-    this.defaultLight = new BABYLON.HemisphericLight(
-      'light',
-      new BABYLON.Vector3(0, 1, 0),
-      this.scene
-    );
-  }
-
-  private setupPhysics(): void {
-    try {
-      const hk = globalThis.HK;
-      if (!hk) {
-        throw new Error('HK runtime is not initialized on globalThis');
-      }
-      const physicsPlugin = new BABYLON.HavokPlugin(true, hk);
-      this.scene.enablePhysics(CONFIG.PHYSICS.GRAVITY, physicsPlugin);
-    } catch (error) {
-      console.error('[SceneManager] Failed to initialize Havok physics:', error);
-    }
-  }
-
-  private setupSky(): void {
-    // Sky will be set up when environment is loaded
   }
 
   private setupCharacter(): void {
@@ -305,10 +270,13 @@ export class SceneManager {
   public async loadEnvironment(environmentName: string): Promise<void> {
     BehaviorManager.unregisterFallOutOfWorld();
     OverlayManager.clearAllOverlays();
-    // Clear lake-owned resources before disposeEnvironmentLights' orphan sweep
-    // and before any new environment content is built (PLAN.md §13).
-    WaterManager.clearLakeEnvironment();
+    // Clear opt-in systems in reverse apply order before the orphan sweep
+    // and before any new environment content is built.
     VehiclesManager.clearVehicles();
+    PhysicsManager.clear();
+    WaterManager.clear();
+    LightingManager.clearEnvironment();
+    SkyManager.clear();
 
     // Find the environment by name
     const environment = ASSETS.ENVIRONMENTS.find((env) => env.name === environmentName);
@@ -323,9 +291,6 @@ export class SceneManager {
     VisualEffectsManager.removeEnvironmentParticles();
     // Also clear ambient sounds before switching
     AudioManager.removeAmbientSounds();
-    // Dispose existing environment lights
-    this.disposeEnvironmentLights();
-
     try {
       this.discardEnvironmentHiddenTracking();
       this.disposeNavigationFeatures();
@@ -334,17 +299,18 @@ export class SceneManager {
       CameraManager.setOffset(environment.cameraOffset ?? CONFIG.CAMERA.OFFSET);
       this.applyEnvironmentCameraMode(environment);
 
-      if (environment.water === 'lake') {
-        // Procedural sigma-water lake: WaterManager.applyLakeEnvironment() below
-        // owns the water mesh, shader, lights, render targets, and wake field.
-        // No GLB, splat, navmesh, or ImportMeshAsync on this branch.
+      let importedMeshes: Parameters<typeof WaterManager.apply>[1] = [];
+      if (environment.terrain) {
+        // Procedural terrain replaces the authored model or splat world.
+        // Declared scatter and generated water apply below.
       } else if (environment.splat) {
         // Splat environments load the visible splat + invisible collider + prebaked
         // navmesh in the same untransformed space (no X-invert, no lightmap). Physics
-        // and click-to-move are wired here instead of via setupEnvironmentPhysics.
+        // and click-to-move are wired here instead of via PhysicsManager.applyEnvironment.
         await this.loadSplatEnvironment(environment);
       } else {
         const result = await BABYLON.ImportMeshAsync(environment.model, this.scene);
+        importedMeshes = result.meshes as unknown as typeof importedMeshes;
         disposeImportedLights(result);
 
         // Process node materials for environment meshes
@@ -368,10 +334,16 @@ export class SceneManager {
         this.stashEnvironmentMeshesHidden(result.meshes);
       }
 
-      // Lake world must exist before setupEnvironmentPhysics so named
-      // physicsObjects (e.g. 'lakeTerrain') resolve to real meshes (PLAN.md §13).
-      if (environment.water === 'lake') {
-        WaterManager.applyLakeEnvironment();
+      // Declared systems must exist before PhysicsManager.applyEnvironment so named
+      // physicsObjects (e.g. 'lakeTerrain') resolve. Absent sections no-op.
+      const atmosphere = SkyManager.apply(environment);
+      if (atmosphere.mesh) {
+        this.stashEnvironmentMeshesHidden([atmosphere.mesh]);
+      }
+      LightingManager.apply(environment, atmosphere);
+      WaterManager.apply(environment, importedMeshes);
+      if (!environment.water?.length && !environment.terrain && !environment.scatter) {
+        LightingManager.attachVolumetricDepth(null, 0);
       }
 
       // Vehicles spawn after the water world so hull heights sample the live
@@ -379,14 +351,10 @@ export class SceneManager {
       VehiclesManager.applyEnvironmentVehicles(environment);
 
       await this.applyEnvironmentBackgroundMusic(environment);
-      this.createEnvironmentSky(environment);
 
       if (!environment.splat) {
         this.setupEnvironmentPhysics(environment);
       }
-
-      // Set up environment-specific lights if configured
-      this.setupEnvironmentLights(environment);
 
       await this.setupEnvironmentParticles(environment);
 
@@ -441,7 +409,7 @@ export class SceneManager {
    * (no physics), dedicated invisible collider GLB (Havok MESH + click pick), and
    * optional prebaked Recast navmesh. All three share one untransformed coordinate
    * space, so the GLB X-invert/lightmap paths are skipped. Caller must only invoke
-   * this when `environment.splat` is set — never use `setupEnvironmentPhysics` here.
+   * this when `environment.splat` is set — never use `PhysicsManager.applyEnvironment` here.
    */
   private async loadSplatEnvironment(environment: Environment): Promise<void> {
     if (!environment.splat) {
@@ -468,12 +436,7 @@ export class SceneManager {
       );
       colliderMeshes = collider.meshes;
       // Static MESH colliders so existing WASD/physics movement and gravity work.
-      for (const mesh of collider.geometryMeshes) {
-        new BABYLON.PhysicsAggregate(mesh, BABYLON.PhysicsShapeType.MESH, {
-          mass: 0,
-          friction: 0.9
-        });
-      }
+      PhysicsManager.setupSplatColliders(collider.geometryMeshes);
     }
 
     if (environment.navmesh) {
@@ -641,18 +604,6 @@ export class SceneManager {
     }
   }
 
-  private createEnvironmentSky(environment: Environment): void {
-    if (environment.sky === undefined) {
-      return;
-    }
-    try {
-      const skyMesh = SkyManager.createSky(this.scene, environment.sky);
-      this.stashEnvironmentMeshesHidden([skyMesh]);
-    } catch {
-      // Ignore sky creation errors
-    }
-  }
-
   private async setupEnvironmentParticles(environment: Environment): Promise<void> {
     if (!environment.particles) {
       return;
@@ -796,24 +747,13 @@ export class SceneManager {
   }
 
   private setupEnvironmentPhysics(environment: Environment): void {
-    this.setupLightmappedMeshes(environment);
-    this.setupPhysicsObjects(environment);
-    this.setupJoints(environment);
-
-    // Fallback: If no physics objects or lightmapped meshes are configured,
-    // create physics bodies for all environment meshes to prevent falling through.
-    // Water environments are excluded: the lake mesh and helpers are physics-ignored
-    // by contract (PLAN.md §7), so a fallback aggregate must never reach them.
-    if (
-      !environment.water &&
-      environment.physicsObjects.length === 0 &&
-      environment.lightmappedMeshes.length === 0
-    ) {
-      this.setupFallbackPhysics(environment);
-    }
+    this.setupLightmapMaterials(environment);
+    PhysicsManager.applyEnvironment(environment);
+    this.setupPhysicsObjectEffects(environment);
   }
 
-  private setupLightmappedMeshes(environment: Environment): void {
+  /** Lightmap texture/material binding only; bodies belong to PhysicsManager. */
+  private setupLightmapMaterials(environment: Environment): void {
     if (!environment.lightmap) return;
 
     const lightmap = new BABYLON.Texture(environment.lightmap, this.scene);
@@ -821,223 +761,36 @@ export class SceneManager {
 
     environment.lightmappedMeshes.forEach((lightmappedMesh) => {
       const mesh = this.scene.getMeshByName(lightmappedMesh.name);
-      if (!mesh) return;
+      if (!mesh || mesh.material == null) return;
 
-      // Add friction to ground meshes - CRITICAL: both objects need friction for it to work
-      new BABYLON.PhysicsAggregate(mesh, BABYLON.PhysicsShapeType.MESH, { mass: 0, friction: 0.9 });
-      mesh.isPickable = false;
-
-      if (mesh.material != null) {
-        if (mesh.material instanceof BABYLON.StandardMaterial) {
-          mesh.material.lightmapTexture = lightmap;
-          mesh.material.useLightmapAsShadowmap = true;
-          mesh.material.lightmapTexture.level = lightmappedMesh.level;
-          mesh.material.lightmapTexture.coordinatesIndex = 1;
-        } else if (mesh.material instanceof BABYLON.PBRMaterial) {
-          mesh.material.lightmapTexture = lightmap;
-          mesh.material.useLightmapAsShadowmap = true;
-          mesh.material.lightmapTexture.level = lightmappedMesh.level;
-          mesh.material.lightmapTexture.coordinatesIndex = 1;
-        }
+      if (mesh.material instanceof BABYLON.StandardMaterial) {
+        mesh.material.lightmapTexture = lightmap;
+        mesh.material.useLightmapAsShadowmap = true;
+        mesh.material.lightmapTexture.level = lightmappedMesh.level;
+        mesh.material.lightmapTexture.coordinatesIndex = 1;
+      } else if (mesh.material instanceof BABYLON.PBRMaterial) {
+        mesh.material.lightmapTexture = lightmap;
+        mesh.material.useLightmapAsShadowmap = true;
+        mesh.material.lightmapTexture.level = lightmappedMesh.level;
+        mesh.material.lightmapTexture.coordinatesIndex = 1;
       }
-
-      this.optimizeStaticEnvironmentMesh(mesh);
     });
   }
 
-  /**
-   * Freezes world matrix / bounding sync for static environment geometry.
-   * Do not call material.freeze() here: lights and scene uniforms must keep updating (WebGPU bind groups).
-   * Skips skinned meshes.
-   */
-  private optimizeStaticEnvironmentMesh(mesh: BABYLON.AbstractMesh): void {
-    if (!(mesh instanceof BABYLON.Mesh)) {
-      return;
-    }
-    if (mesh.skeleton != null) {
-      return;
-    }
-    mesh.freezeWorldMatrix();
-    mesh.doNotSyncBoundingInfo = true;
-  }
-
-  private setupPhysicsObjects(environment: Environment): void {
+  /** Glow/behavior binding for named physics objects; bodies belong to PhysicsManager. */
+  private setupPhysicsObjectEffects(environment: Environment): void {
     environment.physicsObjects.forEach((physicsObject) => {
-      // PIVOT_BEAM + hinge anchor are wired in setupJoints (single aggregate per mesh).
       if (physicsObject.role === OBJECT_ROLE.PIVOT_BEAM) {
         return;
       }
-
       const mesh = this.scene.getMeshByName(physicsObject.name);
-      if (mesh) {
-        // Apply scaling if specified
-        if (physicsObject.scale !== 1) {
-          mesh.scaling.setAll(physicsObject.scale);
-        }
+      if (!mesh) return;
 
-        const shapeType = this.getPhysicsShapeType(physicsObject.colliderType);
-        const options: { mass: number; friction?: number } = { mass: physicsObject.mass };
-        if (physicsObject.friction !== undefined) {
-          options.friction = physicsObject.friction;
-        }
-        const aggregate = new BABYLON.PhysicsAggregate(mesh, shapeType, options);
-
-        // ANIMATED-default-then-promote (MULTIPLAYER_SYNCH.md §6.2 rule 4): env physics
-        // objects like the RV Life cake must spawn kinematic on every client until env
-        // authority is established. `seedMotionTypesForEnv` promotes to DYNAMIC on the
-        // resolved owner. Mass=0 bodies are genuinely static and left untouched.
-        if (physicsObject.mass > 0 && aggregate.body && !aggregate.body.isDisposed) {
-          try {
-            aggregate.body.setMotionType(BABYLON.PhysicsMotionType.ANIMATED);
-            aggregate.body.setLinearVelocity(BABYLON.Vector3.Zero());
-            aggregate.body.setAngularVelocity(BABYLON.Vector3.Zero());
-          } catch {
-            /* body still initializing; seedMotionTypesForEnv will retry post-join. */
-          }
-        }
-
-        // Apply glow effect if specified
-        if (
-          physicsObject.effect === ('GLOW' satisfies EffectType) &&
-          mesh instanceof BABYLON.Mesh
-        ) {
-          VisualEffectsManager.applyGlow(mesh);
-        }
-
-        // Register behavior if specified
-        if (physicsObject.behavior) {
-          BehaviorManager.registerInstance(physicsObject.name, mesh, physicsObject.behavior);
-        }
-
-        if (physicsObject.mass === 0) {
-          this.optimizeStaticEnvironmentMesh(mesh);
-        }
+      if (physicsObject.effect === ('GLOW' satisfies EffectType) && mesh instanceof BABYLON.Mesh) {
+        VisualEffectsManager.applyGlow(mesh);
       }
-    });
-  }
-
-  private getPhysicsShapeType(colliderType: ColliderType | undefined): BABYLON.PhysicsShapeType {
-    if (!colliderType) {
-      return BABYLON.PhysicsShapeType.BOX;
-    }
-
-    switch (colliderType) {
-      case 'SPHERE':
-        return BABYLON.PhysicsShapeType.SPHERE;
-      case 'CAPSULE':
-        return BABYLON.PhysicsShapeType.CAPSULE;
-      case 'CYLINDER':
-        return BABYLON.PhysicsShapeType.CYLINDER;
-      case 'CONVEX_HULL':
-        return BABYLON.PhysicsShapeType.CONVEX_HULL;
-      case 'MESH':
-        return BABYLON.PhysicsShapeType.MESH;
-      case 'BOX':
-        return BABYLON.PhysicsShapeType.BOX;
-    }
-  }
-
-  private setupJoints(environment: Environment): void {
-    // Find objects with PIVOT_BEAM role
-    const pivotBeams = environment.physicsObjects.filter(
-      (obj) => obj.role === OBJECT_ROLE.PIVOT_BEAM
-    );
-
-    pivotBeams.forEach((pivotBeam) => {
-      const beamMesh = this.scene.getMeshByName(pivotBeam.name);
-      if (!beamMesh) return;
-
-      beamMesh.scaling.set(3, 0.05, 1);
-
-      // Find a fixed mass object to attach the hinge to
-      // Accept both DYNAMIC_BOX (backward compatibility) and DYNAMIC (generic role)
-      const fixedMassObject = environment.physicsObjects.find(
-        (obj) =>
-          (obj.role === OBJECT_ROLE.DYNAMIC_BOX || obj.role === OBJECT_ROLE.DYNAMIC) &&
-          obj.mass === 0
-      );
-      if (!fixedMassObject) return;
-
-      const fixedMesh = this.scene.getMeshByName(fixedMassObject.name);
-      if (!fixedMesh) return;
-
-      const fixedBody = this.ensurePhysicsBody(fixedMesh, BABYLON.PhysicsShapeType.BOX, {
-        mass: 0,
-        friction: 0.9
-      });
-      const beamBody = this.ensurePhysicsBody(beamMesh, BABYLON.PhysicsShapeType.BOX, {
-        mass: pivotBeam.mass
-      });
-      if (!fixedBody || !beamBody) {
-        return;
-      }
-
-      try {
-        beamBody.setMotionType(BABYLON.PhysicsMotionType.DYNAMIC);
-      } catch {
-        /* body still initializing */
-      }
-
-      const joint = new BABYLON.HingeConstraint(
-        new BABYLON.Vector3(0.75, 0, 0),
-        new BABYLON.Vector3(-0.25, 0, 0),
-        new BABYLON.Vector3(0, 0, -1),
-        new BABYLON.Vector3(0, 0, 1),
-        this.scene
-      );
-
-      fixedBody.addConstraint(beamBody, joint);
-    });
-  }
-
-  /**
-   * Returns an existing physics body on the mesh or creates one aggregate (avoids duplicate bodies).
-   */
-  private ensurePhysicsBody(
-    mesh: BABYLON.AbstractMesh,
-    shapeType: BABYLON.PhysicsShapeType,
-    options: { mass: number; friction?: number }
-  ): BABYLON.PhysicsBody | null {
-    if (mesh.physicsBody && !mesh.physicsBody.isDisposed) {
-      return mesh.physicsBody;
-    }
-    try {
-      return new BABYLON.PhysicsAggregate(mesh, shapeType, options).body;
-    } catch {
-      return null;
-    }
-  }
-
-  private setupFallbackPhysics(environment: Environment): void {
-    void environment;
-    // Find the root environment mesh
-    const rootEnvironmentMesh = this.scene.getMeshByName('environment');
-    if (!rootEnvironmentMesh) return;
-
-    // Collect all meshes in the environment
-    const allEnvironmentMeshes: BABYLON.AbstractMesh[] = [];
-    const collectMeshes = (mesh: BABYLON.AbstractMesh) => {
-      allEnvironmentMeshes.push(mesh);
-      mesh.getChildMeshes().forEach(collectMeshes);
-    };
-    collectMeshes(rootEnvironmentMesh);
-
-    // Create physics bodies for all meshes with geometry
-    allEnvironmentMeshes.forEach((mesh) => {
-      if (
-        mesh instanceof BABYLON.Mesh &&
-        mesh.geometry != null &&
-        mesh.geometry.getTotalVertices() > 0
-      ) {
-        // Create a static physics body (mass = 0) for environment geometry
-        // Add friction to ground meshes - CRITICAL: both objects need friction for it to work
-        // The physics shape will automatically account for the mesh's current scaling
-        new BABYLON.PhysicsAggregate(mesh, BABYLON.PhysicsShapeType.MESH, {
-          mass: 0,
-          friction: 0.9
-        });
-        mesh.isPickable = false;
-        this.optimizeStaticEnvironmentMesh(mesh);
+      if (physicsObject.behavior) {
+        BehaviorManager.registerInstance(physicsObject.name, mesh, physicsObject.behavior);
       }
     });
   }
@@ -1195,156 +948,6 @@ export class SceneManager {
     }
   }
 
-  /**
-   * Disposes all environment-specific lights and any untracked orphans (e.g. glTF
-   * imports). Keeps defaultLight enabled so the scene never goes lightless mid-switch.
-   */
-  private disposeEnvironmentLights(): void {
-    // Enable default light before disposing environment lights
-    // This ensures default light is available when switching to environment without lights
-    if (this.defaultLight !== null) {
-      this.defaultLight.setEnabled(true);
-    }
-
-    for (const light of this.environmentLights) {
-      light.dispose();
-    }
-    this.environmentLights = [];
-
-    // Orphan sweep: ImportMeshAsync / clearEnvironment can leave untracked lights
-    // (DirectionalLight UBOs vs PointLight pipelines → WebGPU validation errors).
-    const orphanLights = this.scene.lights.filter((light) => light !== this.defaultLight);
-    for (const light of orphanLights) {
-      light.dispose();
-    }
-
-    markSceneMaterialsLightDirty(this.scene);
-  }
-
-  /**
-   * Creates a light from a LightConfig using discriminated union
-   * @param config The light configuration
-   * @returns The created light or null if creation failed
-   */
-  private createLightFromConfig(config: LightConfig): BABYLON.Light | null {
-    try {
-      let light: BABYLON.Light;
-
-      switch (config.lightType) {
-        case 'POINT': {
-          light = new BABYLON.PointLight(config.name ?? 'PointLight', config.position, this.scene);
-          if (config.range !== undefined) {
-            const pointLight = light;
-            if (pointLight instanceof BABYLON.PointLight) {
-              pointLight.range = config.range;
-            }
-          }
-          if (config.radius !== undefined) {
-            const pointLight = light;
-            if (pointLight instanceof BABYLON.PointLight) {
-              pointLight.radius = config.radius;
-            }
-          }
-          break;
-        }
-        case 'DIRECTIONAL': {
-          light = new BABYLON.DirectionalLight(
-            config.name ?? 'DirectionalLight',
-            config.direction,
-            this.scene
-          );
-          break;
-        }
-        case 'SPOT': {
-          light = new BABYLON.SpotLight(
-            config.name ?? 'SpotLight',
-            config.position,
-            config.direction,
-            config.angle ?? Math.PI / 3,
-            config.exponent ?? 2,
-            this.scene
-          );
-          if (config.range !== undefined) {
-            const spotLight = light;
-            if (spotLight instanceof BABYLON.SpotLight) {
-              spotLight.range = config.range;
-            }
-          }
-          break;
-        }
-        case 'HEMISPHERIC': {
-          light = new BABYLON.HemisphericLight(
-            config.name ?? 'HemisphericLight',
-            config.direction,
-            this.scene
-          );
-          break;
-        }
-        case 'RECTANGULAR_AREA': {
-          light = new BABYLON.RectAreaLight(
-            config.name ?? 'RectangularAreaLight',
-            config.position,
-            config.width ?? 1,
-            config.height ?? 1,
-            this.scene
-          );
-          break;
-        }
-        default: {
-          return null;
-        }
-      }
-
-      // Apply common properties
-      if (config.diffuseColor !== undefined) {
-        light.diffuse = config.diffuseColor;
-      }
-      if (config.intensity !== undefined) {
-        light.intensity = config.intensity;
-      }
-      if (config.specularColor !== undefined) {
-        light.specular = config.specularColor;
-      }
-
-      return light;
-    } catch {
-      return null;
-    }
-  }
-
-  /**
-   * Sets up environment-specific lights from configuration
-   * @param environment The environment configuration
-   */
-  private setupEnvironmentLights(environment: Environment): void {
-    // Water environments own their lighting via WaterManager (lakeSunLight +
-    // lakeSkyFill, sigma-water parity); the default hemisphere would double the
-    // ambient and blow out character materials.
-    const hasConfiguredLights = environment.lights !== undefined && environment.lights.length > 0;
-    if (environment.water || hasConfiguredLights) {
-      // Environment has lights configured - disable default light
-      if (this.defaultLight !== null) {
-        this.defaultLight.setEnabled(false);
-      }
-    } else {
-      // Environment has no lights configured - enable default light
-      if (this.defaultLight !== null) {
-        this.defaultLight.setEnabled(true);
-      }
-    }
-
-    // Create environment lights
-    for (const lightConfig of environment.lights ?? []) {
-      const light = this.createLightFromConfig(lightConfig);
-      if (light !== null) {
-        this.environmentLights.push(light);
-      }
-    }
-
-    // Rebuild light pipelines on surviving materials (character/sky) for WebGL + WebGPU.
-    markSceneMaterialsLightDirty(this.scene);
-  }
-
   public dispose(): void {
     this.sceneOptimizer?.stop();
     this.sceneOptimizer?.dispose();
@@ -1360,7 +963,10 @@ export class SceneManager {
     CameraManager.dispose();
     BehaviorManager.dispose();
     WaterManager.dispose();
+    LightingManager.dispose();
+    SkyManager.dispose();
     VehiclesManager.dispose();
+    PhysicsManager.dispose();
 
     // Dispose cached character meshes via CharacterLoader
     CharacterLoader.pruneCache(0); // Clear all cached characters

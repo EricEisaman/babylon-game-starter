@@ -4,19 +4,152 @@
 
 import { OBJECT_ROLE } from '../types/environment';
 
+import { WATER_ASSET_BASE_URL } from './water';
+
 import type { BehaviorConfig } from '../types/behaviors';
 import type { Character } from '../types/character';
 import type { EffectType } from '../types/effects';
-import type {
-  Environment,
-  LightType,
-  LightmappedMesh,
-  PhysicsObject,
-  SkyType
-} from '../types/environment';
+import type { Environment, LightmappedMesh, PhysicsObject } from '../types/environment';
+import type { LightingDefaults } from '../types/lighting';
+import type { ScatterConfig } from '../types/scatter';
+import type { SkyDefaults } from '../types/sky';
+import type { TerrainConfig } from '../types/terrain';
+import type { UnderwaterConfig } from '../types/underwater';
+import type { VehicleSpawnConfig } from '../types/vehicles';
+import type { WaterBodyConfig } from '../types/water';
 
 const EMPTY_LIGHTMAPPED_MESHES: readonly LightmappedMesh[] = [];
 const EMPTY_PHYSICS_OBJECTS: readonly PhysicsObject[] = [];
+
+/**
+ * Beginner defaults for the opt-in environment systems. An environment
+ * section overrides only the fields it names; an absent section does no work.
+ */
+export const TERRAIN_DEFAULTS = {
+  type: 'lake',
+  seed: 1,
+  mountains: true,
+  textures: {
+    ground: { url: `${WATER_ASSET_BASE_URL}lake-terrain/dry_river_pebbles_diff.webp`, scale: 1 },
+    rock: { url: `${WATER_ASSET_BASE_URL}lake-terrain/rock_boulder_dry_diff.webp`, scale: 1 },
+    sand: { url: `${WATER_ASSET_BASE_URL}lake-terrain/gravelly_sand_diff.webp`, scale: 1 },
+    snow: { scale: 1 }
+  }
+} as const satisfies TerrainConfig;
+
+export const SCATTER_DEFAULTS = {
+  seed: 1,
+  trees: { scale: 1 },
+  rocks: { scale: 1 },
+  grass: false
+} as const satisfies ScatterConfig;
+
+export const WATER_DEFAULTS = {
+  type: 'lake',
+  material: 'shader'
+} as const satisfies Omit<WaterBodyConfig, 'name'>;
+
+export const UNDERWATER_DEFAULTS = {
+  camera: 'calm',
+  character: 'calm',
+  fog: { color: [0.02, 0.16, 0.2], density: 0.32 },
+  tint: { color: [0.05, 0.35, 0.42], strength: 0.35 },
+  blur: 0.35,
+  sound: { muffle: 0.75 },
+  bubbles: true,
+  light: 0.55
+} as const satisfies UnderwaterConfig;
+
+export const VEHICLE_DEFAULTS = {
+  model: 'lakeLaunch',
+  heading: 0,
+  bow: '+z',
+  skipper: true,
+  auto: { drive: 3, stop: 3 }
+} as const satisfies Partial<VehicleSpawnConfig>;
+
+export const SKY_DEFAULTS = {
+  type: 'sphere',
+  blur: 0.3,
+  size: 1000,
+  segments: 32,
+  procedural: {
+    environmentMap: `${WATER_ASSET_BASE_URL}images/citrus_orchard_road_puresky_1k.exr`,
+    size: 5000,
+    blur: 0.3,
+    clearColor: [0.7686, 0.8549, 0.9176, 1],
+    fogColor: [0.6706, 0.749, 0.8549],
+    fogDensity: 0.00388
+  }
+} as const satisfies SkyDefaults;
+
+/**
+ * Lighting defaults preserve the current Forest look. God-rays, ambient
+ * occlusion, bloom, and glow are implemented but off until an environment
+ * opts in through its lighting effects section.
+ */
+export const LIGHTING_DEFAULTS = {
+  characterDirectLight: 0.3,
+  ambient: {
+    intensity: 0.45,
+    skyColor: [0.7608, 0.8392, 0.9294],
+    groundColor: [0.7216, 0.651, 0.5373],
+    specular: 0.3
+  },
+  sun: {
+    intensity: 4.4,
+    color: [1, 0.9373, 0.8039],
+    direction: [-0.035, -0.41, 0.94],
+    specular: 0.3,
+    range: 5000
+  },
+  shadows: {
+    quality: 'high',
+    darkness: 0.12,
+    area: 152,
+    near: 8,
+    far: 310,
+    bias: 0.00016,
+    normalBias: 0.095,
+    follow: {
+      centerX: 0,
+      height: 2,
+      offsetZ: -10,
+      step: 45,
+      triggerDistance: 40,
+      minZ: -160,
+      maxZ: 265,
+      distance: 160
+    }
+  },
+  effects: {
+    imageBased: { enabled: true, intensity: 0.55, characterIntensity: 0 },
+    godRays: {
+      enabled: false,
+      quality: 'medium',
+      exposure: 0.6,
+      decay: 0.96815,
+      weight: 0.58767,
+      density: 0.926,
+      sunDistance: 900,
+      sunSize: 60
+    },
+    volumetric: {
+      enabled: true,
+      density: 0.012,
+      noise: 0.25,
+      seed: 4522,
+      color: [0.4, 0.4, 0.4],
+      heightOffset: 2
+    },
+    ambientOcclusion: { enabled: false, quality: 'medium', strength: 0.8 },
+    bloom: { enabled: false, quality: 'medium', strength: 0.15, threshold: 0.9, radius: 64 },
+    glow: { enabled: false, intensity: 1, blur: 32 },
+    toneMapping: 'none',
+    exposure: 1,
+    contrast: 1
+  }
+} as const satisfies LightingDefaults;
 
 /**
  * Circuit-hijack SynapticLab layout (monochrome.glb + cue zones + collectibles).
@@ -192,11 +325,9 @@ export const ASSETS = {
       lightmappedMeshes: LEVEL_TEST_LIGHTMAPPED_MESHES,
       physicsObjects: LEVEL_TEST_PHYSICS_OBJECTS,
       sky: {
-        TEXTURE_URL:
+        texture:
           'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/images/skies/cartoon-river-with-orange-sky.jpg',
-        ROTATION_Y: 0,
-        BLUR: 0.3,
-        TYPE: 'SPHERE' satisfies SkyType
+        blur: 0.3
       },
       spawnPoint: new BABYLON.Vector3(3, 0.5, -8),
       spawnRotation: new BABYLON.Vector3(0, 0, 0),
@@ -322,12 +453,11 @@ export const ASSETS = {
       scale: 1,
       lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
       physicsObjects: EMPTY_PHYSICS_OBJECTS,
+      physics: { model: true },
       sky: {
-        TEXTURE_URL:
+        texture:
           'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/images/skies/cartoon-river-with-orange-sky.jpg',
-        ROTATION_Y: 0,
-        BLUR: 0.4,
-        TYPE: 'SPHERE' satisfies SkyType
+        blur: 0.4
       },
       spawnPoint: new BABYLON.Vector3(0, 2.5, 0),
       spawnRotation: new BABYLON.Vector3(0, Math.PI, 0),
@@ -356,17 +486,17 @@ export const ASSETS = {
       ],
       lights: [
         {
-          lightType: 'HEMISPHERIC' satisfies LightType,
+          type: 'ambient',
           name: 'SynapticLabAmbient',
           direction: new BABYLON.Vector3(0, 1, 0),
-          diffuseColor: new BABYLON.Color3(0.55, 0.45, 0.75),
+          color: new BABYLON.Color3(0.55, 0.45, 0.75),
           intensity: 0.85
         },
         {
-          lightType: 'POINT' satisfies LightType,
+          type: 'point',
           name: 'AccAnchorLight',
           position: new BABYLON.Vector3(-6, 3, 4),
-          diffuseColor: new BABYLON.Color3(0.4, 0.7, 1),
+          color: new BABYLON.Color3(0.4, 0.7, 1),
           intensity: 1.2,
           range: 12
         }
@@ -554,12 +684,11 @@ export const ASSETS = {
       scale: 3.0,
       lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
       physicsObjects: EMPTY_PHYSICS_OBJECTS,
+      physics: { model: true },
       sky: {
-        TEXTURE_URL:
+        texture:
           'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/images/skies/happy_fluffy_sky.png',
-        ROTATION_Y: 0,
-        BLUR: 0.2,
-        TYPE: 'SPHERE' satisfies SkyType
+        blur: 0.2
       },
       transitionPosition: new BABYLON.Vector3(0, 35, 0),
       transitionRotation: new BABYLON.Vector3(0, 0, 0),
@@ -567,18 +696,18 @@ export const ASSETS = {
       spawnRotation: new BABYLON.Vector3(0, 0, 0),
       lights: [
         {
-          lightType: 'POINT' satisfies LightType,
+          type: 'point',
           name: 'MushroomVillagePointLight',
           position: new BABYLON.Vector3(3, 2.5, 16.5),
-          diffuseColor: new BABYLON.Color3(0.83, 0.63, 0.63),
+          color: new BABYLON.Color3(0.83, 0.63, 0.63),
           intensity: 1.0,
           range: 100
         },
         {
-          lightType: 'HEMISPHERIC' satisfies LightType,
+          type: 'ambient',
           name: 'MushroomVillageHemisphericLight',
           direction: new BABYLON.Vector3(0, 1, 0),
-          diffuseColor: new BABYLON.Color3(0.95, 0.95, 0.98),
+          color: new BABYLON.Color3(0.95, 0.95, 0.98),
           intensity: 0.1
         }
       ],
@@ -685,12 +814,11 @@ export const ASSETS = {
       scale: 1.0,
       lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
       physicsObjects: EMPTY_PHYSICS_OBJECTS,
+      physics: { model: true },
       sky: {
-        TEXTURE_URL:
+        texture:
           'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/images/skies/happy_fluffy_sky.png',
-        ROTATION_Y: 0,
-        BLUR: 0.2,
-        TYPE: 'SPHERE' satisfies SkyType
+        blur: 0.2
       },
       spawnPoint: new BABYLON.Vector3(89, 15, -161.5),
       spawnRotation: new BABYLON.Vector3(0, 0, 0),
@@ -709,12 +837,11 @@ export const ASSETS = {
       scale: 2,
       lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
       physicsObjects: EMPTY_PHYSICS_OBJECTS,
+      physics: { model: true },
       sky: {
-        TEXTURE_URL:
+        texture:
           'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/images/skies/happy_fluffy_sky.png',
-        ROTATION_Y: 0,
-        BLUR: 0.2,
-        TYPE: 'SPHERE' satisfies SkyType
+        blur: 0.2
       },
       spawnPoint: new BABYLON.Vector3(3, 0, 31),
       spawnRotation: new BABYLON.Vector3(0, 0, 0),
@@ -736,16 +863,15 @@ export const ASSETS = {
       scale: 2.3,
       lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
       physicsObjects: EMPTY_PHYSICS_OBJECTS,
+      physics: { model: true },
       backgroundMusic: {
         url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/audio/bgm/HappyBirthdayJosh.mp3',
         volume: 0.1
       },
       sky: {
-        TEXTURE_URL:
+        texture:
           'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/images/skies/orange-desert-night.png',
-        ROTATION_Y: 0,
-        BLUR: 0.2,
-        TYPE: 'SPHERE' satisfies SkyType
+        blur: 0.2
       },
       spawnPoint: new BABYLON.Vector3(0, 5, 0), // Higher spawn point for Firefox Reality
       spawnRotation: new BABYLON.Vector3(0, 0, 0),
@@ -851,12 +977,11 @@ export const ASSETS = {
       scale: 1,
       lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
       physicsObjects: EMPTY_PHYSICS_OBJECTS,
+      physics: { model: true },
       sky: {
-        TEXTURE_URL:
+        texture:
           'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/images/skies/happy_fluffy_sky.png',
-        ROTATION_Y: 0,
-        BLUR: 0.2,
-        TYPE: 'SPHERE' satisfies SkyType
+        blur: 0.2
       },
       spawnPoint: new BABYLON.Vector3(1.5, 2, 0),
       spawnRotation: new BABYLON.Vector3(0, Math.PI, 0),
@@ -902,12 +1027,11 @@ export const ASSETS = {
       scale: 10,
       lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
       physicsObjects: EMPTY_PHYSICS_OBJECTS,
+      physics: { model: true },
       sky: {
-        TEXTURE_URL:
+        texture:
           'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/images/skies/light-blue-sky-over-grassy-plain.png',
-        ROTATION_Y: 0,
-        BLUR: 0.2,
-        TYPE: 'SPHERE' satisfies SkyType
+        blur: 0.2
       },
       spawnPoint: new BABYLON.Vector3(0, 15, -20),
       spawnRotation: new BABYLON.Vector3(0, 0, 0)
@@ -945,12 +1069,11 @@ export const ASSETS = {
       floorMeshOffsetY: -0.8,
       lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
       physicsObjects: EMPTY_PHYSICS_OBJECTS,
+      physics: { model: true },
       sky: {
-        TEXTURE_URL:
+        texture:
           'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/images/skies/light-blue-sky-over-grassy-plain.png',
-        ROTATION_Y: 0,
-        BLUR: 0.2,
-        TYPE: 'SPHERE' satisfies SkyType
+        blur: 0.2
       },
       // Snapped to the nearest navmesh point at load so the capsule starts on the floor.
       spawnPoint: new BABYLON.Vector3(0, 2, 0),
@@ -964,36 +1087,35 @@ export const ASSETS = {
       scale: 6,
       lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
       physicsObjects: EMPTY_PHYSICS_OBJECTS,
+      physics: { model: true },
       sky: {
-        TEXTURE_URL:
+        texture:
           'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/images/skies/light-blue-sky-over-grassy-plain.png',
-        ROTATION_Y: 0,
-        BLUR: 0.2,
-        TYPE: 'SPHERE' satisfies SkyType
+        blur: 0.2
       },
       spawnPoint: new BABYLON.Vector3(0, 2, 0),
       spawnRotation: new BABYLON.Vector3(0, 0, 0),
       lights: [
         {
-          lightType: 'HEMISPHERIC' satisfies LightType,
+          type: 'ambient',
           name: 'TheCaveHemisphericLight',
           direction: new BABYLON.Vector3(0, 1, 0),
-          diffuseColor: new BABYLON.Color3(0.55, 0.62, 0.72),
+          color: new BABYLON.Color3(0.55, 0.62, 0.72),
           intensity: 0.55
         }
       ]
     },
     {
-      // Sigma-water lake world (PLAN.md phase C+). Procedural water environment:
-      // no GLB, splat, navmesh, or physics fallback — WaterManager owns the lake
-      // mesh, shader, lights, render targets, wake field, terrain, mountains,
-      // forest, sky, and environment map. Terrain collision registers as the
-      // named static 'lakeTerrain' MESH collider so the fallback aggregate path
-      // never reaches water or helper meshes (PLAN.md §7, §13).
+      // Explicit opt-in systems. Removing a section removes that system.
+      // Terrain collision registers as the named static 'lakeTerrain' MESH
+      // collider so whole-model aggregates never reach water or helper meshes.
       name: 'Forest',
       isDefault: true,
-      model: '', // unused for water environments (water gate owns load)
-      water: 'lake',
+      model: '', // unused with procedural terrain
+      terrain: { type: 'lake' },
+      scatter: { seed: 1, trees: {}, rocks: {} },
+      water: [{ name: 'lake' }],
+      underwater: {},
       lightmap: '',
       scale: 1,
       lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
@@ -1010,36 +1132,25 @@ export const ASSETS = {
       // East-shore overlook near the boat launch (DEFAULT_BOAT_X/Z); y is
       // terrainHeight(43, 170) ≈ 0.09 plus capsule clearance, facing the lake.
       spawnPoint: new BABYLON.Vector3(-10.19, -4.61, 167.49),
-      spawnRotation: new BABYLON.Vector3(0, Math.PI/2, 0),
-      // Section 18 by-type vehicles section. Positions are the sigma-water
-      // defaults (DEFAULT_BOAT_X/Z for the launch); the kayak shares the
-      // launch's drive corridor because LakeBoatDrive clamps every hull to
-      // z 166-246 — the section 18 example z=2 would clamp on first update.
-      // modelUrl stays unset — procedural models until phase I GLB
-      // normalization lands.
+      spawnRotation: new BABYLON.Vector3(0, Math.PI / 2, 0),
+      // Positions are the sigma-water defaults. The kayak shares the launch
+      // drive corridor because LakeBoatDrive clamps every hull to z 166-246.
       vehicles: {
         boat: [
           {
-            type: 'boat',
             name: 'lake-launch-1',
             model: 'lakeLaunch',
             position: { x: 11.2, z: 168.2 },
-            headingDegrees: 0,
-            lengthMeters: 4.1,
-            yOffset: 0.05,
-            bowAxis: '+z',
-            showSkipper: true,
-            autonomous: { enabled: true, driveMinutes: 3, stopMinutes: 3 }
+            length: 4.1,
+            y: 0.05,
+            auto: true
           },
           {
-            type: 'boat',
             name: 'lake-kayak-1',
             model: 'lakeKayak',
             position: { x: 13, z: 175 },
-            headingDegrees: 0,
-            lengthMeters: 2.76,
-            yOffset: 0.28,
-            bowAxis: '+z'
+            length: 2.76,
+            y: 0.28
           }
         ]
       }

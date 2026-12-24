@@ -1,15 +1,21 @@
-import type { FreeCamera, RenderTargetTexture } from '@babylonjs/core';
-import { Color3, Effect, Matrix, PostProcess, Texture } from '@babylonjs/core';
+import {
+  Effect,
+  Matrix,
+  PostProcess,
+  Texture,
+  type Color3,
+  type FreeCamera,
+  type RenderTargetTexture
+} from '@babylonjs/core';
 
 import { volumetricFogFragmentShader as fragmentShader } from './volumetric_fog_fragment';
 
-export const DEFAULT_VOLUMETRIC_FOG = {
-  enabled: true,
-  density: 0.012,
-  noiseSeed: 4522,
-  noiseIntensity: 0.25,
-  color: [0.4, 0.4, 0.4]
-} as const;
+// ============================================================================
+// VOLUMETRIC FOG
+// Depth-based fog post-process owned by LightingManager. Settings resolve
+// from LIGHTING_DEFAULTS plus the environment lighting section; this file
+// holds no defaults of its own.
+// ============================================================================
 
 export interface VolumetricFogSettings {
   enabled: boolean;
@@ -23,20 +29,19 @@ export class VolumetricFog {
   private readonly postProcess: PostProcess;
   private readonly inverseView = Matrix.Identity();
   private time = 0;
-  private settings: VolumetricFogSettings = {
-    ...DEFAULT_VOLUMETRIC_FOG,
-    color: new Color3(...DEFAULT_VOLUMETRIC_FOG.color)
-  };
+  private settings: VolumetricFogSettings;
 
   constructor(
     private readonly camera: FreeCamera,
     depth: RenderTargetTexture,
-    private readonly height: number
+    private readonly height: number,
+    settings: VolumetricFogSettings
   ) {
-    Effect.ShadersStore.lakeVolumetricFogFragmentShader = fragmentShader;
+    this.settings = settings;
+    Effect.ShadersStore.volumetricFogFragmentShader = fragmentShader;
     this.postProcess = new PostProcess(
-      'lakeVolumetricFog',
-      'lakeVolumetricFog',
+      'volumetricFog',
+      'volumetricFog',
       [
         'clipPlanes',
         'projectionScale',
