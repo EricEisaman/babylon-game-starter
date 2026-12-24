@@ -26,6 +26,8 @@ type CharacterEnvironmentReadyGate = Pick<
   'showPlayerMeshResumePhysicsAndRevealEnvironment'
 >;
 
+const DEFAULT_CHARACTER_DIRECT_LIGHT = 0.3;
+
 export class CharacterLoader {
   private static characterCache = new Map<string, BABYLON.AbstractMesh[]>();
   private static currentCharacterName: string | null = null;
@@ -53,6 +55,27 @@ export class CharacterLoader {
       loggedAtIso: new Date().toISOString()
     });
     tryFlushDeferredScenePerfDevLog(this.scene);
+  }
+
+  private static applyCharacterMaterialLighting(
+    character: Character,
+    meshes: readonly BABYLON.AbstractMesh[]
+  ): void {
+    // Character PBR materials must not take scene IBL: the lake environment is
+    // the only env with scene.environmentTexture, and metallic=1 exports like
+    // the Red astronaut mirror the sky into a blown-out surface. Other
+    // environments have no environmentTexture, so this is a no-op for them.
+    // directLight is the per-character direct-light weight from assets.ts.
+    const directLight = character.directLight ?? DEFAULT_CHARACTER_DIRECT_LIGHT;
+    const seenMaterials = new Set<object>();
+    for (const mesh of meshes) {
+      const material = mesh.material;
+      if (material instanceof BABYLON.PBRMaterial && !seenMaterials.has(material)) {
+        seenMaterials.add(material);
+        material.environmentIntensity = 0;
+        material.directIntensity = directLight;
+      }
+    }
   }
 
   private static disposeAnimationGroupsForCharacter(
@@ -120,18 +143,7 @@ export class CharacterLoader {
         // Process node materials for character meshes
         await NodeMaterialManager.processImportResult(result);
 
-        // Character PBR materials must not take scene IBL: the lake environment is
-        // the only env with scene.environmentTexture, and metallic=1 exports like
-        // the Red astronaut mirror the sky into a blown-out surface. Other
-        // environments have no environmentTexture, so this is a no-op for them.
-        const seenMaterials = new Set<BABYLON.Material>();
-        for (const mesh of result.meshes) {
-          const material = mesh.material;
-          if (material instanceof BABYLON.PBRMaterial && !seenMaterials.has(material)) {
-            seenMaterials.add(material);
-            material.environmentIntensity = 0;
-          }
-        }
+        this.applyCharacterMaterialLighting(character, result.meshes);
 
         // Rename the root node to "player" for better organization
         if (result.meshes.length > 0) {
@@ -271,6 +283,7 @@ export class CharacterLoader {
     cachedMeshes.forEach((mesh) => {
       mesh.setEnabled(true);
     });
+    this.applyCharacterMaterialLighting(character, cachedMeshes);
 
     this.currentCharacterName = character.name;
     const rootCached = cachedMeshes[0];

@@ -53,7 +53,7 @@ export const ASSETS = {
     {
       name: 'Red',
       model:
-        'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/models/characters/amongUs/red.glb',
+        'https://raw.githubusercontent.com/EricEisaman/game-dev-1a/main/assets/models/characters/amongUs/red_v4.glb',
       locked: false,
       animations: {
         idle: 'idle',
@@ -61,6 +61,7 @@ export const ASSETS = {
         jump: 'jump'
       },
       scale: 1,
+      directLight: 0.3, // How strongly direct lights affect this character (1 is normal)
       mass: 1.0, // Standard weight
       height: 1.8,
       radius: 0.6,
@@ -86,6 +87,7 @@ export const ASSETS = {
         jump: 'jump'
       },
       scale: 1.3,
+      directLight: 1.1,
       mass: 0.8, // Lighter weight for agile character
       height: 1.8,
       radius: 0.55,
@@ -110,6 +112,7 @@ export const ASSETS = {
         jump: 'jump'
       },
       scale: 1.35,
+      directLight: 0.3,
       mass: 1.0, // Standard weight
       height: 1.8,
       radius: 0.6,
@@ -135,6 +138,7 @@ export const ASSETS = {
         jump: 'Jump'
       },
       scale: 1.35,
+      directLight: 0.3,
       mass: 1.5, // Heavier weight for zombie character
       height: 2.0,
       radius: 0.6,
@@ -160,6 +164,7 @@ export const ASSETS = {
         jump: 'jump'
       },
       scale: 2.0,
+      directLight: 0.3,
       mass: 10.0, // High mass for Hulk character
       height: 2.55,
       radius: 0.95,
@@ -1004,8 +1009,8 @@ export const ASSETS = {
       ],
       // East-shore overlook near the boat launch (DEFAULT_BOAT_X/Z); y is
       // terrainHeight(43, 170) ≈ 0.09 plus capsule clearance, facing the lake.
-      spawnPoint: new BABYLON.Vector3(43, 0.9, 170),
-      spawnRotation: new BABYLON.Vector3(0, -Math.PI / 2, 0),
+      spawnPoint: new BABYLON.Vector3(-10.19, -4.61, 167.49),
+      spawnRotation: new BABYLON.Vector3(0, Math.PI/2, 0),
       // Section 18 by-type vehicles section. Positions are the sigma-water
       // defaults (DEFAULT_BOAT_X/Z for the launch); the kayak shares the
       // launch's drive corridor because LakeBoatDrive clamps every hull to
