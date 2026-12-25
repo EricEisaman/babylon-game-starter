@@ -784,6 +784,85 @@ Phase 9: Multiplayer and final verification.
 - [x] Water and vehicle tuning config files.
   Exact source values recorded.
 
+## Gravity (deferred)
+
+- Top-level `gravityType` config, default `planar`.
+- `spheroid` may come later for planet-scale environments.
+- Recorded only. Do not address soon.
+
+## Performance monitoring and adaptive compute
+
+Goal: hold a target frame rate on each device without hand tuning
+every environment, by adjusting named compute strategies only.
+Gameplay, physics, and network state never change for performance.
+
+### Compute flag pattern
+
+- Excessive compute burden ships behind a named config flag in the
+  owning system. Default off. Opt in per environment.
+- Flag names stay short and clear to beginners, for example
+  `lensEffect` in the underwater config.
+- Each flag documents its cost class: CPU, GPU, memory, or bandwidth.
+  Steady per frame, or spike per event.
+- Off means no work: no observers, render targets, post-processes,
+  or shader computation beyond one coherent uniform check.
+  No hidden fallback strategy runs instead.
+- Each system registers its strategies with the monitor: flag name,
+  cost class, degrade steps, restore steps, visual loss rank.
+  The owning system applies changes. The monitor never reaches
+  inside a system.
+
+### Per device
+
+- First run capability probe: renderer type, GPU name where exposed,
+  max texture size, pixel ratio, core count, device memory and
+  battery or thermal signals where the browser exposes them.
+  iPad Safari is a named target profile.
+- Probe result persists as a versioned device profile in local
+  storage. User can view and reset it.
+- Profile selects the starting tier only: `low`, `balanced`,
+  `high`, or `ultra`. Explicit config always wins over the profile.
+
+### Per session
+
+- Session budget: target frame rate, power saver on or off,
+  and user locks on individual flags.
+- Environment declares desired flags. The session may cap expensive
+  flags for this run. A user lock wins over auto adjustment.
+- Session summary stays local and opt in. No telemetry upload
+  by default.
+
+### Per moment
+
+- Frame time tracked as exponential average plus a percentile
+  window. CPU update, render, and GPU timer queries where available.
+- Degrade only after sustained over-budget frames. Restore only
+  after a longer under-budget window. Cooldown between steps.
+  One strategy step at a time, cheapest visual loss first.
+  No oscillation at the boundary.
+- Scene load and surface crossing spikes get grace windows.
+- Candidate strategies, in visual loss order: lens droplets and
+  drips, volumetric fog step count, bubble count, scatter density
+  and LOD distance, shadow map size and update rate, reflection
+  resolution and update rate, water detail, pixel ratio last.
+
+### Config shape (draft, confirm before building)
+
+- `performance: { mode: 'auto', targetFps: 60, tier: 'balanced',
+  overlay: false, lock: ['lensEffect'] }`
+- `mode: 'fixed'` disables auto adjustment entirely.
+- `overlay: true` shows frame time, tier, and active strategies.
+  Overlay itself is behind the flag and costs nothing when off.
+
+### Verification
+
+- Forced slow frames degrade one step at a time, in rank order.
+- Locked flag never degrades. Fixed mode never adjusts.
+- Restore waits out the hysteresis window. No oscillation.
+- Every flag off measures zero added cost.
+- Device profile reset returns to probe defaults.
+- Overlay numbers match the monitor decisions.
+
 ## Verification matrix
 
 - No sections: loads exactly as before.
