@@ -1211,8 +1211,9 @@ export const ASSETS = {
       ],
       // East-shore overlook near the boat launch (DEFAULT_BOAT_X/Z); y is
       // terrainHeight(43, 170) ≈ 0.09 plus capsule clearance, facing the lake.
-      spawnPoint: new BABYLON.Vector3(-10.19, -4.61, 167.49),
-      spawnRotation: new BABYLON.Vector3(0, Math.PI / 2, 0),
+      spawnPoint: new BABYLON.Vector3(-10, -4.61, 167.49),
+      spawnRotation: new BABYLON.Vector3(0, -1.1*Math.PI, 0),
+      cameraOffset: new BABYLON.Vector3(0, 1.2, -5),
       // Positions are the sigma-water defaults. The kayak shares the launch
       // drive corridor because LakeBoatDrive clamps every hull to z 166-246.
       vehicles: {
@@ -1280,8 +1281,8 @@ export const ASSETS = {
           friction: 0.9
         }
       ],
-      spawnPoint: new BABYLON.Vector3(0, 47, 0),
-      spawnRotation: new BABYLON.Vector3(0, 0, 0),
+      spawnPoint: new BABYLON.Vector3(-118, 60, 130),
+      spawnRotation: new BABYLON.Vector3(0, .75*Math.PI, 0),
       water: [{ name: 'canyon', level: 26 }],
       underwater: { lensEffect: true },
       stateEvents: {
