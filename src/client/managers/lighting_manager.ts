@@ -699,7 +699,7 @@ export class LightingManager {
 
   /**
    * Sets underwater fog for the volumetric shader, which accumulates it
-   * only below waterLevel and early returns it above the water line.
+   * over the underwater segment of each ray up to waterLevel.
    * Returns true when the volumetric path is active, so the caller knows
    * scene fog stays off and this is the underwater fog.
    */

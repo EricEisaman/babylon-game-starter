@@ -1281,7 +1281,7 @@ export const ASSETS = {
           friction: 0.9
         }
       ],
-      spawnPoint: new BABYLON.Vector3(-118, 60, 130),
+      spawnPoint: new BABYLON.Vector3(-1.2 , 60 , -10),
       spawnRotation: new BABYLON.Vector3(0, .75*Math.PI, 0),
       water: [{ name: 'canyon', level: 26 }],
       underwater: { lensEffect: true },

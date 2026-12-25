@@ -128,7 +128,8 @@ void main(void) {
     dropletHighlight = max(dropsA.w, dropsB.w);
   }
 
-  if (fogDensity <= 0.0 && aboveWaterLine && dropletMask <= 0.001) {
+  if (fogDensity <= 0.0 && aboveWaterLine && dropletMask <= 0.001
+      && !(lensActive && underwaterDensity > 0.0)) {
     gl_FragColor = source;
     return;
   }
@@ -138,10 +139,14 @@ void main(void) {
   // overlap lengths instead of a binary below/above test at a
   // jittered sample point. The binary test flipped whole steps
   // per pixel on long rays looking up from below, which read as
-  // grain across the surface underside.
+  // grain across the surface underside. With the lens effect on,
+  // the segment is computed for every ray: entering the water at
+  // distance, or exiting it looking up, still accumulates fog up
+  // to the surface. The lens mask only splits droplets and noise,
+  // it must not gate the segment.
   float underwaterStart = 0.0;
   float underwaterEnd = 0.0;
-  if (!aboveWaterLine) {
+  if (lensActive || !aboveWaterLine) {
     if (cameraPosition.y < waterLevel) {
       underwaterEnd = direction.y > 0.0001
         ? clamp((waterLevel - cameraPosition.y) / direction.y, 0.0, distanceToScene)
@@ -176,11 +181,24 @@ void main(void) {
     }
   }
   float atmosphericFog = 1.0 - exp(-fogDensity * atmosphericAccumulated);
-  float effectiveFactor = lensActive ? underwaterMask : underwaterFactor;
-  float underwaterFog = aboveWaterLine ? 0.0
-    : 1.0 - exp(-underwaterDensity * effectiveFactor * underwaterAccumulated);
-  vec3 color = mix(source.rgb, fogColor, clamp(atmosphericFog, 0.0, 1.0));
-  color = mix(color, underwaterColor, clamp(underwaterFog, 0.0, 1.0));
+  // Analytic segment length already fades to zero at the surface,
+  // so no mask or factor scaling with the lens effect on. With it
+  // off, accumulated stays zero above the water line.
+  float effectiveFactor = lensActive ? 1.0 : underwaterFactor;
+  float underwaterFog = 1.0
+    - exp(-underwaterDensity * effectiveFactor * underwaterAccumulated);
+  // Composite with the segment nearest the camera on top. Depth
+  // behind a surface fragment is the bed, so its underwater segment
+  // is long; applying it last would erase atmospheric fog over the
+  // surface when viewed from above.
+  vec3 color = source.rgb;
+  if (cameraPosition.y < waterLevel) {
+    color = mix(color, fogColor, clamp(atmosphericFog, 0.0, 1.0));
+    color = mix(color, underwaterColor, clamp(underwaterFog, 0.0, 1.0));
+  } else {
+    color = mix(color, underwaterColor, clamp(underwaterFog, 0.0, 1.0));
+    color = mix(color, fogColor, clamp(atmosphericFog, 0.0, 1.0));
+  }
   color = mix(color, underwaterColor * 1.4 + 0.08,
     dropletMask * lensWetness * 0.12 * (1.0 - underwaterMask));
   color += dropletHighlight * lensWetness * lensStrength * 0.18
