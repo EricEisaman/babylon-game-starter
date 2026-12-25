@@ -22,6 +22,15 @@ import type { Character } from '../types/character';
 const DEFAULT_CAPSULE_HEIGHT = 1.8;
 const DEFAULT_CAPSULE_RADIUS = 0.6;
 
+export interface CharacterStateTransition {
+  readonly previous: CharacterState;
+  readonly next: CharacterState;
+  readonly position: BABYLON.Vector3;
+  readonly velocity: BABYLON.Vector3;
+}
+
+export type CharacterStateTransitionHandler = (transition: CharacterStateTransition) => void;
+
 export class CharacterController {
   private readonly scene: BABYLON.Scene;
   private readonly characterController: BABYLON.PhysicsCharacterController;
@@ -29,6 +38,9 @@ export class CharacterController {
   private playerMesh: BABYLON.AbstractMesh;
 
   private state: CharacterState = CHARACTER_STATES.IN_AIR;
+  private stateTransitionHandler: CharacterStateTransitionHandler | null = null;
+  private currentHeight = DEFAULT_CAPSULE_HEIGHT;
+  private currentRadius = DEFAULT_CAPSULE_RADIUS;
   private wantJump = false;
   private inputDirection = new BABYLON.Vector3(0, 0, 0);
   /** Reused for zeroing physics velocity without per-call allocations. */
@@ -645,9 +657,17 @@ export class CharacterController {
     supportInfo: BABYLON.CharacterSurfaceInfo,
     characterOrientation: BABYLON.Quaternion
   ): BABYLON.Vector3 {
+    const previousState = this.state;
     const nextState = this.getNextState(supportInfo);
+    const transitionVelocity = this.characterController.getVelocity().clone();
     if (nextState !== this.state) {
       this.state = nextState;
+      this.stateTransitionHandler?.({
+        previous: previousState,
+        next: nextState,
+        position: this.characterController.getPosition().clone(),
+        velocity: transitionVelocity
+      });
     }
 
     const upWorld = CONFIG.PHYSICS.CHARACTER_GRAVITY.normalizeToNew();
@@ -927,6 +947,8 @@ export class CharacterController {
       true
     );
     this.characterController.footOffset = character.height * 0.5;
+    this.currentHeight = character.height;
+    this.currentRadius = character.radius;
     this.characterController.characterMass = character.mass;
     this.characterController.maxStepHeight = CONFIG.PHYSICS.MAX_STEP_HEIGHT;
 
@@ -1065,6 +1087,22 @@ export class CharacterController {
    */
   public getVelocity(): BABYLON.Vector3 {
     return this.characterController.getVelocity();
+  }
+
+  public getState(): CharacterState {
+    return this.state;
+  }
+
+  public getHeight(): number {
+    return this.currentHeight;
+  }
+
+  public getRadius(): number {
+    return this.currentRadius;
+  }
+
+  public setStateTransitionHandler(handler: CharacterStateTransitionHandler | null): void {
+    this.stateTransitionHandler = handler;
   }
 
   public getPosition(): BABYLON.Vector3 {

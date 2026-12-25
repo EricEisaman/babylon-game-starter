@@ -7,6 +7,7 @@ import type { ItemEffectKind } from './config';
 import type { EffectType, EnvironmentOverlayBinding, FogParticleConfig } from './effects';
 import type { AuthoredLightConfig, LightingConfig } from './lighting';
 import type { ScatterConfig } from './scatter';
+import type { EnvironmentStateEventsConfig } from './state_events';
 import type { SkyConfig } from './sky';
 import type { TerrainConfig } from './terrain';
 import type { UnderwaterConfig } from './underwater';
@@ -147,6 +148,8 @@ export interface Environment {
   readonly water?: readonly WaterBodyConfig[];
   /** Opt-in submersion tracking and effects. `{}` enables defaults. */
   readonly underwater?: UnderwaterConfig;
+  /** Per-event sound and custom handler bindings for camera and character state. */
+  readonly stateEvents?: EnvironmentStateEventsConfig;
   /** By-type vehicle spawns, spawned after water applies. */
   readonly vehicles?: VehicleEnvironmentSection;
   /** Enables hybrid click-to-move for this environment (requires `navmesh` + `colliderMesh`). */

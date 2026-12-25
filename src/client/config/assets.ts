@@ -13,6 +13,7 @@ import type { Environment, LightmappedMesh, PhysicsObject } from '../types/envir
 import type { LightingDefaults } from '../types/lighting';
 import type { ScatterConfig } from '../types/scatter';
 import type { SkyDefaults } from '../types/sky';
+import type { EnvironmentStateEventsConfig, SoundEffectGains } from '../types/state_events';
 import type { HeightmapTerrainConfig, LakeTerrainConfig } from '../types/terrain';
 import type { UnderwaterConfig } from '../types/underwater';
 import type { VehicleSpawnConfig } from '../types/vehicles';
@@ -64,6 +65,41 @@ export const UNDERWATER_DEFAULTS = {
   bubbles: true,
   light: 0.55
 } as const satisfies UnderwaterConfig;
+
+/**
+ * Gain per procedural sound effect type, multiplied with the per-event
+ * volume and event intensity at dispatch. 1 is neutral. Tune a type here
+ * instead of editing every event binding that uses it. Sound file URL
+ * overrides are not affected; they keep their per-event volume.
+ */
+export const SOUND_EFFECT_GAINS: SoundEffectGains = {
+  splash: 0.25,
+  swoosh: 0.25,
+  bubble: 1,
+  drip: 1,
+  step: 1,
+  jump: 1,
+  land: 1
+};
+
+export const STATE_EVENT_DEFAULTS = {
+  camera: {
+    enterWater: { sound: { procedural: 'splash', volume: 0.55 } },
+    exitWater: { sound: { procedural: 'drip', volume: 0.4 } }
+  },
+  character: {
+    step: { sound: { procedural: 'step', volume: 0.18 } },
+    jump: { sound: { procedural: 'jump', volume: 0.22 } },
+    land: { sound: { procedural: 'land', volume: 0.35 } },
+    fall: { sound: false },
+    enterWater: { sound: { procedural: 'splash', volume: 0.65 } },
+    waistDeep: { sound: { procedural: 'swoosh', volume: 0.4 } },
+    chestDeep: { sound: { procedural: 'swoosh', volume: 0.45 } },
+    submerged: { sound: { procedural: 'bubble', volume: 0.45 } },
+    emerge: { sound: { procedural: 'splash', volume: 0.5 } },
+    exitWater: { sound: { procedural: 'drip', volume: 0.35 } }
+  }
+} as const satisfies EnvironmentStateEventsConfig;
 
 export const VEHICLE_DEFAULTS = {
   model: 'lakeLaunch',
@@ -1170,6 +1206,65 @@ export const ASSETS = {
           }
         ]
       }
+    },
+    {
+      name: 'Redrock Canyon',
+      model: '',
+      terrain: {
+        type: 'heightmap',
+        heightmap:
+          'https://raw.githubusercontent.com/EricEisaman/terrakit/main/starter/04-redrock-canyon/04-redrock-canyon_2017_height16.png',
+        size: 340,
+        height: 95,
+        textures: {
+          ground: {
+            url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/images/textures/rocky_trail_1k.blend/textures/rocky_trail_diff_1k.jpg',
+            tint: [1.22, 0.72, 0.55],
+            scale: 3
+          },
+          sand: {
+            url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/images/textures/rocky_trail_1k.blend/textures/rocky_trail_diff_1k.jpg',
+            tint: [1.3, 0.92, 0.68],
+            scale: 2
+          },
+          rock: {
+            url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/images/textures/rocky_trail_1k.blend/textures/rocky_trail_diff_1k.jpg',
+            tint: [1.38, 0.6, 0.43],
+            scale: 2
+          },
+          snow: {
+            url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/images/textures/rocky_trail_1k.blend/textures/rocky_trail_diff_1k.jpg',
+            tint: [1.45, 0.7, 0.52],
+            scale: 2
+          }
+        }
+      },
+      lightmap: '',
+      scale: 1,
+      lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
+      physicsObjects: [
+        {
+          name: 'heightmapTerrain',
+          mass: 0,
+          scale: 1,
+          role: OBJECT_ROLE.DYNAMIC,
+          colliderType: 'MESH',
+          friction: 0.9
+        }
+      ],
+      spawnPoint: new BABYLON.Vector3(0, 47, 0),
+      spawnRotation: new BABYLON.Vector3(0, 0, 0),
+      water: [{ name: 'canyon', level: 26 }],
+      underwater: {},
+      stateEvents: {
+        character: {
+          enterWater: { sound: { url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/audio/effects/splash.mp3', volume: 0.8 } }
+        },
+        camera: {
+          enterWater: { sound: { url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/audio/effects/splash.mp3', volume: 0.6 } }
+        }
+      },
+      fallRespawn: { minSafeY: -5 }
     }
   ] satisfies readonly Environment[]
 } as const;

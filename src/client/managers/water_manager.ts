@@ -37,6 +37,7 @@ import { LightingManager } from './lighting_manager';
 import { PhysicsManager } from './physics_manager';
 import { level } from './terrain/lake_world';
 import { TerrainManager } from './terrain_manager';
+import { createFloodfillLakes, type FloodfillLake } from './water/floodfill_lakes';
 import { createLakeForest } from './water/lake_forest';
 import {
   buildLakeSurfaceAtlasData,
@@ -92,6 +93,9 @@ export class WaterManager {
   private static resizeObserver: Observer<AbstractEngine> | null = null;
 
   private static oceanMesh: Mesh | null = null;
+  private static waterMeshes: Mesh[] = [];
+  private static floodfillLakes: FloodfillLake[] = [];
+  private static floodfillLevel: number | null = null;
   private static forestDispose: (() => void) | null = null;
   private static lakeReflectionTarget: RenderTargetTexture | null = null;
   private static lakeRefractionTarget: RenderTargetTexture | null = null;
@@ -171,6 +175,9 @@ export class WaterManager {
         this.parameterState.waveAmplitude ?? 1.2
       ) +
       0.61 * (this.lakeWake?.sample(px, pz)[0] ?? 0);
+    if (this.floodfillLevel !== null) {
+      return this.floodfillLevel + displacement(x, z);
+    }
     return sampleLakeWaterMeshHeight(x, z, displacement) ?? level(z) + displacement(x, z);
   }
 
@@ -182,6 +189,19 @@ export class WaterManager {
     const data = this.lakeSurfaceAtlasData;
     if (!data) {
       throw new Error('Lake surface atlas is not initialized');
+    }
+    if (this.floodfillLevel !== null) {
+      const floodfillLevel = this.floodfillLevel;
+      return this.floodfillLakes.some((lake) => lake.contains(x, z))
+        ? floodfillLevel +
+            sampleLakeDisplacement(
+              data,
+              x,
+              z,
+              this.elapsedTime,
+              this.parameterState.waveAmplitude ?? 1.2
+            )
+        : null;
     }
     return sampleLakeWaterMeshHeight(
       x,
@@ -220,7 +240,9 @@ export class WaterManager {
 
     this.parameterState = sections.water ? collectNumericParameters() : {};
     this.createLakeScatter(sections.scatter);
-    if (sections.water) {
+    if (sections.water && sections.floodfill) {
+      this.createFloodfillWater(sections.floodfill.name, sections.floodfill.level);
+    } else if (sections.water) {
       this.createOceanMesh();
     } else {
       LightingManager.attachVolumetricDepth(null, lakeLevel());
@@ -237,6 +259,7 @@ export class WaterManager {
   ): {
     scatter: boolean;
     water: boolean;
+    floodfill: { name: string; level: number } | null;
   } {
     const scatter = environment.scatter !== undefined;
     const bodies = environment.water ?? [];
@@ -275,6 +298,7 @@ export class WaterManager {
       throw new Error('Multiple water bodies land in Phase 4');
     }
     const body = bodies[0];
+    let floodfill: { name: string; level: number } | null = null;
     if (body) {
       if (!body.name) {
         throw new Error('Water body name is required');
@@ -292,9 +316,18 @@ export class WaterManager {
         throw new Error('Water material model opt-out lands in Phase 4');
       }
       if (body.level !== undefined) {
-        throw new Error('Water level overrides land in Phase 4');
-      }
-      if (environment.terrain?.type !== 'lake') {
+        if (!Number.isFinite(body.level)) {
+          throw new Error(
+            `Environment "${environment.name}" water level must be a finite number, got ${body.level}`
+          );
+        }
+        if (!environment.terrain) {
+          throw new Error(
+            `Environment "${environment.name}" water level requires terrain to flood`
+          );
+        }
+        floodfill = { name: body.name, level: body.level };
+      } else if (environment.terrain?.type !== 'lake') {
         throw new Error(`Environment "${environment.name}" generated water requires lake terrain`);
       }
     }
@@ -303,12 +336,15 @@ export class WaterManager {
       if (!water) {
         throw new Error('Underwater requires a water body');
       }
-      if (Object.keys(environment.underwater).length > 0) {
-        throw new Error('Underwater options land in Phase 5');
+      const unsupported = Object.keys(environment.underwater).filter(
+        (key) => key !== 'camera' && key !== 'character'
+      );
+      if (unsupported.length > 0) {
+        throw new Error(`Underwater effect options land in Phase 5: ${unsupported.join(', ')}`);
       }
     }
 
-    return { scatter, water };
+    return { scatter, water, floodfill };
   }
 
   /**
@@ -337,7 +373,12 @@ export class WaterManager {
     this.reflectionCamera = null;
     this.forestDispose?.();
     this.forestDispose = null;
-    this.oceanMesh?.dispose();
+    for (const mesh of this.waterMeshes) {
+      mesh.dispose();
+    }
+    this.waterMeshes = [];
+    this.floodfillLakes = [];
+    this.floodfillLevel = null;
     this.oceanMesh = null;
     this.shaderRegistry?.dispose();
     this.shaderRegistry = null;
@@ -394,6 +435,7 @@ export class WaterManager {
     }
 
     this.oceanMesh = createLakeWaterMesh(scene);
+    this.waterMeshes = [this.oceanMesh];
     PhysicsManager.markIgnored(this.oceanMesh);
 
     this.shaderRegistry = new ShaderRegistry(scene, {
@@ -419,6 +461,72 @@ export class WaterManager {
     });
   }
 
+  /**
+   * Flood-fill lakes at a declared level over the applied terrain heightfield.
+   * Each connected basin is a separate mesh sharing the lake shader material.
+   * Wake is lake-profile specific and stays absent here; the shader disables
+   * wake sampling when wakeRegion.z is 0.
+   */
+  private static createFloodfillWater(name: string, waterLevel: number): void {
+    const scene = this.scene;
+    if (!scene) {
+      return;
+    }
+    const terrainMesh = TerrainManager.getTerrainMesh();
+    if (!terrainMesh) {
+      throw new Error(`Water body "${name}" level requires applied terrain`);
+    }
+    const box = terrainMesh.getBoundingInfo().boundingBox;
+    const lakes = createFloodfillLakes(scene, {
+      name,
+      level: waterLevel,
+      bounds: {
+        minX: box.minimum.x,
+        maxX: box.maximum.x,
+        minZ: box.minimum.z,
+        maxZ: box.maximum.z
+      },
+      heightAt: (x, z) => TerrainManager.heightAt(x, z)
+    });
+    if (lakes.length === 0) {
+      throw new Error(`Water body "${name}" level ${waterLevel} floods no terrain basin`);
+    }
+    this.floodfillLakes = lakes;
+    this.floodfillLevel = waterLevel;
+    this.waterMeshes = lakes.map((lake) => lake.mesh);
+    this.oceanMesh = this.waterMeshes[0] ?? null;
+    for (const mesh of this.waterMeshes) {
+      PhysicsManager.markIgnored(mesh);
+    }
+    const totalArea = lakes.reduce((sum, lake) => sum + lake.area, 0);
+    devLog(
+      `[WaterManager] Floodfill water "${name}" level ${waterLevel}: ` +
+        `${lakes.length} lakes, total area ${Math.round(totalArea)} m2`
+    );
+
+    this.shaderRegistry = new ShaderRegistry(scene, {
+      shaderLanguage: ShaderLanguage.GLSL,
+      preferFallbackShader: true
+    });
+    this.shaderRegistry.registerBatch(SHADER_DEFINITIONS);
+
+    this.createLakeRenderTargets();
+    LightingManager.attachVolumetricDepth(
+      this.lakeRefractionDepthRenderer?.getDepthMap() ?? null,
+      waterLevel
+    );
+    this.lakeSurfaceAtlasData = buildLakeSurfaceAtlasData();
+    this.lakeSurfaceAtlas = createLakeSurfaceAtlas(scene, this.lakeSurfaceAtlasData);
+    this.lakeWake = null;
+
+    this.applyShader();
+    this.bindLakeRenderResources();
+
+    scene.onAfterRenderObservable.addOnce(() => {
+      this.verifyRenderStateAndRecover();
+    });
+  }
+
   private static createLakeRenderTargets(): void {
     const scene = this.scene;
     const engine = scene?.getEngine();
@@ -428,7 +536,8 @@ export class WaterManager {
 
     const width = Math.max(1, engine.getRenderWidth());
     const height = Math.max(1, engine.getRenderHeight());
-    const withoutWater = (mesh: AbstractMesh): boolean => mesh !== this.oceanMesh;
+    const withoutWater = (mesh: AbstractMesh): boolean =>
+      !this.waterMeshes.includes(mesh as Mesh);
 
     this.lakeRefractionTarget = new RenderTargetTexture(
       'lakeRefractionColor',
@@ -578,6 +687,9 @@ export class WaterManager {
       return;
     }
     this.shaderRegistry.switchTo('lake', this.oceanMesh);
+    for (const mesh of this.waterMeshes) {
+      mesh.material = this.oceanMesh.material;
+    }
     this.shaderRegistry.setUniforms(
       filterParameterStateForShader(this.parameterState, 'lake', 'glsl')
     );
@@ -586,6 +698,10 @@ export class WaterManager {
     if (!this.oceanMesh.material) {
       throw new Error('Shader application completed without material assignment (lake)');
     }
+  }
+
+  private static activeWaterLevel(): number {
+    return this.floodfillLevel ?? lakeLevel();
   }
 
   private static updateLakeCameraState(): void {
@@ -597,14 +713,16 @@ export class WaterManager {
 
     this.reflectionCamera.position.set(
       camera.position.x,
-      2 * lakeLevel() - camera.position.y,
+      2 * this.activeWaterLevel() - camera.position.y,
       camera.position.z
     );
     this.reflectionCamera.upVector.set(camera.upVector.x, -camera.upVector.y, camera.upVector.z);
     this.reflectionCamera.minZ = camera.minZ;
     this.reflectionCamera.maxZ = camera.maxZ;
     this.reflectionCamera.fov = camera.fov;
-    this.reflectionCamera.setTarget(new Vector3(target.x, 2 * lakeLevel() - target.y, target.z));
+    this.reflectionCamera.setTarget(
+      new Vector3(target.x, 2 * this.activeWaterLevel() - target.y, target.z)
+    );
     this.reflectionCamera.unfreezeProjectionMatrix();
     const reflectedProjectionValues = Array.from(this.reflectionCamera.getProjectionMatrix().m);
     reflectedProjectionValues[0]! *= 0.805;
@@ -717,8 +835,16 @@ export class WaterManager {
     return this.elapsedTime;
   }
 
+  public static getCalmWaterLevel(): number {
+    return this.activeWaterLevel();
+  }
+
+  public static setUnderwaterFactor(factor: number): void {
+    this.underwaterFactor = Math.min(1, Math.max(0, factor));
+  }
+
   public static getLakeLevel(): number {
-    return lakeLevel();
+    return this.activeWaterLevel();
   }
 
   public static getDefaultBoatPosition(): { x: number; z: number } {

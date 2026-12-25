@@ -49,6 +49,8 @@ import { SkyManager } from './sky_manager';
 import { TerrainManager } from './terrain_manager';
 import { VehiclesManager } from './vehicles_manager';
 import { VisualEffectsManager } from './visual_effects_manager';
+import { StateEventManager } from './state_event_manager';
+import { UnderwaterManager } from './underwater_manager';
 import { WaterManager } from './water_manager';
 
 import type { EffectType } from '../types/effects';
@@ -111,6 +113,7 @@ export class SceneManager {
 
     // Character + BehaviorManager before effects/env load so fall-OOB registration never races ahead of init.
     this.setupCharacter();
+    UnderwaterManager.initialize(this.scene, this.camera, this.characterController);
 
     if (this.characterController) {
       InventoryManager.initialize(this.scene, this.characterController);
@@ -276,13 +279,17 @@ export class SceneManager {
     // and before any new environment content is built.
     VehiclesManager.clearVehicles();
     PhysicsManager.clear();
+    UnderwaterManager.clear();
+    StateEventManager.clear();
     WaterManager.clear();
     TerrainManager.clear();
     LightingManager.clearEnvironment();
     SkyManager.clear();
 
     // Find the environment by name
-    const environment = ASSETS.ENVIRONMENTS.find((env) => env.name === environmentName);
+    const environment: Environment | undefined = ASSETS.ENVIRONMENTS.find(
+      (env) => env.name === environmentName
+    );
     if (!environment) {
       return;
     }
@@ -346,6 +353,10 @@ export class SceneManager {
       LightingManager.apply(environment, atmosphere);
       await TerrainManager.apply(environment);
       WaterManager.apply(environment, importedMeshes);
+      if (environment.underwater || environment.stateEvents) {
+        StateEventManager.apply(environment);
+        UnderwaterManager.apply(environment);
+      }
       if (!environment.water?.length && !environment.terrain && !environment.scatter) {
         LightingManager.attachVolumetricDepth(null, 0);
       }
@@ -966,6 +977,8 @@ export class SceneManager {
 
     CameraManager.dispose();
     BehaviorManager.dispose();
+    UnderwaterManager.dispose();
+    StateEventManager.dispose();
     WaterManager.dispose();
     TerrainManager.dispose();
     LightingManager.dispose();
