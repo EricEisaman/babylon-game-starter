@@ -41,5 +41,5 @@ export function disposeSimulation(): void {
   BehaviorManager.setSimulationHandlers(null);
   HUDManager.disableSimulationMeters();
   StateSimulationManager.dispose();
-  OverlayManager.clearAllOverlays();
+  OverlayManager.clear();
 }

@@ -7,6 +7,7 @@ import { isSimulationActive } from '../simulation/simulation_bootstrap';
 import { SIMULATION_CONFIG } from '../simulation/simulation_config';
 import { StateSimulationManager } from '../simulation/state_simulation_manager';
 
+import type { Environment } from '../types/environment';
 import type {
   EnvironmentOverlayBinding,
   OverlayDriverBinding,
@@ -106,6 +107,7 @@ function warnUnsupportedKind(kind: OverlaySnippetKind, catalogName: string): voi
 }
 
 export class OverlayManager {
+  public static readonly managerName = 'overlay';
   private static scene: BABYLON.Scene | null = null;
   private static updateObserver: BABYLON.Nullable<BABYLON.Observer<BABYLON.Scene>> = null;
   private static readonly activeOverlays = new Map<string, ActiveOverlay>();
@@ -117,7 +119,7 @@ export class OverlayManager {
   }
 
   public static dispose(): void {
-    this.clearAllOverlays();
+    this.clear();
     if (this.scene && this.updateObserver) {
       this.scene.onBeforeRenderObservable.remove(this.updateObserver);
     }
@@ -132,17 +134,16 @@ export class OverlayManager {
     this.queryCatalogName = trimmed && trimmed.length > 0 ? trimmed : null;
   }
 
-  public static clearAllOverlays(): void {
+  public static clear(): void {
     for (const active of this.activeOverlays.values()) {
       active.instance.dispose();
     }
     this.activeOverlays.clear();
   }
 
-  public static applyEnvironmentOverlays(
-    environmentName: string,
-    bindings: readonly EnvironmentOverlayBinding[]
-  ): void {
+  public static apply(environment: Environment): void {
+    const environmentName = environment.name;
+    const bindings = environment.overlays ?? [];
     if (!this.scene) {
       return;
     }

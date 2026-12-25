@@ -88,6 +88,7 @@ const IMMERSION_ORDER: Record<string, number> = {
 };
 
 export class UnderwaterManager {
+  public static readonly managerName = 'underwater';
   private static scene: BABYLON.Scene | null = null;
   private static camera: BABYLON.Camera | null = null;
   private static characterController: CharacterController | null = null;

@@ -52,6 +52,7 @@ export interface PhysicsIgnorableMesh extends PhysicsIgnorableNode {
  * is a config error and throws.
  */
 export class PhysicsManager {
+  public static readonly managerName = 'physics';
   private static scene: BABYLON.Scene | null = null;
   private static readonly aggregates = new Set<BABYLON.PhysicsAggregate>();
   private static readonly constraints = new Set<BABYLON.PhysicsConstraint>();
@@ -114,7 +115,7 @@ export class PhysicsManager {
    * environment first (loadEnvironment); splat environments use
    * setupSplatColliders instead and never call this.
    */
-  public static applyEnvironment(environment: Environment): void {
+  public static apply(environment: Environment): void {
     this.requireScene();
     this.setupLightmappedBodies(environment);
     this.setupPhysicsObjects(environment);

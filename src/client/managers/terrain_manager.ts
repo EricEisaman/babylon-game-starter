@@ -124,6 +124,7 @@ function positiveNumber(
 }
 
 export class TerrainManager {
+  public static readonly managerName = 'terrain';
   private static scene: Scene | null = null;
   private static terrainMesh: Mesh | null = null;
   private static mountainsMesh: Mesh | null = null;

@@ -24,12 +24,17 @@ import type {
 export type StateEventListener = (payload: StateEventPayload) => void;
 
 export class StateEventManager {
+  public static readonly managerName = 'state_event';
   private static environmentName = '';
   private static config: EnvironmentStateEventsConfig | null = null;
   private static readonly handlers = new Map<string, StateEventHandler>();
   private static readonly listeners = new Set<StateEventListener>();
   private static readonly loadingUrlSounds = new Map<string, Promise<void>>();
   private static readonly warned = new Set<string>();
+
+  public static initialize(): void {
+    // Producers own scene resources; this layer holds only bindings.
+  }
 
   public static apply(environment: Environment): void {
     this.environmentName = environment.name;
@@ -131,10 +136,7 @@ export class StateEventManager {
     }
   }
 
-  private static dispatchSound(
-    payload: StateEventPayload,
-    sound: StateEventSoundConfig
-  ): void {
+  private static dispatchSound(payload: StateEventPayload, sound: StateEventSoundConfig): void {
     const intensity = this.intensity(payload);
     const volume = this.clamp((sound.volume ?? 1) * intensity, 0, 1);
     const pitch = sound.pitch ?? 1;
@@ -176,8 +178,7 @@ export class StateEventManager {
       const depthFeet = Number(
         payload.next?.context.depthFeet ?? payload.next?.context.depth ?? -999
       );
-      const inWater =
-        (immersion !== undefined && immersion !== 'dry') || depthFeet > -0.3;
+      const inWater = (immersion !== undefined && immersion !== 'dry') || depthFeet > -0.3;
       const size = this.clamp((intensity - 0.35) / 0.9, 0.08, 1);
       const dryLocomotionInWater =
         inWater &&

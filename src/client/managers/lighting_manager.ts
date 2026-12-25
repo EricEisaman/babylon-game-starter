@@ -60,6 +60,7 @@ import type {
   SunShadowState
 } from '../types/lighting';
 import type { AtmosphereState } from '../types/sky';
+import type { EnvironmentApplyContext } from './environment_manager';
 
 interface ResolvedShadows extends Omit<ShadowDefaults, 'follow'> {
   readonly follow: Required<ShadowFollowConfig> | null;
@@ -120,6 +121,7 @@ const LIGHTING_PARAMETERS = new Set([
 ]);
 
 export class LightingManager {
+  public static readonly managerName = 'lighting';
   private static scene: Scene | null = null;
   private static camera: Camera | null = null;
   private static updateObserver: Observer<Scene> | null = null;
@@ -178,12 +180,16 @@ export class LightingManager {
    * Authored lights apply either way. The default hemisphere stays enabled
    * only when neither rig nor authored lights exist. Idempotent.
    */
-  public static apply(environment: Environment, atmosphere: AtmosphereState): void {
+  public static apply(environment: Environment, context?: EnvironmentApplyContext): void {
     const scene = this.scene;
     if (!scene) {
       throw new Error('LightingManager.apply before initialize');
     }
-    this.clearEnvironment();
+    this.clear();
+    const atmosphere = context?.atmosphere;
+    if (!atmosphere) {
+      throw new Error('LightingManager.apply requires context.atmosphere from SkyManager');
+    }
 
     const config = environment.lighting;
     const rig = config !== false && (environment.terrain !== undefined || config !== undefined);
@@ -212,7 +218,7 @@ export class LightingManager {
    * hemisphere and sweeps orphan lights (glTF imports) so the scene never
    * goes lightless mid-switch. Safe when nothing is applied.
    */
-  public static clearEnvironment(): void {
+  public static clear(): void {
     const scene = this.scene;
     if (!scene) {
       return;
@@ -271,7 +277,7 @@ export class LightingManager {
   }
 
   public static dispose(): void {
-    this.clearEnvironment();
+    this.clear();
     if (this.scene && this.updateObserver) {
       this.scene.onBeforeRenderObservable.remove(this.updateObserver);
     }

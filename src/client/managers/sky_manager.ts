@@ -35,6 +35,7 @@ interface PreviousSceneState {
 const NO_ATMOSPHERE: AtmosphereState = { kind: 'none', mesh: null, environmentTexture: null };
 
 export class SkyManager {
+  public static readonly managerName = 'sky';
   private static scene: BABYLON.Scene | null = null;
   private static coreScene: Scene | null = null;
   private static authoredMesh: BABYLON.Mesh | null = null;

@@ -34,6 +34,7 @@ import { loadInvisibleCollider, loadSplat } from '../utils/splat_loader';
 import { switchToEnvironment } from '../utils/switch_environment';
 
 import { AudioManager } from './audio_manager';
+import { ENVIRONMENT_MANAGERS } from './environment_managers';
 import { BehaviorManager } from './behavior_manager';
 import { CameraManager } from './camera_manager';
 import { CharacterLoader } from './character_loader';
@@ -45,6 +46,7 @@ import { NavigationManager } from './navigation_manager';
 import { NodeMaterialManager } from './node_material_manager';
 import { OverlayManager } from './overlay_manager';
 import { PhysicsManager } from './physics_manager';
+import { ScatterManager } from './scatter_manager';
 import { SkyManager } from './sky_manager';
 import { TerrainManager } from './terrain_manager';
 import { VehiclesManager } from './vehicles_manager';
@@ -106,6 +108,7 @@ export class SceneManager {
     NavigationManager.initialize(this.scene);
     SkyManager.initialize(this.scene);
     TerrainManager.initialize(this.scene);
+    ScatterManager.initialize(this.scene);
     // WaterManager observes once per scene (initialize-once pattern, PLAN.md §13);
     // apply/clear happen per environment inside loadEnvironment.
     WaterManager.initialize(this.scene, this.camera);
@@ -274,17 +277,11 @@ export class SceneManager {
 
   public async loadEnvironment(environmentName: string): Promise<void> {
     BehaviorManager.unregisterFallOutOfWorld();
-    OverlayManager.clearAllOverlays();
-    // Clear opt-in systems in reverse apply order before the orphan sweep
-    // and before any new environment content is built.
-    VehiclesManager.clearVehicles();
-    PhysicsManager.clear();
-    UnderwaterManager.clear();
-    StateEventManager.clear();
-    WaterManager.clear();
-    TerrainManager.clear();
-    LightingManager.clearEnvironment();
-    SkyManager.clear();
+    // Clear opt-in systems in reverse registry order before the orphan
+    // sweep and before any new environment content is built.
+    for (const manager of [...ENVIRONMENT_MANAGERS].reverse()) {
+      manager.clear();
+    }
 
     // Find the environment by name
     const environment: Environment | undefined = ASSETS.ENVIRONMENTS.find(
@@ -309,14 +306,14 @@ export class SceneManager {
       CameraManager.setOffset(environment.cameraOffset ?? CONFIG.CAMERA.OFFSET);
       this.applyEnvironmentCameraMode(environment);
 
-      let importedMeshes: Parameters<typeof WaterManager.apply>[1] = [];
+      let importedMeshes: readonly import('@babylonjs/core').AbstractMesh[] = [];
       if (environment.terrain) {
         // Procedural terrain replaces the authored model or splat world.
         // Declared scatter and generated water apply below.
       } else if (environment.splat) {
         // Splat environments load the visible splat + invisible collider + prebaked
         // navmesh in the same untransformed space (no X-invert, no lightmap). Physics
-        // and click-to-move are wired here instead of via PhysicsManager.applyEnvironment.
+        // and click-to-move are wired here instead of via PhysicsManager.apply.
         await this.loadSplatEnvironment(environment);
       } else {
         const result = await BABYLON.ImportMeshAsync(environment.model, this.scene);
@@ -344,15 +341,16 @@ export class SceneManager {
         this.stashEnvironmentMeshesHidden(result.meshes);
       }
 
-      // Declared systems must exist before PhysicsManager.applyEnvironment so named
+      // Declared systems must exist before PhysicsManager.apply so named
       // physicsObjects (e.g. 'lakeTerrain') resolve. Absent sections no-op.
       const atmosphere = SkyManager.apply(environment);
       if (atmosphere.mesh) {
         this.stashEnvironmentMeshesHidden([atmosphere.mesh]);
       }
-      LightingManager.apply(environment, atmosphere);
+      LightingManager.apply(environment, { atmosphere });
       await TerrainManager.apply(environment);
-      WaterManager.apply(environment, importedMeshes);
+      ScatterManager.apply(environment);
+      WaterManager.apply(environment, { importedMeshes });
       if (environment.underwater || environment.stateEvents) {
         StateEventManager.apply(environment);
         UnderwaterManager.apply(environment);
@@ -363,7 +361,7 @@ export class SceneManager {
 
       // Vehicles spawn after the water world so hull heights sample the live
       // surface; no-ops for environments without a vehicles section.
-      VehiclesManager.applyEnvironmentVehicles(environment);
+      VehiclesManager.apply(environment);
 
       await this.applyEnvironmentBackgroundMusic(environment);
 
@@ -382,7 +380,7 @@ export class SceneManager {
 
       await this.setupEnvironmentAmbientSounds(environment);
 
-      OverlayManager.applyEnvironmentOverlays(environmentName, environment.overlays ?? []);
+      OverlayManager.apply(environment);
 
       // Environment items will be set up after character is fully loaded
       // This ensures CollectiblesManager is properly initialized
@@ -424,7 +422,7 @@ export class SceneManager {
    * (no physics), dedicated invisible collider GLB (Havok MESH + click pick), and
    * optional prebaked Recast navmesh. All three share one untransformed coordinate
    * space, so the GLB X-invert/lightmap paths are skipped. Caller must only invoke
-   * this when `environment.splat` is set — never use `PhysicsManager.applyEnvironment` here.
+   * this when `environment.splat` is set — never use `PhysicsManager.apply` here.
    */
   private async loadSplatEnvironment(environment: Environment): Promise<void> {
     if (!environment.splat) {
@@ -763,7 +761,7 @@ export class SceneManager {
 
   private setupEnvironmentPhysics(environment: Environment): void {
     this.setupLightmapMaterials(environment);
-    PhysicsManager.applyEnvironment(environment);
+    PhysicsManager.apply(environment);
     this.setupPhysicsObjectEffects(environment);
   }
 
@@ -977,14 +975,9 @@ export class SceneManager {
 
     CameraManager.dispose();
     BehaviorManager.dispose();
-    UnderwaterManager.dispose();
-    StateEventManager.dispose();
-    WaterManager.dispose();
-    TerrainManager.dispose();
-    LightingManager.dispose();
-    SkyManager.dispose();
-    VehiclesManager.dispose();
-    PhysicsManager.dispose();
+    for (const manager of [...ENVIRONMENT_MANAGERS].reverse()) {
+      manager.dispose();
+    }
 
     // Dispose cached character meshes via CharacterLoader
     CharacterLoader.pruneCache(0); // Clear all cached characters

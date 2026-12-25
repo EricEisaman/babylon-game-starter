@@ -203,7 +203,7 @@ Paths are under `src/client/`.
   Shadow and effect quality use `'low' | 'medium' | 'high'` enums.
 - Authored sky and light fields use beginner names: sky `texture`,
   `rotationY`, `blur`, `type: 'sphere' | 'box'`; lights `type: 'ambient' |
-  'point' | 'sun' | 'spot' | 'area'`, `color`, `specular`.
+'point' | 'sun' | 'spot' | 'area'`, `color`, `specular`.
   The multiplayer wire format is a separate contract and stays as is.
 - Separation with integration: systems are interdependent, so covariance
   lives in named seams, never in reaching into another manager.
@@ -324,14 +324,18 @@ export interface UnderwaterConfig {
   readonly camera?: 'calm' | 'waves' | false;
   // Default 'calm'. False disables this tracker.
   readonly character?: 'calm' | 'waves' | false;
-  readonly fog?: {
-    readonly color?: readonly [number, number, number];
-    readonly density?: number;
-  } | false;
-  readonly tint?: {
-    readonly color?: readonly [number, number, number];
-    readonly strength?: number;
-  } | false;
+  readonly fog?:
+    | {
+        readonly color?: readonly [number, number, number];
+        readonly density?: number;
+      }
+    | false;
+  readonly tint?:
+    | {
+        readonly color?: readonly [number, number, number];
+        readonly strength?: number;
+      }
+    | false;
   readonly blur?: number | false;
   readonly sound?: { readonly muffle?: number } | false;
   readonly bubbles?: boolean;
@@ -526,10 +530,12 @@ export interface VehicleSpawnConfig {
   readonly bow?: BowAxis; // Normalized to +Z.
   readonly skipper?: boolean;
   // Drive and stop are minutes. False disables auto.
-  readonly auto?: {
-    readonly drive?: number;
-    readonly stop?: number;
-  } | false;
+  readonly auto?:
+    | {
+        readonly drive?: number;
+        readonly stop?: number;
+      }
+    | false;
 }
 ```
 
@@ -610,164 +616,164 @@ export interface VehicleSpawnConfig {
 Phase 0: Plan rewrite.
 
 - [x] 0.1 Swap this plan in as `PLAN.md`.
-  Verify the diff before implementation.
+      Verify the diff before implementation.
 
 Phase 1: Schema, defaults, orchestration.
 
 - [x] 1.1 Add terrain, scatter, underwater types.
-  Rewrite water body and vehicle spawn types.
-  Remove `WaterEnvironmentKind` from types.
-  Remove `rippleFlux` from beginner types.
+      Rewrite water body and vehicle spawn types.
+      Remove `WaterEnvironmentKind` from types.
+      Remove `rippleFlux` from beginner types.
 - [x] 1.2 Add system defaults to `assets.ts`.
-  Terrain, scatter, water, underwater, vehicle.
+      Terrain, scatter, water, underwater, vehicle.
 - [x] 1.3 Migrate Forest to explicit sections.
-  Terrain, scatter, water, underwater, vehicles.
-  Remove `water: 'lake'` everywhere.
+      Terrain, scatter, water, underwater, vehicles.
+      Remove `water: 'lake'` everywhere.
 - [x] 1.4 SceneManager applies by section presence.
-  Fixed clear and apply order.
-  Model and splat loading ignore water.
-  `WaterManager.apply` replaces `applyLakeEnvironment`.
-  Migrated Forest behavior stays identical.
+      Fixed clear and apply order.
+      Model and splat loading ignore water.
+      `WaterManager.apply` replaces `applyLakeEnvironment`.
+      Migrated Forest behavior stays identical.
 - [x] 1.5 Verify format, lint, typecheck.
-  Manual: Forest identical to current lake.
-  Manual: authored environment, no system work.
+      Manual: Forest identical to current lake.
+      Manual: authored environment, no system work.
 
 Phase 2: Terrain, sky, lighting, physics extraction.
 
 - [x] 2.1 Extract PhysicsManager.
-  Shared physics-ignore marking and queries.
-  Environment bodies, joints, and splat collider move out of SceneManager.
-  No fallback physics: whole-model colliders are explicit opt-in via
-  `physics: { model: true }`, migrated onto the 9 authored environments that
-  relied on the fallback. Model colliders skip `physicsIgnore` meshes.
+      Shared physics-ignore marking and queries.
+      Environment bodies, joints, and splat collider move out of SceneManager.
+      No fallback physics: whole-model colliders are explicit opt-in via
+      `physics: { model: true }`, migrated onto the 9 authored environments that
+      relied on the fallback. Model colliders skip `physicsIgnore` meshes.
 - [x] 2.2 Extract LightingManager.
-  Procedural sky moves into existing SkyManager.
-  WaterManager and TerrainManager own neither lights nor sky.
-  Beginner `lighting` config with named defaults, no magic numbers.
-  Effects included: image-based lighting, god-rays, volumetric fog,
-  ambient occlusion, bloom, glow, tone mapping, exposure, contrast.
-  Authored sky and light fields renamed to beginner names, migrated.
-  Integration seams: atmosphere state, sun direction, shadow map,
-  volumetric depth, shadow caster registration, runtime parameters.
-  Verified: format, lint, typecheck, build pass.
-  Manual: Forest parity, Mushroom Village and The Cave authored lights,
-  switch back to Forest with no leaked or doubled lights, no console errors.
+      Procedural sky moves into existing SkyManager.
+      WaterManager and TerrainManager own neither lights nor sky.
+      Beginner `lighting` config with named defaults, no magic numbers.
+      Effects included: image-based lighting, god-rays, volumetric fog,
+      ambient occlusion, bloom, glow, tone mapping, exposure, contrast.
+      Authored sky and light fields renamed to beginner names, migrated.
+      Integration seams: atmosphere state, sun direction, shadow map,
+      volumetric depth, shadow caster registration, runtime parameters.
+      Verified: format, lint, typecheck, build pass.
+      Manual: Forest parity, Mushroom Village and The Cave authored lights,
+      switch back to Forest with no leaked or doubled lights, no console errors.
 - [ ] 2.3 Move terrain and mountains to TerrainManager.
-  Add seeded noise, legacy default seed.
-  Texture slots: ground, rock, sand, snow.
-  Optional normal maps and tiling scale.
-  Add heightmap terrain: async decode, `size`, `height`, bilinear sampling.
+      Add seeded noise, legacy default seed.
+      Texture slots: ground, rock, sand, snow.
+      Optional normal maps and tiling scale.
+      Add heightmap terrain: async decode, `size`, `height`, bilinear sampling.
 - [ ] 2.4 Add `heightAt` and `normalAt`.
-  Water, scatter, and vehicles consume TerrainManager APIs.
-  Automatic terrain collider, no duplicate from `physicsObjects`.
+      Water, scatter, and vehicles consume TerrainManager APIs.
+      Automatic terrain collider, no duplicate from `physicsObjects`.
 - [ ] 2.5 Verify lake terrain-only and heightmap-only environments.
-  Verify Forest visual and placement parity with terrain plus water.
-  Verify authored environment with no sections does no system work.
-  Verify disposal on switch away and back.
+      Verify Forest visual and placement parity with terrain plus water.
+      Verify authored environment with no sections does no system work.
+      Verify disposal on switch away and back.
 
 Phase 3: ScatterManager extraction.
 
 - [ ] 3.1 Move forest and rocks to ScatterManager.
-  Water and terrain stop owning them.
+      Water and terrain stop owning them.
 - [ ] 3.2 Add seed and per-kind config.
-  Count, height, slope, scale, collision per kind.
-  Placement defaults reproduce current placement.
-  Collision defaults: trees and rocks on, grass off.
+      Count, height, slope, scale, collision per kind.
+      Placement defaults reproduce current placement.
+      Collision defaults: trees and rocks on, grass off.
 - [ ] 3.3 Add compound proxy colliders through PhysicsManager.
-  Tree trunks and rock ellipsoids. Visual meshes stay physics-ignored.
-  Tiny rocks ignore physics. Rock collision off removes boat obstacles.
-  Generic placement works on heightmap terrain.
+      Tree trunks and rock ellipsoids. Visual meshes stay physics-ignored.
+      Tiny rocks ignore physics. Rock collision off removes boat obstacles.
+      Generic placement works on heightmap terrain.
 - [ ] 3.4 Verify deterministic placement on reload.
-  Verify seed change changes placement.
-  Verify collision on/off per kind.
-  Verify disposal order: scatter before terrain.
+      Verify seed change changes placement.
+      Verify collision on/off per kind.
+      Verify disposal order: scatter before terrain.
 
 Phase 4: Water bodies.
 
 - [ ] 4.1 Add body registry and config parsing.
-  Authored mesh resolution, descendants included.
-  Material store and restore, `material: 'model'`.
-  Physics exclusion for every water mesh.
+      Authored mesh resolution, descendants included.
+      Material store and restore, `material: 'model'`.
+      Physics exclusion for every water mesh.
 - [ ] 4.2 Add shader set registry by water type.
-  Lake surface and fall variants.
-  Normal-direction displacement for flat falls.
+      Lake surface and fall variants.
+      Normal-direction displacement for flat falls.
 - [ ] 4.3 Per-body level, bounds, containment.
-  Calm and waves sampling per body.
-  Shared refraction, per-body reflection.
+      Calm and waves sampling per body.
+      Shared refraction, per-body reflection.
 - [ ] 4.4 Wake, foam, splash routing per body.
-  Remove legacy single-lake sampling methods.
-  Vehicles and underwater use body APIs.
+      Remove legacy single-lake sampling methods.
+      Vehicles and underwater use body APIs.
 - [ ] 4.5 Verify authored pond and waterfall.
-  Verify model-material body.
-  Verify two bodies at different levels.
-  Verify generated Forest lake parity.
+      Verify model-material body.
+      Verify two bodies at different levels.
+      Verify generated Forest lake parity.
 
 Phase 5: UnderwaterManager.
 
 - [ ] 5.1 Camera and character head tracking.
-  Independent calm or waves mode per tracker.
-  Hysteresis, depth, body, factor, events.
+      Independent calm or waves mode per tracker.
+      Hysteresis, depth, body, factor, events.
 - [ ] 5.2 Effects: fog, background, tint, blur.
-  Audio muffling, bubbles, light changes.
-  Each disableable, all restored on clear.
+      Audio muffling, bubbles, light changes.
+      Each disableable, all restored on clear.
 - [ ] 5.3 Feed shader underwater uniforms.
-  Camera state drives shader uniforms.
-  Vehicle lake audio reads the same state.
+      Camera state drives shader uniforms.
+      Vehicle lake audio reads the same state.
 - [ ] 5.4 Verify surface flicker resistance.
-  Verify camera-only and character-only modes.
-  Verify switch away while under water.
-  Scene, lights, and audio restore exactly.
+      Verify camera-only and character-only modes.
+      Verify switch away while under water.
+      Scene, lights, and audio restore exactly.
 
 Phase 6: Character water interaction.
 
 - [ ] 6.1 Splash on enter and exit.
-  Strength scales with speed and depth.
+      Strength scales with speed and depth.
 - [ ] 6.2 Wake and foam while moving at surface.
-  Stamps route to the containing body.
+      Stamps route to the containing body.
 - [ ] 6.3 Verify in authored pond and Forest lake.
-  Verify shader and model-material bodies.
+      Verify shader and model-material bodies.
 
 Phase 7: Vehicles completion.
 
 - [ ] 7.1 Flatten spawn field names.
-  Heading, length, y, bow, skipper, auto.
-  Defaults from `VEHICLE_DEFAULTS`.
+      Heading, length, y, bow, skipper, auto.
+      Defaults from `VEHICLE_DEFAULTS`.
 - [ ] 7.2 URL model loading.
-  Contiguous `meshes` roots, descendants included.
-  Deterministic normalization to length and bow.
+      Contiguous `meshes` roots, descendants included.
+      Deterministic normalization to length and bow.
 - [ ] 7.3 Authored environment vehicle parts.
-  Reparent under vehicle root, transforms preserved.
+      Reparent under vehicle root, transforms preserved.
 - [ ] 7.4 Hull, wake, foam through body APIs.
-  Multiple boats in separate bodies.
+      Multiple boats in separate bodies.
 - [ ] 7.5 Verify built-in launch and kayak parity.
-  Verify one URL boat and one authored boat.
-  Drive, wake, sound, possess, exit for each.
+      Verify one URL boat and one authored boat.
+      Drive, wake, sound, possess, exit for each.
 
 Phase 8: Autonomy and audio completion.
 
 - [ ] 8.1 Autonomous schedule state machine.
-  Drive and stop minutes per vehicle.
-  Hold departure when player is near.
-  Pause and resume around possession.
+      Drive and stop minutes per vehicle.
+      Hold departure when player is near.
+      Pause and resume around possession.
 - [ ] 8.2 Register remaining lake and vehicle sounds.
-  Ambience, motor, paddle, wake, bump.
-  Enter and exit sounds included.
+      Ambience, motor, paddle, wake, bump.
+      Enter and exit sounds included.
 - [ ] 8.3 Verify no duplicate loops after switching.
-  Shortened durations via temporary override.
-  Minute-based defaults stay unchanged.
+      Shortened durations via temporary override.
+      Minute-based defaults stay unchanged.
 
 Phase 9: Multiplayer and final verification.
 
 - [ ] 9.1 Vehicle sync and replica interpolation.
-  Possession claim, denial, release, failover.
-  Exclusion from dynamic promotion paths.
+      Possession claim, denial, release, failover.
+      Exclusion from dynamic promotion paths.
 - [ ] 9.2 Two-client verification.
-  Terrain and scatter match across clients.
-  Autonomy, possession, denial, late join.
-  Disconnect failover included.
-  Underwater state stays local.
+      Terrain and scatter match across clients.
+      Autonomy, possession, denial, late join.
+      Disconnect failover included.
+      Underwater state stays local.
 - [ ] 9.3 Production build and Playground export.
-  Full diff review.
+      Full diff review.
 - [ ] 9.4 Commit and push `dec26`.
 
 ### Carried over, already done
@@ -778,11 +784,11 @@ Phase 9: Multiplayer and final verification.
 - [x] Procedural launch and kayak models.
 - [x] Possession basics, vehicle state reporting.
 - [x] Lake audio basics.
-  Underwater lowpass for vehicle sounds included.
+      Underwater lowpass for vehicle sounds included.
 - [x] Character `directLight`, `0.3` default.
-  Applied whenever a character loads.
+      Applied whenever a character loads.
 - [x] Water and vehicle tuning config files.
-  Exact source values recorded.
+      Exact source values recorded.
 
 ## Gravity (deferred)
 
@@ -849,7 +855,7 @@ Gameplay, physics, and network state never change for performance.
 ### Config shape (draft, confirm before building)
 
 - `performance: { mode: 'auto', targetFps: 60, tier: 'balanced',
-  overlay: false, lock: ['lensEffect'] }`
+overlay: false, lock: ['lensEffect'] }`
 - `mode: 'fixed'` disables auto adjustment entirely.
 - `overlay: true` shows frame time, tier, and active strategies.
   Overlay itself is behind the flag and costs nothing when off.
@@ -862,6 +868,59 @@ Gameplay, physics, and network state never change for performance.
 - Every flag off measures zero added cost.
 - Device profile reset returns to probe defaults.
 - Overlay numbers match the monitor decisions.
+
+## JSON config and generator package
+
+Authored config moves to JSON files under `src/client/config/json/`, one file
+per system plus a `manifest.json` carrying `schemaVersion` and the file set.
+Each environment manager owns one config section and its schema; the
+`EnvironmentManager` interface enforces initialize, apply, clear, dispose,
+and SceneManager clears and disposes in reverse registry order.
+
+- JSON holds plain data only: tuples instead of `Vector3`, numbers instead
+  of expressions, no functions. A loader validates against the schema and
+  converts to runtime types, preserving the existing `ASSETS` and `CONFIG`
+  surfaces so managers do not change when a section migrates.
+- Validation errors name the file, section, and key. Unknown keys fail.
+  Defaults merge in the loader, never by mutating imported JSON.
+- Extensions and other apps generate whole config sets into the json folder.
+  Game jam and beginner flow: generate or edit JSON, never edit manager code.
+- Publish `bgs-config-generator` as an npm package exporting the schema,
+  TypeScript types, section builders, validator, presets, and a CLI that
+  writes a complete config set. The starter consumes the same schema the
+  package publishes, so generated sets cannot drift from the runtime.
+- Migration is section by section behind the loader, starting with defaults
+  blocks, then environments. Each migrated section keeps a parity check
+  against the previous TypeScript values before the old source is deleted.
+
+### Playground generation rewrite
+
+The playground export currently walks a hand-maintained folder list and
+bundles only `.ts` files into the Playground V2 file map. JSON config breaks
+that in three places: `.json` files are not collected, the checker resolves
+only TS imports, and the loader must not use dynamic imports or
+`import.meta.glob`, both already rejected for the playground.
+
+- Spike first: a minimal Playground V2 snippet importing a `.json` file from
+  the file map. If Monaco TS resolves it, config JSON ships verbatim at
+  `config/json/*.json` paths. If not, the generator embeds the config set as
+  one generated TS data module and rewrites only the loader import specifier
+  inside the file map. The spike picks one path; runtime code gets no
+  fallback branch.
+- Generator derives the file set from the transitive import graph of the
+  entry file instead of the hand-maintained folder list, includes `.json`
+  config, sorts deterministically, and logs file count plus config
+  `schemaVersion` for both engines from the same graph.
+- Checker resolves `.json` imports, parses every bundled config file,
+  validates it with the `bgs-config-generator` validator, and proves bundled
+  config deep-equals the source files under `src/client/config/json/`.
+  Unknown keys, schema drift, or a config import bypassing the loader fail
+  the export.
+- Schema and validator stay build-time only. The runtime loader is
+  dependency-free, so the playground import map gains no new bare specifier
+  to pin.
+- `PLAYGROUND.md` documents the config flow for jam participants: edit or
+  generate JSON, run export, paste snippet. No manager code in the loop.
 
 ## Verification matrix
 

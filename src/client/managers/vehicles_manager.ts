@@ -80,6 +80,7 @@ interface VehicleRuntimeState {
 }
 
 export class VehiclesManager {
+  public static readonly managerName = 'vehicles';
   private static scene: Scene | null = null;
   private static characterController: CharacterController | null = null;
   private static readonly vehicles: SpawnedVehicle[] = [];
@@ -146,7 +147,7 @@ export class VehiclesManager {
    * environment load after WaterManager.apply so hull heights
    * sample the live wave-displaced surface. No-op when the section is absent.
    */
-  public static applyEnvironmentVehicles(environment: Environment): void {
+  public static apply(environment: Environment): void {
     this.exitPossession();
     const section = environment.vehicles;
     if (!section) {
@@ -693,7 +694,7 @@ export class VehiclesManager {
   }
 
   /** Removes every spawned vehicle. Called on environment switch and dispose. */
-  public static clearVehicles(): void {
+  public static clear(): void {
     this.exitPossession();
     for (const vehicle of this.vehicles.splice(0)) {
       vehicle.model.dispose();
@@ -703,7 +704,7 @@ export class VehiclesManager {
   }
 
   public static dispose(): void {
-    this.clearVehicles();
+    this.clear();
     this.lakeAudio?.dispose();
     this.lakeAudio = null;
     if (this.keyboardObserver && this.scene) {
