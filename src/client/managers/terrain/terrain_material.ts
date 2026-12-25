@@ -91,6 +91,7 @@ class TerrainTextureBlend extends MaterialPluginBase {
 
   override getUniforms(): {
     ubo: { name: string; size: number; type: string }[];
+    fragment: string;
   } {
     const ubo: { name: string; size: number; type: string }[] = [];
     if (this.sand) {
@@ -118,7 +119,12 @@ class TerrainTextureBlend extends MaterialPluginBase {
     if (this.rock || this.snow) {
       ubo.push({ name: 'terrainPluginUvScale', size: 1, type: 'float' });
     }
-    return { ubo };
+    return {
+      ubo,
+      fragment: ubo
+        .map((uniform) => `uniform ${uniform.type} ${uniform.name};`)
+        .join('\n'),
+    };
   }
 
   override bindForSubMesh(buffer: UniformBuffer): void {
