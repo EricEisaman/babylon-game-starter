@@ -1,19 +1,11 @@
 // Ported verbatim from sigma-water @ 833ee57
 // packages/sigma-water-core/src/lib/lake/LakeBoatDrive.ts (PLAN.md phase D2).
 // Serves both player drive input and the F-phase autonomous schedule.
-import { center, clamp, level, rocks, smooth, width } from '../terrain/lake_world';
+import { ScatterManager } from '../scatter_manager';
+import { center, clamp, level, smooth, width } from '../terrain/lake_world';
 
 const start = 166;
 const end = 246;
-const obstacles = rocks
-  .filter((r) => r.z > 144 && r.y + r.ry > level(r.z) - 0.15)
-  .map((r) => ({
-    x: r.x,
-    z: r.z,
-    width: Math.hypot(r.rx * Math.cos(r.rot), r.rz * Math.sin(r.rot)) * 1.05 + 0.45,
-    length: Math.hypot(r.rz * Math.cos(r.rot), r.rx * Math.sin(r.rot)) * 1.05 + 1.04
-  }));
-
 function bounds(z: number, kayak = false): { left: number; right: number } {
   let left = -Infinity,
     right = Infinity;
@@ -23,7 +15,8 @@ function bounds(z: number, kayak = false): { left: number; right: number } {
     left = Math.max(left, center(row) - width(row) + inset);
     right = Math.min(right, center(row) + width(row) - inset);
   }
-  for (const rock of obstacles) {
+  for (const rock of ScatterManager.getObstacles()) {
+    if (rock.z <= 144 || rock.topY <= level(rock.z) - 0.15) continue;
     const dz = (z - rock.z) / (rock.length + (kayak ? 0.69 : 2.4));
     if (Math.abs(dz) >= 1) continue;
     const half = (rock.width + (kayak ? 1.28 : 3.2)) * Math.sqrt(1 - dz * dz);

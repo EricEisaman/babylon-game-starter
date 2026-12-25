@@ -645,11 +645,9 @@ export class UnderwaterManager {
     if (!WaterManager.isWaterApplied()) {
       return null;
     }
-    const visible = WaterManager.sampleVisibleLakeWaterHeight(x, z);
-    if (visible === null) {
-      return null;
-    }
-    return mode === 'calm' ? WaterManager.getCalmWaterLevel() : visible;
+    return mode === 'calm'
+      ? WaterManager.sampleCalmVisibleLakeWaterHeight(x, z)
+      : WaterManager.sampleVisibleLakeWaterHeight(x, z);
   }
 
   private static createCameraFsm(nowMs: number): CameraFsm {

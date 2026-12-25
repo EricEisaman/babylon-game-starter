@@ -4,7 +4,7 @@
 
 // /// <reference path="../types/babylon.d.ts" />
 
-import { ASSETS, LIGHTING_DEFAULTS } from '../config/assets';
+import { ASSETS } from '../config/assets';
 import { CHARACTER_ANIM_META_KEY } from '../config/character_animation_meta';
 import { CONFIG } from '../config/game_config';
 import { disposeImportedLights } from '../utils/engine_lights';
@@ -54,29 +54,6 @@ export class CharacterLoader {
       loggedAtIso: new Date().toISOString()
     });
     tryFlushDeferredScenePerfDevLog(this.scene);
-  }
-
-  private static applyCharacterMaterialLighting(
-    character: Character,
-    meshes: readonly BABYLON.AbstractMesh[]
-  ): void {
-    // Character PBR materials take image-based light only at the weight the
-    // environment lighting rig declares (characterIntensity, default 0):
-    // metallic=1 exports like the Red astronaut mirror the sky into a
-    // blown-out surface at full IBL. directLight and imageBasedLight are the
-    // per-character weights from assets.ts.
-    const directLight = character.directLight ?? LIGHTING_DEFAULTS.characterDirectLight;
-    const imageBasedLight =
-      character.imageBasedLight ?? LightingManager.getCharacterImageBasedIntensity();
-    const seenMaterials = new Set<object>();
-    for (const mesh of meshes) {
-      const material = mesh.material;
-      if (material instanceof BABYLON.PBRMaterial && !seenMaterials.has(material)) {
-        seenMaterials.add(material);
-        material.environmentIntensity = imageBasedLight;
-        material.directIntensity = directLight;
-      }
-    }
   }
 
   private static disposeAnimationGroupsForCharacter(
@@ -144,7 +121,7 @@ export class CharacterLoader {
         // Process node materials for character meshes
         await NodeMaterialManager.processImportResult(result);
 
-        this.applyCharacterMaterialLighting(character, result.meshes);
+        LightingManager.applyCharacterMaterialLighting(character, result.meshes);
 
         // Rename the root node to "player" for better organization
         if (result.meshes.length > 0) {
@@ -284,7 +261,7 @@ export class CharacterLoader {
     cachedMeshes.forEach((mesh) => {
       mesh.setEnabled(true);
     });
-    this.applyCharacterMaterialLighting(character, cachedMeshes);
+    LightingManager.applyCharacterMaterialLighting(character, cachedMeshes);
 
     this.currentCharacterName = character.name;
     const rootCached = cachedMeshes[0];

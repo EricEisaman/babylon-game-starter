@@ -56,7 +56,10 @@ export class PhysicsManager {
   private static scene: BABYLON.Scene | null = null;
   private static readonly aggregates = new Set<BABYLON.PhysicsAggregate>();
   private static readonly constraints = new Set<BABYLON.PhysicsConstraint>();
-  private static readonly compoundNodes = new Set<BABYLON.TransformNode>();
+  private static readonly compoundNodes = new Map<
+    BABYLON.PhysicsBody,
+    { readonly node: BABYLON.TransformNode; readonly container: BABYLON.PhysicsShapeContainer }
+  >();
 
   public static initialize(scene: BABYLON.Scene): void {
     if (this.scene === scene) {
@@ -192,8 +195,31 @@ export class PhysicsManager {
         friction: options.friction ?? 0.9
       })
     );
-    this.compoundNodes.add(node);
+    this.compoundNodes.set(aggregate.body, { node, container });
     return aggregate.body;
+  }
+
+  /**
+   * Disposes one compound collider created by createCompoundCollider.
+   * Tolerant of a body already removed by clear(). Child shapes are not
+   * disposed: the caller owns them and may share unit shapes across chunks.
+   */
+  public static disposeCompoundCollider(body: BABYLON.PhysicsBody): void {
+    for (const aggregate of this.aggregates) {
+      if (aggregate.body === body) {
+        this.aggregates.delete(aggregate);
+        if (!aggregate.body.isDisposed) {
+          aggregate.dispose();
+        }
+        break;
+      }
+    }
+    const entry = this.compoundNodes.get(body);
+    if (entry) {
+      this.compoundNodes.delete(body);
+      entry.container.dispose();
+      entry.node.dispose();
+    }
   }
 
   /** Disposes every body and constraint this manager created. */
@@ -208,8 +234,9 @@ export class PhysicsManager {
       }
     }
     this.aggregates.clear();
-    for (const node of this.compoundNodes) {
-      node.dispose();
+    for (const entry of this.compoundNodes.values()) {
+      entry.container.dispose();
+      entry.node.dispose();
     }
     this.compoundNodes.clear();
   }

@@ -35,7 +35,7 @@ import { devLog } from '../utils/dev_log';
 
 import { LightingManager } from './lighting_manager';
 import { PhysicsManager } from './physics_manager';
-import { level } from './terrain/lake_world';
+import { DROP, level, LIP, TOE } from './terrain/lake_world';
 import { TerrainManager } from './terrain_manager';
 import { createFloodfillLakes, type FloodfillLake } from './water/floodfill_lakes';
 import {
@@ -44,7 +44,12 @@ import {
   sampleLakeDisplacement
 } from './water/lake_surface_atlas';
 import { LakeWake } from './water/lake_wake';
-import { createLakeWaterMesh, sampleLakeWaterMeshHeight } from './water/lake_water_mesh';
+import {
+  createLakeWaterMesh,
+  createLakeWaterProfile,
+  sampleLakeWaterMeshHeight,
+  type LakeWaterProfile
+} from './water/lake_water_mesh';
 import { SHADER_DEFINITIONS } from './water/shader_definitions';
 import {
   filterParameterStateForShader,
@@ -101,6 +106,7 @@ export class WaterManager {
   private static lakeReflectionDepthRenderer: DepthRenderer | null = null;
   private static lakeRefractionDepthRenderer: DepthRenderer | null = null;
   private static lakeSurfaceAtlas: RawTexture | null = null;
+  private static lakeWaterProfile: LakeWaterProfile | null = null;
   private static lakeSurfaceAtlasData: Uint8Array | null = null;
   private static readonly shadowBoundMaterials = new WeakSet<ShaderMaterial>();
   private static shaderRegistry: ShaderRegistry | null = null;
@@ -215,6 +221,19 @@ export class WaterManager {
         ) +
         0.61 * (this.lakeWake?.sample(px, pz)[0] ?? 0)
     );
+  }
+
+  /**
+   * Calm surface height where the water mesh exists; null outside it.
+   * Same footprint as sampleVisibleLakeWaterHeight without wave
+   * displacement. Calm still follows the river and falls profile;
+   * it is not the flat lake plane.
+   */
+  public static sampleCalmVisibleLakeWaterHeight(x: number, z: number): number | null {
+    if (this.floodfillLevel !== null) {
+      return this.floodfillLakes.some((lake) => lake.contains(x, z)) ? this.floodfillLevel : null;
+    }
+    return sampleLakeWaterMeshHeight(x, z, () => 0);
   }
 
   /**
@@ -348,6 +367,8 @@ export class WaterManager {
     this.lakeRefractionTarget = null;
     this.lakeSurfaceAtlas?.dispose();
     this.lakeSurfaceAtlas = null;
+    this.lakeWaterProfile?.texture.dispose();
+    this.lakeWaterProfile = null;
     this.lakeSurfaceAtlasData = null;
     this.reflectionCamera?.dispose();
     this.reflectionCamera = null;
@@ -397,9 +418,11 @@ export class WaterManager {
     this.shaderRegistry.registerBatch(SHADER_DEFINITIONS);
 
     this.createLakeRenderTargets();
+    this.lakeWaterProfile = createLakeWaterProfile(scene);
     LightingManager.attachVolumetricDepth(
       this.lakeRefractionDepthRenderer?.getDepthMap() ?? null,
-      lakeLevel()
+      lakeLevel(),
+      this.lakeWaterProfile
     );
     this.lakeSurfaceAtlasData = buildLakeSurfaceAtlasData();
     this.lakeSurfaceAtlas = createLakeSurfaceAtlas(scene, this.lakeSurfaceAtlasData);
@@ -647,6 +670,11 @@ export class WaterManager {
     this.shaderRegistry.setUniforms(
       filterParameterStateForShader(this.parameterState, 'lake', 'glsl')
     );
+    // Falls geometry is world-derived, not config. Floodfill water has
+    // no falls, so DROP is zeroed there and falls foam disables itself.
+    this.shaderRegistry.setUniform('fallsLip', LIP);
+    this.shaderRegistry.setUniform('fallsToe', TOE);
+    this.shaderRegistry.setUniform('fallsDrop', this.floodfillLevel === null ? DROP : 0);
     this.shaderRegistry.setUniform('time', this.elapsedTime);
     this.bindLakeRenderResources();
     if (!this.oceanMesh.material) {

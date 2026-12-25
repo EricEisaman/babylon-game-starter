@@ -23,7 +23,6 @@ import {
   level,
   noise,
   rand,
-  rocks,
   smooth,
   width,
   ZMAX,
@@ -32,8 +31,14 @@ import {
 
 import { forestFragmentShaderGLSL } from './forest_fragment_shader';
 import { forestVertexShaderGLSL } from './forest_vertex_shader';
+import { scatterStreamSeed } from './scatter_seed';
 
 import type { SunShadowState } from '../../types/lighting';
+import type {
+  ResolvedScatterKindConfig,
+  ScatterRockPlacement,
+  ScatterTrunkPlacement
+} from '../../types/scatter';
 
 type Tint = [number, number, number];
 type Tile = [number, number, number, number];
@@ -704,6 +709,8 @@ class ForestPatch {
 
 export interface LakeForestResult {
   readonly meshes: Mesh[];
+  /** Trunk proxies for tree sites; empty when tree collision is off. */
+  readonly trunks: readonly ScatterTrunkPlacement[];
   readonly dispose: () => void;
 }
 
@@ -716,11 +723,18 @@ export interface LakeForestLighting {
   readonly addShadowCaster: (mesh: Mesh) => void;
 }
 
+export interface LakeForestOptions {
+  readonly seed: number;
+  readonly rocks: readonly ScatterRockPlacement[];
+  readonly trees: ResolvedScatterKindConfig;
+}
+
 export function createLakeForest(
   scene: Scene,
   surfaceAt: (x: number, z: number) => number,
   atlasUrl: string,
-  lighting: LakeForestLighting
+  lighting: LakeForestLighting,
+  options: LakeForestOptions
 ): LakeForestResult {
   const atlas = new Texture(atlasUrl, scene);
   atlas.anisotropicFilteringLevel = 2;
@@ -759,8 +773,8 @@ export function createLakeForest(
     }
     return batch;
   };
-  const bins = new Map<number, typeof rocks>();
-  for (const rock of rocks) {
+  const bins = new Map<number, ScatterRockPlacement[]>();
+  for (const rock of options.rocks) {
     const m = Math.max(rock.rx, rock.rz) + 0.35;
     for (let k = floor((rock.z - m) / 6); k <= floor((rock.z + m) / 6); k++) {
       let bin = bins.get(k);
@@ -782,9 +796,33 @@ export function createLakeForest(
           ((x - r.x) / (r.rx + pad)) ** 2 + ((z - r.z) / (r.rz + pad)) ** 2 < 1.02
       ) ?? false;
 
-  const pick = rand(1437),
-    shape = rand(5327),
-    thinning = rand(9546);
+  const trees = options.trees;
+  const trunks: ScatterTrunkPlacement[] = [];
+  const recordTrunk = (x: number, y: number, z: number, h: number): void => {
+    if (!trees.collision) return;
+    trunks.push({
+      x,
+      y,
+      z,
+      radius: Math.max(0.18, Math.min(0.55, h * 0.02)),
+      height: Math.max(2.5, Math.min(9, h * 0.55))
+    });
+  };
+  const heightOk = (y: number, z: number): boolean =>
+    (trees.minHeight === null || y - level(z) >= trees.minHeight) &&
+    (trees.maxHeight === null || y - level(z) <= trees.maxHeight);
+  const slopeOk = (x: number, z: number): boolean => {
+    if (trees.maxSlope === null) return true;
+    const base = ground(x, z);
+    return (
+      abs(ground(x, z + 1) - base) <= trees.maxSlope &&
+      abs(ground(x + 1, z) - base) <= trees.maxSlope
+    );
+  };
+
+  const pick = rand(scatterStreamSeed(options.seed, 1437)),
+    shape = rand(scatterStreamSeed(options.seed, 5327)),
+    thinning = rand(scatterStreamSeed(options.seed, 9546));
   for (const side of [-1, 1]) {
     for (let row = ZMIN - 92; row < ZMAX + 70; row += 4.15) {
       for (let col = 0; col < 150; col += col < 42 ? 4.45 : 7.5) {
@@ -792,16 +830,18 @@ export function createLakeForest(
           distance = col + 1.32 + pick() * 3.58;
         const x = center(z) + side * (width(z) + distance),
           vigor = noise(x * 0.076, z * 0.076);
-        if (pick() > (col > 40 ? 0.57 : 0.72) + 0.39 * vigor) continue;
+        if (pick() > ((col > 40 ? 0.57 : 0.72) + 0.39 * vigor) * trees.count) continue;
         const surface = ground(x, z);
         if (
+          !heightOk(surface, z) ||
+          !slopeOk(x, z) ||
           blocked(x, surface, z, 0.29) ||
           abs(ground(x, z + 1) - surface) > 1.5 ||
           abs(ground(x + 1, z) - surface) > 1.4
         )
           continue;
         const y = surfaceAt(x, z),
-          h = (8.5 + pick() * 16.5 + 4.2 * vigor) * (pick() < 0.12 ? 0.51 : 1);
+          h = (8.5 + pick() * 16.5 + 4.2 * vigor) * (pick() < 0.12 ? 0.51 : 1) * trees.scale;
         const shade = (0.82 + 0.45 * pick()) * (col < 22 ? 1.05 : 0.94);
         const warm = smooth(-0.34, 0.46, noise(x * 0.061, z * 0.081));
         const tint: Tint = [
@@ -811,6 +851,7 @@ export function createLakeForest(
         ];
         const batch = patch(x, z);
         if (distance < 16 && row > -137 && row < 214) {
+          recordTrunk(x, y, z, h);
           batch.pine(x, y - 0.12, z, h, tint, shape, distance < 4.4 ? surfaceAt : null);
         } else {
           const angle = shape() * PI,
@@ -831,6 +872,7 @@ export function createLakeForest(
               tint[2] *= 1.32;
             }
           }
+          recordTrunk(x, y, z, h * reach);
           batch.foliage(
             x,
             y - h * 0.052,
@@ -855,8 +897,8 @@ export function createLakeForest(
     [0.52, 0.79, 0.78],
     [1.03, 1.02, 0.65]
   ];
-  const lakeTrees = rand(11276),
-    headwaterTrees = rand(2043385462);
+  const lakeTrees = rand(scatterStreamSeed(options.seed, 11276)),
+    headwaterTrees = rand(scatterStreamSeed(options.seed, 2043385462));
   const stands: [number, number, number, number, number, number, number][] = [
     [-67, 294, 27, 17, 24, 47, 0],
     [-76, 278, 22, 9, 12, 24, 2],
@@ -878,13 +920,13 @@ export function createLakeForest(
   for (const [cx, cz, rx, rz, maximum, count, dominant] of stands) {
     const woods = cz > 0 ? lakeTrees : headwaterTrees,
       shade = 0.78 + 0.26 * woods();
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < Math.round(count * trees.count); i++) {
       const a = woods() * PI * 2,
         r = Math.sqrt(woods());
       const x = cx + r * rx * cos(a),
         z = cz + r * rz * sin(a),
         y = surfaceAt(x, z);
-      if (y < level(z) + 0.28) continue;
+      if (y < level(z) + 0.28 || !heightOk(y, z) || !slopeOk(x, z)) continue;
       const kind = woods() < 0.81 ? dominant : floor(woods() * 4);
       const gain = shade * (0.74 + woods() * 0.44),
         tint = hues[kind]!.map((c) => c * gain) as Tint;
@@ -894,10 +936,16 @@ export function createLakeForest(
       const opening = smooth(274, 292, z) * (1 - smooth(12, 45, gully));
       const reach = z > 270 && kind === 2 && dominant <= 1 ? 0.61 : 1;
       const h =
-        maximum * reach * (0.59 + 0.62 * woods()) * (1.07 - 0.38 * r * r) * (1 - 0.69 * opening);
+        maximum *
+        reach *
+        (0.59 + 0.62 * woods()) *
+        (1.07 - 0.38 * r * r) *
+        (1 - 0.69 * opening) *
+        trees.scale;
       const w = h * [0.35, 0.51, 0.88, 0.52][kind]! * (0.83 + 0.42 * woods());
       tint[0] *= 1 + 0.46 * opening;
       tint[1] *= 1 + 0.33 * opening;
+      recordTrunk(x, y, z, h);
       patch(x, z).foliage(
         x,
         y - h * 0.044,
@@ -914,18 +962,24 @@ export function createLakeForest(
       );
     }
   }
-  const thicket = rand(36352);
+  const thicket = rand(scatterStreamSeed(options.seed, 36352));
   for (let x = -87; x <= 87; x += 2.6 + 3 * thicket()) {
     let z = 268;
     while (z < 317 && surfaceAt(x, z) < level(z) + 0.47) z += 1.1;
     const h0 = 2.1 + 2.4 * thicket(),
       tint: Tint = thicket() < 0.38 ? [0.48, 0.66, 0.72] : [0.69, 0.72, 0.55];
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < Math.round(14 * trees.count); i++) {
       const xx = x + (thicket() - 0.5) * 12,
         zz = z + thicket() ** 1.56 * 16 - 2,
         y = surfaceAt(xx, zz);
-      if (y < level(zz) + 0.19 || noise(xx * 0.113, zz * 0.09) < -0.26) continue;
-      const h = h0 * (0.38 + 0.87 * thicket()),
+      if (
+        y < level(zz) + 0.19 ||
+        !heightOk(y, zz) ||
+        !slopeOk(xx, zz) ||
+        noise(xx * 0.113, zz * 0.09) < -0.26
+      )
+        continue;
+      const h = h0 * (0.38 + 0.87 * thicket()) * trees.scale,
         a = thicket() * 2 * PI;
       patch(xx, zz).foliage(
         xx,
@@ -943,32 +997,40 @@ export function createLakeForest(
       );
     }
   }
-  const grove = rand(71831);
+  const grove = rand(scatterStreamSeed(options.seed, 71831));
   for (const side of [-1, 1]) {
     const positions =
       side < 0 ? [-12, 32, 65, 116, 177, -101, 152, 192] : [-22, -3, 54, -89, 99, 113, 153, 186];
-    for (let j = 0; j < 41; j++) {
+    for (let j = 0; j < Math.round(41 * trees.count); j++) {
       const z0 = positions[j] ?? ZMIN + 18 + grove() * (ZMAX - ZMIN - 31);
       const distance = 1.6 + grove() * (j < positions.length ? 4 : 17);
       const gold = grove() ** 2,
         alder = grove() < 0.58,
-        size = 5.6 + grove() * 9.3;
+        size = (5.6 + grove() * 9.3) * trees.scale;
       const count = floor(4 + grove() * 6);
       for (let k = 0; k < count; k++) {
         const z = z0 + (grove() - 0.5) * 13,
           d = Math.max(0.97, distance + (grove() - 0.5) * 7);
         const x = center(z) + side * (width(z) + d),
           y = surfaceAt(x, z);
-        if (blocked(x, y, z, 0.25) || abs(ground(x, z + 0.65) - y) > 0.7) continue;
+        if (
+          blocked(x, y, z, 0.25) ||
+          !heightOk(y, z) ||
+          !slopeOk(x, z) ||
+          abs(ground(x, z + 0.65) - y) > 0.7
+        )
+          continue;
         const h = size * (0.47 + grove() * 0.64),
           w = h * ((alder ? 0.62 : 0.39) + grove() * 0.25);
         const tint: Tint = [0.73 + gold * 0.53, 0.89 + grove() * 0.21, 0.79 + grove() * 0.27],
           batch = patch(x, z);
         if (d < 7.6 && z > -134 && z < 217) {
+          recordTrunk(x, y, z, h);
           batch.broadleaf(x, y - 0.079, z, h, w, tint, shape, side, alder);
         } else {
           const leanX = h * ((grove() - 0.5) * 0.28 - side * 0.087),
             leanZ = h * (grove() - 0.5) * 0.25;
+          recordTrunk(x, y, z, h);
           batch.foliage(
             x,
             y - h * 0.048,
@@ -988,7 +1050,7 @@ export function createLakeForest(
     }
   }
   const understory = new Map<number, ForestPatch>(),
-    r = rand(3025);
+    r = rand(scatterStreamSeed(options.seed, 3025));
   const tuftPair = (
     batch: ForestPatch,
     x: number,
@@ -1087,14 +1149,20 @@ export function createLakeForest(
     );
   };
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 1400; i++) {
+    for (let i = 0; i < Math.round(1400 * trees.count); i++) {
       const z = ZMIN + r() * (ZMAX - ZMIN),
         distance = 0.61 + 22 * r() ** 1.66;
       const x = center(z) + side * (width(z) + distance),
         y = surfaceAt(x, z);
-      if (blocked(x, y, z, 0) || abs(ground(x, z + 0.42) - y) > 0.69) continue;
+      if (
+        blocked(x, y, z, 0) ||
+        !heightOk(y, z) ||
+        !slopeOk(x, z) ||
+        abs(ground(x, z + 0.42) - y) > 0.69
+      )
+        continue;
       const lush = 0.77 + 0.4 * noise(x * 0.21, z * 0.25);
-      const h = (0.63 + (distance > 1.9 ? 3.3 : 1.15) * r() ** 2) * lush;
+      const h = (0.63 + (distance > 1.9 ? 3.3 : 1.15) * r() ** 2) * lush * trees.scale;
       const gold = smooth(0.02, 0.6, noise(x * 0.12, z * 0.15));
       const hue = r(),
         tint: Tint = [0.66 + 0.33 * hue + gold * 0.72, 0.81 + gold * 0.11, 0.76 + 0.37 * r()];
@@ -1135,12 +1203,18 @@ export function createLakeForest(
         );
       }
     }
-    for (let i = 0; i < 11200; i++) {
+    for (let i = 0; i < Math.round(11200 * trees.count); i++) {
       const z = ZMIN + r() * (ZMAX - ZMIN),
         distance = 0.21 + 10 * r() ** 1.72;
       const x = center(z) + side * (width(z) + distance),
         y = surfaceAt(x, z);
-      if (y - level(z) < 0.042 || blocked(x, y, z, 0) || abs(ground(x, z + 0.25) - y) > 0.44)
+      if (
+        y - level(z) < 0.042 ||
+        !heightOk(y, z) ||
+        !slopeOk(x, z) ||
+        blocked(x, y, z, 0) ||
+        abs(ground(x, z + 0.25) - y) > 0.44
+      )
         continue;
       const lush = noise(x * 0.38, z * 0.38);
       if (lush < -0.54) continue;
@@ -1154,7 +1228,7 @@ export function createLakeForest(
               ? 12
               : 11;
       const tint: Tint = [0.91 - 0.21 * lush, 0.98, 0.79],
-        h = (0.2 + 0.57 * r() + 0.21 * lush) * (sedge ? 1.39 : 1);
+        h = (0.2 + 0.57 * r() + 0.21 * lush) * (sedge ? 1.39 : 1) * trees.scale;
       const angle = r() * 2 * PI,
         w = h * (1.44 + r() * 0.73),
         band = floor(z / 42);
@@ -1220,6 +1294,7 @@ export function createLakeForest(
   const allMeshes = meshes.concat(grass.map((strip) => strip.mesh));
   return {
     meshes: allMeshes,
+    trunks,
     dispose: () => {
       for (const observer of observers) {
         scene.onBeforeRenderObservable.remove(observer);

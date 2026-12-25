@@ -1,15 +1,84 @@
 // ============================================================================
 // SCATTER TYPE DEFINITIONS
-// Trees, rocks, and later grass on procedural terrain. Opt-in per environment.
-// Defaults live in SCATTER_DEFAULTS in config/assets.ts.
+// Trees, rocks, boulders, URL models, and later grass on procedural terrain.
+// Opt-in per environment. Config surface for the Sigma Scattering Algorithm.
+// Defaults live in config/assets.ts.
 // ============================================================================
 
+import type { ColliderType } from './environment';
+
 export interface ScatterKindConfig {
+  /**
+   * Density multiplier. 1 reproduces current placement, 0 places none.
+   * Authored placements, such as composed river rocks, stay unless 0.
+   * Generated objects (boulders, models) override this: count is absolute.
+   */
   readonly count?: number;
+  /** Terrain height above the water level, in meters. */
   readonly minHeight?: number;
   readonly maxHeight?: number;
+  /** Max terrain rise over 1m. Caps authored rules, never loosens them. */
   readonly maxSlope?: number;
   readonly scale?: number;
+  // Default by kind in SCATTER_DEFAULTS.
+  readonly collision?: boolean;
+}
+
+export type ScatterMode = 'static' | 'dynamic';
+
+/**
+ * Placement orientation. Vertical keeps world up with seeded yaw.
+ * Terrain-normal aligns local up to the terrain normal, then seeded yaw
+ * around that normal. Dynamic objects use this as initial pose only.
+ */
+export type ScatterAlignment = 'vertical' | 'terrain-normal';
+
+/**
+ * Shared config for generated scatter objects: boulders and URL models.
+ * Static objects join chunked compound proxy colliders. Dynamic objects get
+ * individual rigid bodies, mass from density times volume, and multiplayer
+ * registration under the environment-physics ownership model.
+ */
+export interface ScatterObjectConfig extends ScatterKindConfig {
+  /** Absolute instance count. Default by kind. */
+  readonly count?: number;
+  /** Default static. Dynamic requires collision and a non-MESH collider. */
+  readonly mode?: ScatterMode;
+  /** Same vocabulary as items. Default CONVEX_HULL. */
+  readonly colliderType?: ColliderType;
+  /** Kilograms per cubic meter. Dynamic mass is density times volume. */
+  readonly density?: number;
+  readonly friction?: number;
+  /**
+   * Seeded sink depth range in meters, sampled per instance along the
+   * placement up axis. Negative values hover. Dynamic objects spawn at
+   * this depth and settle under physics, so keep dynamic ranges small.
+   */
+  readonly penetration?: readonly [number, number];
+  readonly alignment?: ScatterAlignment;
+}
+
+/** Tree trunk proxy placement recorded during forest generation. */
+export interface ScatterTrunkPlacement {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly radius: number;
+  readonly height: number;
+}
+
+export interface BoulderConfig extends ScatterObjectConfig {
+  // Cap on simultaneously awake dynamic boulders. Default by kind.
+  readonly maxDynamic?: number;
+  // Wake and simulate only near players and vehicles. Default by kind.
+  readonly activationDistance?: number;
+}
+
+/** User-specified scatter object loaded from a model file URL. */
+export interface ScatterModelConfig extends ScatterObjectConfig {
+  /** Unique within the environment. Seeds placement and registration ids. */
+  readonly name: string;
+  readonly url: string;
 }
 
 export interface ScatterConfig {
@@ -17,5 +86,64 @@ export interface ScatterConfig {
   readonly seed?: number;
   readonly trees?: ScatterKindConfig | false;
   readonly rocks?: ScatterKindConfig | false;
+  readonly boulders?: BoulderConfig | false;
+  readonly models?: readonly ScatterModelConfig[];
   readonly grass?: ScatterKindConfig | false;
+}
+
+/** Kind config after defaults merge. Null height/slope: no filter. */
+export interface ResolvedScatterKindConfig {
+  readonly count: number;
+  readonly minHeight: number | null;
+  readonly maxHeight: number | null;
+  readonly maxSlope: number | null;
+  readonly scale: number;
+  readonly collision: boolean;
+}
+
+export interface ResolvedScatterObjectConfig extends ResolvedScatterKindConfig {
+  readonly mode: ScatterMode;
+  readonly colliderType: ColliderType;
+  readonly density: number;
+  readonly friction: number;
+  readonly penetration: readonly [number, number];
+  readonly alignment: ScatterAlignment;
+}
+
+export interface ResolvedBoulderConfig extends ResolvedScatterObjectConfig {
+  readonly maxDynamic: number;
+  readonly activationDistance: number;
+}
+
+export interface ResolvedScatterModelConfig extends ResolvedScatterObjectConfig {
+  readonly name: string;
+  readonly url: string;
+}
+
+/** One placed rock ellipsoid. `y` is the ellipsoid center. */
+export interface ScatterRockPlacement {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly rx: number;
+  readonly ry: number;
+  readonly rz: number;
+  readonly rot: number;
+  readonly baseY: number;
+  readonly topY: number;
+}
+
+/**
+ * Live obstacle published by ScatterManager for vehicles. Width and length
+ * are the padded half extents boat drive has always used for lake rocks.
+ * Dynamic obstacles carry their registration id for impulse exchange.
+ */
+export interface ScatterObstacle {
+  readonly kind: 'rock' | 'boulder' | 'model';
+  readonly id?: string;
+  readonly x: number;
+  readonly z: number;
+  readonly width: number;
+  readonly length: number;
+  readonly topY: number;
 }

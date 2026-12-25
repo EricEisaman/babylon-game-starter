@@ -80,6 +80,9 @@ export interface WaterControlValues {
   readonly foamCellScale: number;
   readonly foamShredSlope: number;
   readonly foamFizzWeight: number;
+  readonly fallsFoamIntensity: number;
+  readonly fallsFoamReach: number;
+  readonly fallsFoamHeight: number;
 
   // Intersection foam
   readonly intersectionFoamEnabled: number;
@@ -142,16 +145,6 @@ export type WaterNumericParameterKey = Exclude<
   keyof WaterControlValues,
   'skyPresetFile' | 'waterType'
 >;
-
-export interface LakeRock {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-  readonly rx: number;
-  readonly ry: number;
-  readonly rz: number;
-  readonly rot: number;
-}
 
 export interface WakeRegion {
   readonly originX: number;

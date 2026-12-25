@@ -51,6 +51,9 @@ export type ShaderControlKey =
   | 'foamCellScale'
   | 'foamShredSlope'
   | 'foamFizzWeight'
+  | 'fallsFoamIntensity'
+  | 'fallsFoamReach'
+  | 'fallsFoamHeight'
   | 'intersectionFoamEnabled'
   | 'intersectionFoamIntensity'
   | 'intersectionFoamWidth'
@@ -106,6 +109,9 @@ export const SHADER_CONTROL_KEYS: readonly ShaderControlKey[] = [
   'foamCellScale',
   'foamShredSlope',
   'foamFizzWeight',
+  'fallsFoamIntensity',
+  'fallsFoamReach',
+  'fallsFoamHeight',
   'intersectionFoamEnabled',
   'intersectionFoamIntensity',
   'intersectionFoamWidth',
@@ -159,6 +165,10 @@ export const Lake: IWater = {
     'waterColorA',
     'foamIntensity',
     'foamWidth',
+    'foamNoiseFactor',
+    'fallsFoamIntensity',
+    'fallsFoamReach',
+    'fallsFoamHeight',
     'specularIntensity',
     'underwaterEnabled',
     'underwaterFogDensity',

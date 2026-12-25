@@ -13,7 +13,7 @@ import { HEIGHTMAP_TERRAIN_DEFAULTS, TERRAIN_DEFAULTS } from '../config/assets';
 import { createHeightmapTerrain } from './terrain/heightmap_terrain';
 import { createLakeMountains } from './terrain/lake_mountains';
 import { createLakeTerrain, createTerrainSampler } from './terrain/lake_terrain';
-import { LEGACY_TERRAIN_SEED, setLakeWorldSeed } from './terrain/lake_world';
+import { LEGACY_TERRAIN_SEED, level, setLakeWorldSeed } from './terrain/lake_world';
 
 import type { Environment } from '../types/environment';
 import type {
@@ -123,6 +123,19 @@ function positiveNumber(
   return resolved;
 }
 
+export interface TerrainBounds {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+export interface TerrainNormal {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
 export class TerrainManager {
   public static readonly managerName = 'terrain';
   private static scene: Scene | null = null;
@@ -153,6 +166,37 @@ export class TerrainManager {
       throw new Error('TerrainManager.heightAt with no terrain applied');
     }
     return this.sampler(x, z);
+  }
+
+  /** Unit terrain normal from central differences over 1m. */
+  public static normalAt(x: number, z: number): TerrainNormal {
+    const dx = this.heightAt(x + 1, z) - this.heightAt(x - 1, z);
+    const dz = this.heightAt(x, z + 1) - this.heightAt(x, z - 1);
+    const length = Math.hypot(dx, 2, dz);
+    return { x: -dx / length, y: 2 / length, z: -dz / length };
+  }
+
+  /** Water level for height filters. Heightmap terrain has none: 0. */
+  public static levelAt(z: number): number {
+    if (!this.appliedKind) {
+      throw new Error('TerrainManager.levelAt with no terrain applied');
+    }
+    return this.appliedKind === 'lake' ? level(z) : 0;
+  }
+
+  /** World XZ bounds of the applied terrain mesh. */
+  public static getBounds(): TerrainBounds {
+    if (!this.terrainMesh) {
+      throw new Error('TerrainManager.getBounds with no terrain applied');
+    }
+    this.terrainMesh.computeWorldMatrix(true);
+    const box = this.terrainMesh.getBoundingInfo().boundingBox;
+    return {
+      minX: box.minimumWorld.x,
+      maxX: box.maximumWorld.x,
+      minZ: box.minimumWorld.z,
+      maxZ: box.maximumWorld.z
+    };
   }
 
   /**

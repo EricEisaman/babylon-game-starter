@@ -165,7 +165,31 @@ export const WATER_CONFIG = {
       label: 'Foam Shred',
       urlKey: 'fss'
     },
-    foamFizzWeight: { value: 0.28, min: 0, max: 1.0, step: 0.05, label: 'Foam Fizz', urlKey: 'ffz' }
+    foamFizzWeight: { value: 0.28, min: 0, max: 1.0, step: 0.05, label: 'Foam Fizz', urlKey: 'ffz' },
+    fallsFoamIntensity: {
+      value: 1,
+      min: 0,
+      max: 2.0,
+      step: 0.05,
+      label: 'Falls Foam',
+      urlKey: 'ffi'
+    },
+    fallsFoamReach: {
+      value: 14,
+      min: 0,
+      max: 60,
+      step: 1,
+      label: 'Falls Foam Reach',
+      urlKey: 'ffr'
+    },
+    fallsFoamHeight: {
+      value: 1.5,
+      min: 0,
+      max: 20,
+      step: 0.1,
+      label: 'Falls Foam Height',
+      urlKey: 'ffh'
+    }
   },
   intersectionFoam: {
     intersectionFoamEnabled: {

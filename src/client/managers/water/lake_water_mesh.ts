@@ -1,11 +1,14 @@
 import type { Scene } from '@babylonjs/core';
-import { Mesh, VertexData } from '@babylonjs/core';
+import { Constants, Mesh, RawTexture, Texture, VertexData } from '@babylonjs/core';
 
 import { center, clamp, level, smooth, width, ZMAX, ZMIN } from '../terrain/lake_world';
 
+// Mesh extends this far past width(z) so edges bury under the bank.
+const SHORELINE_OVERHANG = 1.05;
+
 // lake-ref/src/swash.js: pack the outer columns toward the shoreline.
 function waterColumn(i: number, n: number, w: number, z: number): number {
-  const outer = w + 1.05;
+  const outer = w + SHORELINE_OVERHANG;
   const p = ((2 * i) / n - 1) * outer;
   if (z <= 160) return p;
   const step = (2 * outer) / n;
@@ -15,14 +18,64 @@ function waterColumn(i: number, n: number, w: number, z: number): number {
   return p + Math.sign(p) * strength * d * t * t;
 }
 
-// High-quality lake reaches and their adjoining downstream reach from water.js.
+// Lake reaches from water.js, plus river reaches below z=96.
 const reaches = [
-  { begin: 160, end: 202, spacing: 0.217, tiles: 4 },
-  { begin: 202, end: 250, spacing: 0.331, tiles: 3 },
-  { begin: 250, end: 328, spacing: 1.1, tiles: 1 },
-  { begin: 96, end: 160, spacing: 0.43, tiles: 1 }
+  { begin: 160, end: 202, spacing: 0.217, tiles: 4, columns: 144 },
+  { begin: 202, end: 250, spacing: 0.331, tiles: 3, columns: 144 },
+  { begin: 250, end: 328, spacing: 1.1, tiles: 1, columns: 144 },
+  { begin: 96, end: 160, spacing: 0.43, tiles: 1, columns: 144 },
+  // The channel bed stays below level(z) from z=96 down to the south
+  // closure near z=-230, so the mesh follows it to z=-236 and buries the
+  // end under rising terrain, same as the north end at z=328. Columns
+  // scale down with channel width. The falls reach spans LIP..TOE with
+  // fine spacing to follow the 12 m drop over 4 m.
+  { begin: -32, end: 96, spacing: 0.43, tiles: 1, columns: 48 },
+  { begin: -40, end: -32, spacing: 0.1, tiles: 1, columns: 48 },
+  { begin: -236, end: -40, spacing: 0.8, tiles: 1, columns: 48 }
 ] as const;
-const columns = 144;
+
+export interface LakeWaterProfile {
+  texture: RawTexture;
+  zMin: number;
+  zMax: number;
+  count: number;
+}
+
+/**
+ * Water volume profile along z for volumetric underwater fog: surface
+ * level, channel center, and half width including shoreline overhang,
+ * sampled at the finest reach spacing so the falls drop stays sharp.
+ * Same footprint and height the mesh and surfaceAt use, minus wave
+ * displacement. Nearest sampling; the shader interpolates manually
+ * because float linear filtering is not universally available.
+ */
+export function createLakeWaterProfile(scene: Scene): LakeWaterProfile {
+  const zMin = Math.min(...reaches.map((reach) => reach.begin));
+  const zMax = Math.max(...reaches.map((reach) => reach.end));
+  const spacing = Math.min(...reaches.map((reach) => reach.spacing));
+  const count = Math.ceil((zMax - zMin) / spacing) + 1;
+  const data = new Float32Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    const z = zMin + ((zMax - zMin) * i) / (count - 1);
+    data[i * 4] = level(z);
+    data[i * 4 + 1] = center(z);
+    data[i * 4 + 2] = width(z) + SHORELINE_OVERHANG;
+    data[i * 4 + 3] = 1;
+  }
+  const texture = RawTexture.CreateRGBATexture(
+    data,
+    count,
+    1,
+    scene,
+    false,
+    false,
+    Texture.NEAREST_SAMPLINGMODE,
+    Constants.TEXTURETYPE_FLOAT
+  );
+  texture.wrapU = Texture.CLAMP_ADDRESSMODE;
+  texture.wrapV = Texture.CLAMP_ADDRESSMODE;
+  return { texture, zMin, zMax, count };
+}
 
 export function sampleLakeWaterMeshHeight(
   x: number,
@@ -31,6 +84,7 @@ export function sampleLakeWaterMeshHeight(
 ): number | null {
   const reach = reaches.find((item) => z >= item.begin && z <= item.end);
   if (!reach) return null;
+  const columns: number = reach.columns;
   const rows = Math.ceil((reach.end - reach.begin) / reach.spacing);
   const row = Math.min(
     rows - 1,
@@ -86,7 +140,7 @@ export function createLakeWaterMesh(scene: Scene): Mesh {
   const uvs: number[] = [];
   const indices: number[] = [];
 
-  for (const { begin, end, spacing, tiles } of reaches) {
+  for (const { begin, end, spacing, tiles, columns } of reaches) {
     const rows = Math.ceil((end - begin) / spacing);
     const span = columns / tiles;
     for (let first = 0; first < columns; first += span) {

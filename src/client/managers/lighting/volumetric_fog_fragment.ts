@@ -19,6 +19,9 @@ uniform vec3 underwaterColor;
 uniform float underwaterDensity;
 uniform float underwaterFactor;
 uniform float waterLevel;
+uniform sampler2D waterProfile;
+uniform vec3 waterProfileRange;
+uniform float waterProfileEnabled;
 uniform float lensEffect;
 uniform float lensWetness;
 uniform float lensStrength;
@@ -79,6 +82,40 @@ vec4 dropLayer(vec2 uv, float scale, float seed, float speed, float travel) {
   return vec4(offset, mask, highlight);
 }
 
+// Profile texels along z: r surface level, g channel center,
+// b half width. Manual linear interpolation between nearest texels.
+vec3 waterProfileAt(float z) {
+  float count = waterProfileRange.z;
+  float t = clamp((z - waterProfileRange.x)
+    / (waterProfileRange.y - waterProfileRange.x), 0.0, 1.0) * (count - 1.0);
+  float i = floor(t);
+  float f = t - i;
+  vec3 a = texture2D(waterProfile, vec2((i + 0.5) / count, 0.5)).rgb;
+  vec3 b = texture2D(waterProfile,
+    vec2((min(i + 1.0, count - 1.0) + 0.5) / count, 0.5)).rgb;
+  return mix(a, b, f);
+}
+
+// Signed margin to the water volume in meters: positive inside,
+// negative outside. With a profile this follows the channel level,
+// center, and width at the point's z, upstream of the falls included,
+// instead of one plane at the camera's local surface height. Without
+// a profile (floodfill) it falls back to that plane.
+float waterMargin(vec3 p) {
+  if (waterProfileEnabled < 0.5) {
+    return waterLevel - p.y;
+  }
+  if (p.z < waterProfileRange.x) {
+    return p.z - waterProfileRange.x;
+  }
+  if (p.z > waterProfileRange.y) {
+    return waterProfileRange.y - p.z;
+  }
+  vec3 profile = waterProfileAt(p.z);
+  float side = profile.z - abs(p.x - profile.y);
+  return min(profile.x - p.y, side);
+}
+
 void main(void) {
   vec4 source = texture2D(textureSampler, vUV);
   if (fogEnabled < 0.5) {
@@ -95,20 +132,20 @@ void main(void) {
   vec3 direction = normalize((inverseView * vec4(viewRay, 0.0)).xyz);
   vec3 fragmentPosition = cameraPosition + direction * actualDistance;
 
-  // Camera lens split: the water plane intersecting the near clip
+  // Camera lens split: the water volume intersecting the near clip
   // plane draws the line across the frame. Rays crossing the near
-  // plane below the water level look through the submerged part of
-  // the lens, whatever the fragment world height is. Gated by
+  // plane inside the volume look through the submerged part of the
+  // lens, whatever the fragment world height is. Gated by
   // lensEffect because of the per frame GPU cost. Off keeps the
-  // cheap fragment height test.
+  // cheap fragment margin test.
   bool lensActive = lensEffect > 0.5;
   float underwaterMask = 0.0;
   if (lensActive) {
     vec3 forward = normalize((inverseView * vec4(0.0, 0.0, 1.0, 0.0)).xyz);
     float nearDistance = clipPlanes.x / max(0.0001, dot(direction, forward));
-    float lensY = cameraPosition.y + direction.y * nearDistance;
-    underwaterMask = 1.0 - smoothstep(-0.012, 0.012, lensY - waterLevel);
-  } else if (underwaterFactor > 0.0 && fragmentPosition.y <= waterLevel - 0.05) {
+    vec3 lensPoint = cameraPosition + direction * nearDistance;
+    underwaterMask = smoothstep(-0.012, 0.012, waterMargin(lensPoint));
+  } else if (underwaterFactor > 0.0 && waterMargin(fragmentPosition) >= 0.05) {
     underwaterMask = 1.0;
   }
   bool aboveWaterLine = underwaterMask <= 0.001;
@@ -129,35 +166,27 @@ void main(void) {
   }
 
   if (fogDensity <= 0.0 && aboveWaterLine && dropletMask <= 0.001
-      && !(lensActive && underwaterDensity > 0.0)) {
+      && !(underwaterDensity > 0.0 && underwaterFactor > 0.0)) {
     gl_FragColor = source;
     return;
   }
 
   float stepLength = distanceToScene / 16.0;
-  // Exact underwater segment of this ray. Steps contribute their
-  // overlap lengths instead of a binary below/above test at a
-  // jittered sample point. The binary test flipped whole steps
-  // per pixel on long rays looking up from below, which read as
-  // grain across the surface underside. With the lens effect on,
-  // the segment is computed for every ray: entering the water at
-  // distance, or exiting it looking up, still accumulates fog up
-  // to the surface. The lens mask only splits droplets and noise,
-  // it must not gate the segment.
-  float underwaterStart = 0.0;
-  float underwaterEnd = 0.0;
-  if (lensActive || !aboveWaterLine) {
-    if (cameraPosition.y < waterLevel) {
-      underwaterEnd = direction.y > 0.0001
-        ? clamp((waterLevel - cameraPosition.y) / direction.y, 0.0, distanceToScene)
-        : distanceToScene;
-    } else {
-      underwaterStart = direction.y < -0.0001
-        ? clamp((waterLevel - cameraPosition.y) / direction.y, 0.0, distanceToScene)
-        : distanceToScene;
-      underwaterEnd = distanceToScene;
-    }
-  }
+  // Underwater segment of this ray against the water volume. Steps
+  // contribute the fraction between their end margins instead of a
+  // binary inside/outside test at a jittered sample point. The
+  // binary test flipped whole steps per pixel on long rays looking
+  // up from below, which read as grain across the surface underside.
+  // Exiting the water looking up still accumulates fog up to the
+  // surface. A dry camera looking at distant water gets none: the
+  // water shader shades that body, and fogging the depth behind
+  // the falls sheet read as underwater shading on the falls top.
+  // Submerged lens rays still accumulate, so the split view at the
+  // surface stays continuous.
+  bool accumulateUnderwater = underwaterDensity > 0.0
+    && (underwaterFactor > 0.0 || underwaterMask > 0.001
+      || waterMargin(cameraPosition) > 0.0);
+  float marginStart = accumulateUnderwater ? waterMargin(cameraPosition) : 0.0;
   float atmosphericAccumulated = 0.0;
   float underwaterAccumulated = 0.0;
   for (int i = 0; i < 16; i++) {
@@ -169,8 +198,19 @@ void main(void) {
     float coarse = noise3((position + drift) * vec3(0.025, 0.055, 0.025) + seed);
     float detail = noise3((position - drift * 0.4) * vec3(0.055, 0.09, 0.055) + seed + 17.0);
     float fogPatch = smoothstep(0.38, 0.65, coarse * 0.75 + detail * 0.25);
-    float underwaterLength = clamp(
-      min(stepEnd, underwaterEnd) - max(stepStart, underwaterStart), 0.0, stepLength);
+    float underwaterLength = 0.0;
+    if (accumulateUnderwater) {
+      float marginEnd = waterMargin(cameraPosition + direction * stepEnd);
+      float fraction = 0.0;
+      if (marginStart > 0.0 && marginEnd > 0.0) {
+        fraction = 1.0;
+      } else if (marginStart > 0.0 || marginEnd > 0.0) {
+        float crossing = marginStart / (marginStart - marginEnd);
+        fraction = marginStart > 0.0 ? crossing : 1.0 - crossing;
+      }
+      underwaterLength = fraction * stepLength;
+      marginStart = marginEnd;
+    }
     float atmosphericLength = stepLength - underwaterLength;
     if (underwaterLength > 0.0) {
       underwaterAccumulated += mix(1.0, 0.12 + 2.6 * fogPatch, noiseIntensity * 0.25) * underwaterLength;
@@ -192,7 +232,7 @@ void main(void) {
   // is long; applying it last would erase atmospheric fog over the
   // surface when viewed from above.
   vec3 color = source.rgb;
-  if (cameraPosition.y < waterLevel) {
+  if (waterMargin(cameraPosition) > 0.0) {
     color = mix(color, fogColor, clamp(atmosphericFog, 0.0, 1.0));
     color = mix(color, underwaterColor, clamp(underwaterFog, 0.0, 1.0));
   } else {

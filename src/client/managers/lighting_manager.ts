@@ -47,6 +47,7 @@ import { markSceneMaterialsLightDirty } from '../utils/engine_lights';
 import { VolumetricFog, type VolumetricFogSettings } from './lighting/volumetric_fog';
 import { PhysicsManager } from './physics_manager';
 
+import type { Character } from '../types/character';
 import type { Environment } from '../types/environment';
 import type {
   AmbientDefaults,
@@ -148,6 +149,12 @@ export class LightingManager {
     lensDrops: number;
   } | null = null;
   private static volumetricFog: VolumetricFog | null = null;
+  private static waterProfile: {
+    texture: Texture;
+    zMin: number;
+    zMax: number;
+    count: number;
+  } | null = null;
   private static volumetricDepthRenderer: DepthRenderer | null = null;
   private static volumetricElapsedTime = 0;
   private static ssaoPipeline: SSAO2RenderingPipeline | null = null;
@@ -337,6 +344,34 @@ export class LightingManager {
   /** Image-based weight character materials take from the current rig. */
   public static getCharacterImageBasedIntensity(): number {
     return this.rigApplied ? this.resolved.effects.imageBased.characterIntensity : 0;
+  }
+
+  /**
+   * Applies per-character directLight and imageBasedLight weights to PBR
+   * materials. Every character import path must call this, local and
+   * remote, on arrival and on character change, or the materials keep
+   * their GLB defaults.
+   */
+  public static applyCharacterMaterialLighting(
+    character: Character,
+    meshes: readonly BABYLON.AbstractMesh[]
+  ): void {
+    // Character PBR materials take image-based light only at the weight the
+    // environment lighting rig declares (characterIntensity, default 0):
+    // metallic=1 exports like the Red astronaut mirror the sky into a
+    // blown-out surface at full IBL. directLight and imageBasedLight are the
+    // per-character weights from assets.ts.
+    const directLight = character.directLight ?? LIGHTING_DEFAULTS.characterDirectLight;
+    const imageBasedLight = character.imageBasedLight ?? this.getCharacterImageBasedIntensity();
+    const seenMaterials = new Set<object>();
+    for (const mesh of meshes) {
+      const material = mesh.material;
+      if (material instanceof BABYLON.PBRMaterial && !seenMaterials.has(material)) {
+        seenMaterials.add(material);
+        material.environmentIntensity = imageBasedLight;
+        material.directIntensity = directLight;
+      }
+    }
   }
 
   private static createAmbientLight(): void {
@@ -660,11 +695,18 @@ export class LightingManager {
    */
   public static attachVolumetricDepth(
     depth: RenderTargetTexture | null,
-    heightReference: number
+    heightReference: number,
+    waterProfile: {
+      texture: Texture;
+      zMin: number;
+      zMax: number;
+      count: number;
+    } | null = null
   ): void {
     if (!this.rigApplied) {
       return;
     }
+    this.waterProfile = waterProfile;
     const scene = this.scene;
     const camera = this.camera;
     if (!scene || !camera) {
@@ -759,6 +801,10 @@ export class LightingManager {
       underwaterDensity: 0,
       underwaterFactor: 0,
       waterLevel: 0,
+      waterProfile: this.waterProfile?.texture ?? null,
+      waterProfileRange: this.waterProfile
+        ? ([this.waterProfile.zMin, this.waterProfile.zMax, this.waterProfile.count] as const)
+        : ([0, 1, 1] as const),
       lensEffect: 0,
       lensWetness: 0,
       lensStrength: 1,

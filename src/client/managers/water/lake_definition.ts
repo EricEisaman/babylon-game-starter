@@ -54,6 +54,13 @@ export const lakeDefinition: ShaderRegistryEntry = {
       'foamIntensity',
       'foamWidth',
       'foamEdgeDistance',
+      'foamNoiseFactor',
+      'fallsFoamIntensity',
+      'fallsFoamReach',
+      'fallsFoamHeight',
+      'fallsLip',
+      'fallsToe',
+      'fallsDrop',
 
       // Underwater (Snell window)
       'underwaterFactor',
@@ -110,6 +117,15 @@ export const lakeDefinition: ShaderRegistryEntry = {
     foamIntensity: 0.6,
     foamWidth: 2.1,
     foamEdgeDistance: 1.0,
+    // Config-owned, pushed by applyShader after material creation.
+    foamNoiseFactor: 0,
+    fallsFoamIntensity: 0,
+    fallsFoamReach: 0,
+    fallsFoamHeight: 0,
+    // World-derived, set from lake_world constants in applyShader.
+    fallsLip: 0,
+    fallsToe: 0,
+    fallsDrop: 0,
 
     underwaterFactor: 0,
     submerged: false,

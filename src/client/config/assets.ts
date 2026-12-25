@@ -11,7 +11,7 @@ import type { Character } from '../types/character';
 import type { EffectType } from '../types/effects';
 import type { Environment, LightmappedMesh, PhysicsObject } from '../types/environment';
 import type { LightingDefaults } from '../types/lighting';
-import type { ScatterConfig } from '../types/scatter';
+import type { BoulderConfig, ScatterConfig, ScatterModelConfig } from '../types/scatter';
 import type { SkyDefaults } from '../types/sky';
 import type { EnvironmentStateEventsConfig, SoundEffectGains } from '../types/state_events';
 import type { HeightmapTerrainConfig, LakeTerrainConfig } from '../types/terrain';
@@ -45,10 +45,39 @@ export const HEIGHTMAP_TERRAIN_DEFAULTS = {
 
 export const SCATTER_DEFAULTS = {
   seed: 1,
-  trees: { scale: 1 },
-  rocks: { scale: 1 },
+  trees: { scale: 1, collision: true },
+  rocks: { scale: 1, collision: true },
+  boulders: false,
   grass: false
 } as const satisfies ScatterConfig;
+
+/** Boulder defaults, merged only when an environment declares boulders. */
+export const SCATTER_BOULDER_DEFAULTS = {
+  count: 24,
+  scale: 1,
+  collision: true,
+  mode: 'static',
+  colliderType: 'CONVEX_HULL',
+  density: 2700,
+  friction: 0.9,
+  penetration: [0, 0],
+  alignment: 'terrain-normal',
+  maxDynamic: 32,
+  activationDistance: 80
+} as const satisfies BoulderConfig;
+
+/** Model defaults, merged per declared scatter model. */
+export const SCATTER_MODEL_DEFAULTS = {
+  count: 32,
+  scale: 1,
+  collision: true,
+  mode: 'static',
+  colliderType: 'CONVEX_HULL',
+  density: 1000,
+  friction: 0.9,
+  penetration: [0, 0],
+  alignment: 'vertical'
+} as const satisfies Omit<ScatterModelConfig, 'name' | 'url'>;
 
 export const WATER_DEFAULTS = {
   type: 'lake',
@@ -1211,8 +1240,8 @@ export const ASSETS = {
       ],
       // East-shore overlook near the boat launch (DEFAULT_BOAT_X/Z); y is
       // terrainHeight(43, 170) ≈ 0.09 plus capsule clearance, facing the lake.
-      spawnPoint: new BABYLON.Vector3(-10, -4.61, 167.49),
-      spawnRotation: new BABYLON.Vector3(0, -1.1*Math.PI, 0),
+      spawnPoint: new BABYLON.Vector3(-25, 0, 153.66),
+      spawnRotation: new BABYLON.Vector3(0, 0.355*Math.PI, 0),
       cameraOffset: new BABYLON.Vector3(0, 1.2, -5),
       // Positions are the sigma-water defaults. The kayak shares the launch
       // drive corridor because LakeBoatDrive clamps every hull to z 166-246.
@@ -1281,8 +1310,8 @@ export const ASSETS = {
           friction: 0.9
         }
       ],
-      spawnPoint: new BABYLON.Vector3(-1.2 , 60 , -10),
-      spawnRotation: new BABYLON.Vector3(0, .75*Math.PI, 0),
+      spawnPoint: new BABYLON.Vector3(-1.2, 60, -10),
+      spawnRotation: new BABYLON.Vector3(0, 0.75 * Math.PI, 0),
       water: [{ name: 'canyon', level: 26 }],
       underwater: { lensEffect: true },
       stateEvents: {

@@ -463,6 +463,12 @@ export type TerrainConfig = LakeTerrainConfig | HeightmapTerrainConfig;
 
 ## Scatter
 
+Placement uses the **Sigma Scattering Algorithm**: deterministic, seeded,
+per-kind placement driven by terrain height and normal sampling, with
+lake-specific stands and shoreline rules preserved where they define the
+Forest look. Visual meshes, proxy colliders, and live obstacles are
+separate outputs of the same placement data.
+
 ```ts
 export interface ScatterKindConfig {
   readonly count?: number;
@@ -474,11 +480,21 @@ export interface ScatterKindConfig {
   readonly collision?: boolean;
 }
 
+export interface BoulderConfig extends ScatterKindConfig {
+  // Rigid bodies that can wake, roll, and settle. Default false.
+  readonly dynamic?: boolean;
+  // Cap on simultaneously awake dynamic boulders. Default by kind.
+  readonly maxDynamic?: number;
+  // Wake and simulate only near players and vehicles. Default by kind.
+  readonly activationDistance?: number;
+}
+
 export interface ScatterConfig {
   // Default seed reproduces current placement.
   readonly seed?: number;
   readonly trees?: ScatterKindConfig | false;
   readonly rocks?: ScatterKindConfig | false;
+  readonly boulders?: BoulderConfig | false;
   readonly grass?: ScatterKindConfig | false;
 }
 ```
@@ -506,6 +522,99 @@ export interface ScatterConfig {
 - Grass is config-ready only.
   Grass ships when a grass renderer exists.
   No placeholder renderer.
+- Dynamic boulders are a separate opt-in kind, default off, so Forest
+  parity holds until an environment enables them.
+  Generation is seeded: a small set of displaced icosahedron variants
+  with shared geometry and rock material, per-boulder nonuniform scale
+  and rotation. Same seed and index produce the same boulder on every
+  client; geometry is never sent over multiplayer.
+  Placement scatters on slopes above the waterline using height and
+  normal sampling, honoring count, height, slope, and scale. Boulders
+  start asleep, settled into the slope.
+  Each dynamic boulder registers a rigid body through PhysicsManager:
+  mass from volume, friction, restitution, linear and angular damping,
+  sleep thresholds, and continuous collision detection for fast rolls.
+  Shape is a scaled sphere by default; convex hull from the generated
+  vertices is a config flag because hull cost is excessive compute.
+  Terrain and mountain colliders must both be registered or boulders
+  fall through slopes. Visual mesh follows the body; scatter visuals
+  stay physics-ignored, the body is the only physics presence.
+  Wake on impulse, collision, nearby player or vehicle, or slope
+  disturbance. Excessive compute stays behind config flags:
+  maxDynamic caps awake bodies, activationDistance limits simulation
+  to the relevant area, sleeping boulders cost no solver time.
+  In water, submerged fraction drives buoyancy, linear and angular
+  drag, and downstream flow force. Entry above a velocity threshold
+  emits a splash event for particles and ripples. Settled boulders
+  remain as obstacles; a kill plane removes or respawns any boulder
+  that leaves the world, behind a config flag.
+  ScatterManager publishes a live obstacle registry: static rocks plus
+  dynamic boulders intersecting the waterline, updated only when a
+  boulder moves. LakeBoatDrive reads the registry per update; the
+  module-load obstacle list is removed because it goes stale when
+  terrain seed rebuilds rocks. Rock or boulder collision off removes
+  its registry entries and boat obstacles.
+  Multiplayer registration: dynamic boulders use the environment
+  physics item model in MULTIPLAYER_SYNCH.md, not CollectiblesManager
+  and not a parallel scatter sync path. ScatterManager maintains a
+  live descriptor registry for applied dynamic boulders. Each
+  descriptor has a deterministic mesh name, `scatter-boulder-<index>`,
+  derived from seed order and index, plus the live mesh and mass.
+  The wire instance ID is `<environment>::scatter-boulder-<index>`
+  and every row uses itemName `__env_physics__`. Geometry, scale,
+  and spawn pose are deterministic from the same seed and config on
+  every client; only pose rows cross the network.
+  Sample, motion seeding, and proximity enumeration consume the
+  descriptor registry alongside configured massful `physicsObjects`.
+  Clear unregisters descriptors before bodies and meshes dispose.
+  Reapplying the same environment rebinds the same IDs. Registry
+  changes emit one event; bootstrap consumes it to reseed motion
+  types, rebuild proximity items, and reapply accumulated known
+  poses for the current loaded environment. No polling or timeout.
+  Ownership resolves through ItemAuthorityTracker. An explicit
+  proximity claim wins. Unclaimed boulders resolve to the
+  environment authority. With no environment authority, the base
+  synchronizer may publish unclaimed rows only after the authority
+  snapshot has applied; that fallback does not make its body
+  DYNAMIC. No client publishes before snapshot application, and
+  rows are evicted from ItemSync as soon as publish authority is
+  lost so stale poses are not replayed.
+  With multiplayer inactive, the local client simulates, still
+  subject to caps. With multiplayer active, only the resolved
+  owner simulates with a DYNAMIC body. Every non-owner body is
+  ANIMATED, including before authority resolves and after an
+  environment switch until reseeding completes. The owner publishes
+  `pos` and `rot` only. Velocity, angular velocity, sleep state,
+  buoyancy state, and wake state stay local to the owner.
+  Receivers drop self-authored and self-owned rows, then write pose
+  directly to mesh position and rotationQuaternion; Havok pre-step
+  copies that pose to the ANIMATED body. No remote interpolation,
+  velocity replay, or non-owner simulation. The live obstacle
+  registry follows the simulated pose on the owner and the applied
+  pose on non-owners.
+  Proximity claiming uses the existing claim radius and grace
+  config and the local character position. Entering the bubble
+  claims before contact; leaving starts grace release. Optimistic
+  local ownership is allowed only for explicitly unowned boulders;
+  contested claims wait for server resolution. Authority changes
+  flip motion type immediately. A client losing ownership reapplies
+  the last known remote pose so a resting boulder cannot remain at
+  a diverged local pose. `applyMotionTypeForInstance` must dispatch
+  environment-physics IDs to `setEnvironmentPhysicsMeshKinematic`;
+  the current env-scoped CollectiblesManager branch must not
+  swallow them.
+  `maxDynamic` and `activationDistance` limit owner work only.
+  They never authorize non-owner simulation. If the owner keeps a
+  boulder asleep or ANIMATED under those caps, peers keep applying
+  its published resting pose. Vehicle proximity does not claim
+  under the current observer; adding vehicle claim sources is a
+  separate multiplayer change, not scatter-local behavior.
+- Pinned: foliage close-up artifact walking through cards, interacting
+  with water shading. Both water and alpha-test foliage write depth, so
+  mesh-center sort order cannot cause it and no per-fragment sort is
+  wanted. Candidates: billboard cameraPosition uniform during
+  reflection/refraction passes, near-plane card intersection. Revisit
+  with render group separation for water if parity holds.
 
 ## Vehicles
 
@@ -671,22 +780,45 @@ Phase 2: Terrain, sky, lighting, physics extraction.
       Verify authored environment with no sections does no system work.
       Verify disposal on switch away and back.
 
-Phase 3: ScatterManager extraction.
+Phase 3: ScatterManager extraction and the Sigma Scattering Algorithm.
 
 - [ ] 3.1 Move forest and rocks to ScatterManager.
       Water and terrain stop owning them.
-- [ ] 3.2 Add seed and per-kind config.
-      Count, height, slope, scale, collision per kind.
+- [ ] 3.2 Add seed and per-kind config for the Sigma Scattering Algorithm.
+      Count, height, slope, scale, collision per kind, boulders included.
       Placement defaults reproduce current placement.
       Collision defaults: trees and rocks on, grass off.
+      Boulders and URL models default static; dynamic is opt-in.
 - [ ] 3.3 Add compound proxy colliders through PhysicsManager.
-      Tree trunks and rock ellipsoids. Visual meshes stay physics-ignored.
+      Chunked static compounds: tree trunk capsules and rock ellipsoids
+      from shared unit shapes. Visual meshes stay physics-ignored.
       Tiny rocks ignore physics. Rock collision off removes boat obstacles.
+      Tree/rock collision off removes their proxies on reapply.
+      Character capsules and dynamic items collide with proxies.
+      Live obstacle registry replaces module-load boat obstacles.
       Generic placement works on heightmap terrain.
 - [ ] 3.4 Verify deterministic placement on reload.
       Verify seed change changes placement.
       Verify collision on/off per kind.
       Verify disposal order: scatter before terrain.
+- [ ] 3.5 Scatter objects: boulders and URL models.
+      Shared config: mode static/dynamic, colliderType, density,
+      friction, penetration range, vertical or terrain-normal alignment.
+      Static objects register immovable bodies; dynamic objects register
+      through PhysicsManager with volume-based mass from density.
+      Character capsules and other physics objects interact with both.
+      Seeded boulder generation and slope scattering, asleep at spawn.
+      Wake, roll down mountain slopes, settle, and sleep.
+      Water entry: buoyancy, drag, flow, splash event.
+      Live boat and vehicle obstacles from current transforms.
+      maxDynamic and activationDistance caps verified in Mansion-scale
+      scenes.
+      Environment-physics descriptor registry wired into sample,
+      motion seeding, proximity claims, and authority flips.
+      Verify explicit claim, environment-authority ownership,
+      base-synchronizer fallback, grace release, authority-loss
+      pose reapply, and environment-switch reseed.
+      Verify non-owners stay ANIMATED and only pos/rot rows publish.
 
 Phase 4: Water bodies.
 

@@ -27,6 +27,8 @@ export interface VolumetricFogSettings {
   underwaterDensity: number;
   underwaterFactor: number;
   waterLevel: number;
+  waterProfile: Texture | null;
+  waterProfileRange: readonly [number, number, number];
   lensEffect: number;
   lensWetness: number;
   lensStrength: number;
@@ -66,13 +68,15 @@ export class VolumetricFog {
         'underwaterDensity',
         'underwaterFactor',
         'waterLevel',
+        'waterProfileRange',
+        'waterProfileEnabled',
         'lensEffect',
         'lensWetness',
         'lensStrength',
         'lensDrops',
         'lensAspect'
       ],
-      ['sceneDepth'],
+      ['sceneDepth', 'waterProfile'],
       1,
       camera,
       Texture.BILINEAR_SAMPLINGMODE
@@ -96,6 +100,9 @@ export class VolumetricFog {
       effect.setFloat('underwaterDensity', this.settings.underwaterDensity);
       effect.setFloat('underwaterFactor', this.settings.underwaterFactor);
       effect.setFloat('waterLevel', this.settings.waterLevel);
+      effect.setTexture('waterProfile', this.settings.waterProfile ?? depth);
+      effect.setFloat3('waterProfileRange', ...this.settings.waterProfileRange);
+      effect.setFloat('waterProfileEnabled', this.settings.waterProfile ? 1 : 0);
       effect.setFloat('lensEffect', this.settings.lensEffect);
       effect.setFloat('lensWetness', this.settings.lensWetness);
       effect.setFloat('lensStrength', this.settings.lensStrength);
