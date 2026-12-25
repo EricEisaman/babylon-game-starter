@@ -424,7 +424,11 @@ function readOverrideHost(): string {
  *      instructors can steer a class without rebuilding.
  *   2. `VITE_MULTIPLAYER_HOST` build-time env — only ever set under Vite
  *      (use `localhost:5000` when developing against local Go).
- *   3. `CONFIG.MULTIPLAYER.PRODUCTION_SERVER` / `LOCAL_SERVER` probe in the
+ *   3. Same-origin Vite proxy (`/api/multiplayer` on the page host) when
+ *      running Vite dev on a non-loopback host such as a Codespaces
+ *      forwarded port, where `localhost:5000` would mean the browser's
+ *      own machine instead of the dev container.
+ *   4. `CONFIG.MULTIPLAYER.PRODUCTION_SERVER` / `LOCAL_SERVER` probe in the
  *      order dictated by `PRODUCTION_FIRST` (default: production first so
  *      `npm run dev` joins the shared Render backend without running Go).
  *
@@ -473,6 +477,23 @@ async function determineMultiplayerUrl(): Promise<string> {
   const tryProductionFirst = CONFIG.MULTIPLAYER.PRODUCTION_FIRST;
   const onPlayground = isPlaygroundRuntime();
 
+  // Vite dev on a non-loopback host (Codespaces forwarded port, LAN device):
+  // localhost:5000 would mean the browser's own machine, so probe the
+  // same-origin /api/multiplayer route that Vite proxies to Go instead.
+  // Localhost dev keeps the configured production/local order below, and the
+  // playground export has no Vite proxy or DEV flag, so it never enters here.
+  const pageHostname = window.location.hostname;
+  const pageIsLoopback = pageHostname === 'localhost' || pageHostname === '127.0.0.1';
+  if (!onPlayground && viteEnv?.DEV && !pageIsLoopback) {
+    const proxiedUrl = await attemptServerConnection(window.location.host, timeoutMs);
+    if (proxiedUrl) {
+      return proxiedUrl;
+    }
+    console.log(
+      '[Datastar] Same-origin multiplayer proxy unavailable; falling back to configured servers.'
+    );
+  }
+
   // Playground can never reach localhost; skip that probe so failures stay actionable.
   const serversToTry = onPlayground
     ? [productionServer]
@@ -518,11 +539,14 @@ async function attemptServerConnection(server: string, timeoutMs: number): Promi
   // Remote hosts must use https — probing http://*.onrender.com from http://localhost
   // follows a 301 without CORS headers and looks like a CORS failure.
   const isLoopback = server.startsWith('localhost') || server.startsWith('127.0.0.1');
-  const protocol = isLoopback
-    ? window.location.protocol === 'https:'
-      ? 'https:'
-      : 'http:'
-    : 'https:';
+  const isSameOrigin = server === window.location.host;
+  const protocol = isSameOrigin
+    ? window.location.protocol
+    : isLoopback
+      ? window.location.protocol === 'https:'
+        ? 'https:'
+        : 'http:'
+      : 'https:';
 
   const warmingUpTimer = setTimeout(() => {
     try {
