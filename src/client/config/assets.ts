@@ -15,7 +15,7 @@ import type { ScatterConfig } from '../types/scatter';
 import type { SkyDefaults } from '../types/sky';
 import type { EnvironmentStateEventsConfig, SoundEffectGains } from '../types/state_events';
 import type { HeightmapTerrainConfig, LakeTerrainConfig } from '../types/terrain';
-import type { UnderwaterConfig } from '../types/underwater';
+import type { UnderwaterConfig, UnderwaterLensConfig } from '../types/underwater';
 import type { VehicleSpawnConfig } from '../types/vehicles';
 import type { WaterBodyConfig } from '../types/water';
 
@@ -62,9 +62,37 @@ export const UNDERWATER_DEFAULTS = {
   tint: { color: [0.05, 0.35, 0.42], strength: 0.35 },
   blur: 0.35,
   sound: { muffle: 0.75 },
-  bubbles: true,
+  bubbles: {
+    count: 240,
+    rate: 5,
+    speedRate: 70,
+    minSpeed: 0.35,
+    maxSpeed: 6.5,
+    size: 0.038,
+    sizeSpread: 0.7,
+    rise: 0.55,
+    inherit: 0.38,
+    spread: 0.38,
+    lifetime: 7,
+    opacity: 0.6,
+    color: [0.72, 0.94, 1],
+    wobble: 0.65,
+    source: 'both'
+  },
   light: 0.55
 } as const satisfies UnderwaterConfig;
+
+/**
+ * Lens effect defaults, used only when an environment opts in with
+ * lensEffect. GPU cost per frame in the volumetric fog shader:
+ * near plane lens line test plus droplet and drip layer.
+ * Default off everywhere. See SKILL.md compute burden pattern.
+ */
+export const UNDERWATER_LENS_DEFAULTS = {
+  drops: 1,
+  dripTime: 3.5,
+  strength: 1
+} as const satisfies Required<UnderwaterLensConfig>;
 
 /**
  * Gain per procedural sound effect type, multiplied with the per-event
@@ -1167,7 +1195,7 @@ export const ASSETS = {
       },
       scatter: { seed: 1, trees: {}, rocks: {} },
       water: [{ name: 'lake' }],
-      underwater: {},
+      underwater: { lensEffect: true },
       lightmap: '',
       scale: 1,
       lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
@@ -1255,13 +1283,23 @@ export const ASSETS = {
       spawnPoint: new BABYLON.Vector3(0, 47, 0),
       spawnRotation: new BABYLON.Vector3(0, 0, 0),
       water: [{ name: 'canyon', level: 26 }],
-      underwater: {},
+      underwater: { lensEffect: true },
       stateEvents: {
         character: {
-          enterWater: { sound: { url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/audio/effects/splash.mp3', volume: 0.8 } }
+          enterWater: {
+            sound: {
+              url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/audio/effects/splash.mp3',
+              volume: 0.8
+            }
+          }
         },
         camera: {
-          enterWater: { sound: { url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/audio/effects/splash.mp3', volume: 0.6 } }
+          enterWater: {
+            sound: {
+              url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/audio/effects/splash.mp3',
+              volume: 0.6
+            }
+          }
         }
       },
       fallRespawn: { minSafeY: -5 }

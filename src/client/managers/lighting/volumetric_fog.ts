@@ -23,6 +23,14 @@ export interface VolumetricFogSettings {
   noiseSeed: number;
   noiseIntensity: number;
   color: Color3;
+  underwaterColor: Color3;
+  underwaterDensity: number;
+  underwaterFactor: number;
+  waterLevel: number;
+  lensEffect: number;
+  lensWetness: number;
+  lensStrength: number;
+  lensDrops: number;
 }
 
 export class VolumetricFog {
@@ -53,7 +61,16 @@ export class VolumetricFog {
         'noiseIntensity',
         'fogEnabled',
         'fogHeight',
-        'fogTime'
+        'fogTime',
+        'underwaterColor',
+        'underwaterDensity',
+        'underwaterFactor',
+        'waterLevel',
+        'lensEffect',
+        'lensWetness',
+        'lensStrength',
+        'lensDrops',
+        'lensAspect'
       ],
       ['sceneDepth'],
       1,
@@ -75,6 +92,17 @@ export class VolumetricFog {
       effect.setFloat('fogEnabled', this.settings.enabled ? 1 : 0);
       effect.setFloat('fogHeight', this.height);
       effect.setFloat('fogTime', this.time);
+      effect.setColor3('underwaterColor', this.settings.underwaterColor);
+      effect.setFloat('underwaterDensity', this.settings.underwaterDensity);
+      effect.setFloat('underwaterFactor', this.settings.underwaterFactor);
+      effect.setFloat('waterLevel', this.settings.waterLevel);
+      effect.setFloat('lensEffect', this.settings.lensEffect);
+      effect.setFloat('lensWetness', this.settings.lensWetness);
+      effect.setFloat('lensStrength', this.settings.lensStrength);
+      effect.setFloat('lensDrops', this.settings.lensDrops);
+      const engine = camera.getEngine();
+      const renderHeight = engine.getRenderHeight();
+      effect.setFloat('lensAspect', renderHeight > 0 ? engine.getRenderWidth() / renderHeight : 1);
     };
   }
 

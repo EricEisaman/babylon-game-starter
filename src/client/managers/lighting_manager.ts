@@ -135,6 +135,16 @@ export class LightingManager {
   private static shadowZ = Infinity;
   private static parameterState: Record<string, number> = {};
   private static volumetricSettings: VolumetricFogSettings | null = null;
+  private static underwaterFog: {
+    color: Color3;
+    density: number;
+    factor: number;
+    waterLevel: number;
+    lensEffect: number;
+    lensWetness: number;
+    lensStrength: number;
+    lensDrops: number;
+  } | null = null;
   private static volumetricFog: VolumetricFog | null = null;
   private static volumetricDepthRenderer: DepthRenderer | null = null;
   private static volumetricElapsedTime = 0;
@@ -215,6 +225,7 @@ export class LightingManager {
     this.glowLayer = null;
     this.volumetricFog?.dispose();
     this.volumetricFog = null;
+    this.underwaterFog = null;
     this.volumetricDepthRenderer?.dispose();
     this.volumetricDepthRenderer = null;
     this.volumetricSettings = null;
@@ -680,10 +691,55 @@ export class LightingManager {
     this.applyFogMode();
   }
 
+  /**
+   * Sets underwater fog for the volumetric shader, which accumulates it
+   * only below waterLevel and early returns it above the water line.
+   * Returns true when the volumetric path is active, so the caller knows
+   * scene fog stays off and this is the underwater fog.
+   */
+  public static setUnderwaterFog(
+    color: readonly [number, number, number] | null,
+    density: number,
+    factor: number,
+    waterLevel = 0,
+    lens: { wetness: number; strength: number; drops: number } | null = null
+  ): boolean {
+    const clamped = Math.min(1, Math.max(0, factor));
+    const lensWetness = lens ? Math.min(1, Math.max(0, lens.wetness)) : 0;
+    if (color && (clamped > 0 || lens)) {
+      this.underwaterFog ??= {
+        color: new Color3(),
+        density: 0,
+        factor: 0,
+        waterLevel: 0,
+        lensEffect: 0,
+        lensWetness: 0,
+        lensStrength: 1,
+        lensDrops: 1
+      };
+      this.underwaterFog.color.copyFromFloats(color[0], color[1], color[2]);
+      this.underwaterFog.density = Math.max(0, density);
+      this.underwaterFog.factor = clamped;
+      this.underwaterFog.waterLevel = waterLevel;
+      this.underwaterFog.lensEffect = lens ? 1 : 0;
+      this.underwaterFog.lensWetness = lensWetness;
+      this.underwaterFog.lensStrength = lens ? Math.max(0, lens.strength) : 1;
+      this.underwaterFog.lensDrops = lens ? Math.min(1, Math.max(0, lens.drops)) : 1;
+    } else {
+      this.underwaterFog = null;
+    }
+    if (this.volumetricFog) {
+      this.volumetricSettings = this.buildVolumetricSettings();
+      this.volumetricFog.update(this.volumetricSettings);
+      this.applyFogMode();
+    }
+    return !!this.volumetricFog && (this.volumetricSettings?.enabled ?? false);
+  }
+
   private static buildVolumetricSettings(): VolumetricFogSettings {
     const volumetric = this.resolved.effects.volumetric;
     const state = this.parameterState;
-    return {
+    const base: VolumetricFogSettings = {
       enabled: (state.volumetricFogEnabled ?? (volumetric.enabled ? 1 : 0)) >= 0.5,
       density: Math.max(0, state.volumetricFogDensity ?? volumetric.density),
       noiseSeed: state.volumetricFogNoiseSeed ?? volumetric.seed,
@@ -692,7 +748,30 @@ export class LightingManager {
         state.volumetricFogColorR ?? volumetric.color[0],
         state.volumetricFogColorG ?? volumetric.color[1],
         state.volumetricFogColorB ?? volumetric.color[2]
-      )
+      ),
+      underwaterColor: new Color3(),
+      underwaterDensity: 0,
+      underwaterFactor: 0,
+      waterLevel: 0,
+      lensEffect: 0,
+      lensWetness: 0,
+      lensStrength: 1,
+      lensDrops: 1
+    };
+    const underwater = this.underwaterFog;
+    if (!underwater || !base.enabled) {
+      return base;
+    }
+    return {
+      ...base,
+      underwaterColor: underwater.color,
+      underwaterDensity: underwater.density,
+      underwaterFactor: underwater.factor,
+      waterLevel: underwater.waterLevel,
+      lensEffect: underwater.lensEffect,
+      lensWetness: underwater.lensWetness,
+      lensStrength: underwater.lensStrength,
+      lensDrops: underwater.lensDrops
     };
   }
 

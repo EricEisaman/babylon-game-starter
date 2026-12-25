@@ -337,7 +337,12 @@ export class WaterManager {
         throw new Error('Underwater requires a water body');
       }
       const unsupported = Object.keys(environment.underwater).filter(
-        (key) => key !== 'camera' && key !== 'character'
+        (key) =>
+          key !== 'camera' &&
+          key !== 'character' &&
+          key !== 'fog' &&
+          key !== 'bubbles' &&
+          key !== 'lensEffect'
       );
       if (unsupported.length > 0) {
         throw new Error(`Underwater effect options land in Phase 5: ${unsupported.join(', ')}`);
@@ -536,8 +541,7 @@ export class WaterManager {
 
     const width = Math.max(1, engine.getRenderWidth());
     const height = Math.max(1, engine.getRenderHeight());
-    const withoutWater = (mesh: AbstractMesh): boolean =>
-      !this.waterMeshes.includes(mesh as Mesh);
+    const withoutWater = (mesh: AbstractMesh): boolean => !this.waterMeshes.includes(mesh as Mesh);
 
     this.lakeRefractionTarget = new RenderTargetTexture(
       'lakeRefractionColor',
