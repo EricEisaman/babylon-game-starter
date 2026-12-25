@@ -14,6 +14,7 @@ import { AudioManager } from './audio_manager';
 import { BehaviorManager } from './behavior_manager';
 import { InventoryManager } from './inventory_manager';
 import { NodeMaterialManager } from './node_material_manager';
+import { ScatterManager } from './scatter_manager';
 import { VisualEffectsManager } from './visual_effects_manager';
 
 import type { CharacterController } from '../controllers/character_controller';
@@ -31,6 +32,13 @@ export class CollectiblesManager {
   private static collectedItems = new Set<string>();
   private static readonly instanceBasisByItem = new Map<string, BABYLON.Mesh>();
   private static itemConfigs = new Map<string, ItemConfig>();
+  /** Per-instance world extents at spawn, for surface-touch collection. */
+  private static collectionExtents = new Map<
+    string,
+    { horizontal: number; vertical: number }
+  >();
+  /** Legacy collection reach, preserved as the floor for small items. */
+  private static readonly MIN_COLLECTION_RADIUS = 1.5;
 
   // Tracking for non-collectible physics items
   private static physicsItems = new Map<string, BABYLON.AbstractMesh>();
@@ -104,7 +112,7 @@ export class CollectiblesManager {
    * Sets up environment items for the given environment
    */
   public static async setupEnvironmentItems(environment: Environment): Promise<void> {
-    if (!this.scene || !environment.items) {
+    if (!this.scene || (!environment.items && !environment.scatter?.collectibles?.length)) {
       return;
     }
 
@@ -127,39 +135,82 @@ export class CollectiblesManager {
    * Sets up collectibles for a specific environment
    */
   private static async setupCollectiblesForEnvironment(environment: Environment): Promise<void> {
-    if (!this.scene || !environment.items) {
+    if (!this.scene || (!environment.items && !environment.scatter?.collectibles?.length)) {
       return;
+    }
+
+    // Instance ids are item-name-plus-index, so a duplicate item name across
+    // authored items and scatter configs would collide in the tracking maps
+    // and in multiplayer sync. Fail loud instead of orphaning instances.
+    const seenItemNames = new Set<string>();
+    for (const name of [
+      ...(environment.items ?? []).map((item) => item.name),
+      ...(environment.scatter?.collectibles ?? []).map((config) => config.item.name)
+    ]) {
+      const key = name.toLowerCase();
+      if (seenItemNames.has(key)) {
+        throw new Error(
+          `Duplicate item name "${name}" in environment "${environment.name}": ` +
+            'instance ids are name-plus-index, so duplicates would collide in multiplayer sync'
+        );
+      }
+      seenItemNames.add(key);
     }
 
     // Wait for physics to be properly initialized
     await this.waitForPhysicsInitialization();
 
     // Iterate through all items in environment (never gate GLB spawn on audio)
-    for (const itemConfig of environment.items) {
+    for (const itemConfig of environment.items ?? []) {
       await this.loadItemModel(itemConfig);
+      this.spawnItemInstances(itemConfig, itemConfig.instances, environment.name);
+    }
 
-      // Create instances for this item
-      for (let i = 0; i < itemConfig.instances.length; i++) {
-        const instance = itemConfig.instances[i];
-        if (!instance) {
-          continue;
-        }
-        const instanceId = `${itemConfig.name.toLowerCase()}_instance_${i + 1}`;
-
-        if (itemConfig.collectible) {
-          // Process as collectible item
-          this.createCollectibleInstance(instanceId, instance, itemConfig, environment.name);
-        } else {
-          // Process as non-collectible physics item
-          this.createPhysicsInstance(instanceId, instance, itemConfig, environment.name);
-        }
-      }
+    // Scattered collectibles: the scattering engine owns placement and
+    // orientation; spawning, collection, physics, effects, behaviors, and
+    // multiplayer registration are the authored-item path unchanged.
+    for (const config of environment.scatter?.collectibles ?? []) {
+      await this.loadItemModel({ ...config.item, instances: [] });
+      const basis = this.getInstanceBasis(config.item.name);
+      const bottomLift = basis
+        ? -basis.getBoundingInfo().boundingBox.minimum.y * config.instance.scale
+        : 0;
+      const instances = ScatterManager.generateCollectibleInstances(
+        environment,
+        config,
+        bottomLift
+      );
+      this.spawnItemInstances({ ...config.item, instances }, instances, environment.name);
+      console.log(
+        `[collectibles] scattered "${config.item.name}" instances=${instances.length} ` +
+          `floatHeight=${config.floatHeight ?? 0}`
+      );
     }
 
     await this.ensureCollectionSound();
 
     // Set up collision detection only for collectible items
     this.setupCollisionDetection();
+  }
+
+  /** Spawns authored or engine-placed instances through one path. */
+  private static spawnItemInstances(
+    itemConfig: ItemConfig,
+    instances: readonly ItemInstance[],
+    environmentName: string
+  ): void {
+    for (let i = 0; i < instances.length; i++) {
+      const instance = instances[i];
+      if (!instance) {
+        continue;
+      }
+      const instanceId = `${itemConfig.name.toLowerCase()}_instance_${i + 1}`;
+      if (itemConfig.collectible) {
+        this.createCollectibleInstance(instanceId, instance, itemConfig, environmentName);
+      } else {
+        this.createPhysicsInstance(instanceId, instance, itemConfig, environmentName);
+      }
+    }
   }
 
   private static async ensureCollectionSound(): Promise<void> {
@@ -362,6 +413,17 @@ export class CollectiblesManager {
         }
       }
 
+      // Cache world extents so collection triggers at the item surface,
+      // not only within a fixed radius of its origin. Large items would
+      // otherwise be uncollectible: their origin sits farther than the
+      // legacy reach from anywhere the capsule can stand.
+      meshInstance.computeWorldMatrix(true);
+      const itemBox = meshInstance.getBoundingInfo().boundingBox;
+      this.collectionExtents.set(id, {
+        horizontal: Math.max(itemBox.extendSizeWorld.x, itemBox.extendSizeWorld.z),
+        vertical: itemBox.extendSizeWorld.y
+      });
+
       // Store references
       this.collectibles.set(id, meshInstance);
       this.collectibleBodies.set(id, physicsAggregate);
@@ -547,18 +609,27 @@ export class CollectiblesManager {
   private static checkCollisions(): void {
     if (!this.characterController) return;
 
-    const characterPosition = this.characterController.getDisplayCapsule().position;
-    const collectionRadius = 1.5; // Default collection radius
-    const collectionRadiusSquared = collectionRadius * collectionRadius;
+    const capsule = this.characterController.getDisplayCapsule();
+    const characterPosition = capsule.position;
+    const capsuleBox = capsule.getBoundingInfo().boundingBox;
+    const capsuleRadius = capsuleBox.extendSizeWorld.x;
+    const capsuleHalfHeight = capsuleBox.extendSizeWorld.y;
 
     for (const [id, collectible] of this.collectibles) {
       if (this.collectedItems.has(id)) continue;
 
-      const distanceSquared = BABYLON.Vector3.DistanceSquared(
-        characterPosition,
-        collectible.position
+      const extents = this.collectionExtents.get(id);
+      const horizontalReach = Math.max(
+        this.MIN_COLLECTION_RADIUS,
+        (extents?.horizontal ?? 0) + capsuleRadius
       );
-      if (distanceSquared < collectionRadiusSquared) {
+      const verticalReach = extents
+        ? extents.vertical + capsuleHalfHeight
+        : this.MIN_COLLECTION_RADIUS;
+      const dx = characterPosition.x - collectible.position.x;
+      const dz = characterPosition.z - collectible.position.z;
+      const dy = Math.abs(characterPosition.y - collectible.position.y);
+      if (dx * dx + dz * dz < horizontalReach * horizontalReach && dy < verticalReach) {
         this.collectItem(id);
       }
     }
@@ -1035,6 +1106,7 @@ export class CollectiblesManager {
       }
       mesh.dispose();
       this.collectibles.delete(collectibleId);
+      this.collectionExtents.delete(collectibleId);
     }
   }
 
@@ -1097,6 +1169,7 @@ export class CollectiblesManager {
     this.collectibles.clear();
     this.collectibleBodies.clear();
     this.itemConfigs.clear();
+    this.collectionExtents.clear();
     this.collectedItems.clear();
 
     // Stop and dispose any active particle systems from collection effects

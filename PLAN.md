@@ -820,6 +820,15 @@ Phase 3: ScatterManager extraction and the Sigma Scattering Algorithm.
       pose reapply, and environment-switch reseed.
       Verify non-owners stay ANIMATED and only pos/rot rows publish.
 
+- [ ] 3.6 Scatter collectibles.
+      Same ItemConfig and ItemInstance params as authored items, minus
+      instances, position, and rotation: the engine owns placement and
+      orientation. Count, height, slope, alignment, penetration, and
+      floatHeight (bottom above ground, default 0) are scatter params.
+      Deterministic per seed and item name; identical instance ids and
+      poses on every client. Spawning reuses the authored-item path.
+      Verify Forest crystals hover, spin, collect, and credit.
+
 Phase 4: Water bodies.
 
 - [ ] 4.1 Add body registry and config parsing.

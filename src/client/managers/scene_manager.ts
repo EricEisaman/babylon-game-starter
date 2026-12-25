@@ -810,7 +810,7 @@ export class SceneManager {
 
   public async setupEnvironmentItems(): Promise<void> {
     const environment = ASSETS.ENVIRONMENTS.find((env) => env.name === this.currentEnvironment);
-    if (environment?.items) {
+    if (environment?.items || environment?.scatter?.collectibles?.length) {
       try {
         await CollectiblesManager.setupEnvironmentItems(environment);
       } catch {

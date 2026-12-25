@@ -1,11 +1,11 @@
 // ============================================================================
 // SCATTER TYPE DEFINITIONS
-// Trees, rocks, boulders, URL models, and later grass on procedural terrain.
+// Trees, rocks, boulders, URL models, collectibles, and later grass.
 // Opt-in per environment. Config surface for the Sigma Scattering Algorithm.
 // Defaults live in config/assets.ts.
 // ============================================================================
 
-import type { ColliderType } from './environment';
+import type { ColliderType, ItemConfig, ItemInstance } from './environment';
 
 export interface ScatterKindConfig {
   /**
@@ -81,6 +81,46 @@ export interface ScatterModelConfig extends ScatterObjectConfig {
   readonly url: string;
 }
 
+/**
+ * Collectible instance template: every ItemInstance parameter except
+ * position and rotation, which the scattering engine owns.
+ */
+export type ScatterItemTemplate = Omit<ItemInstance, 'position' | 'rotation'>;
+
+/**
+ * Scattered collectible. `item` carries every ItemConfig parameter except
+ * instances; `instance` carries every ItemInstance parameter except
+ * position and rotation. The engine generates deterministic placements and
+ * orientations, then CollectiblesManager spawns them through the exact
+ * authored-item path: collection, physics, effects, behaviors, inventory,
+ * credits, and multiplayer registration are identical.
+ */
+export interface ScatterCollectibleConfig {
+  readonly item: Omit<ItemConfig, 'instances'>;
+  readonly instance: ScatterItemTemplate;
+  /** Absolute instance count. Default in SCATTER_COLLECTIBLE_DEFAULTS. */
+  readonly count?: number;
+  /** Terrain height above the water level, in meters. */
+  readonly minHeight?: number;
+  readonly maxHeight?: number;
+  /** Max terrain rise over 1m. */
+  readonly maxSlope?: number;
+  /** Default vertical. Terrain-normal tilts the item with the slope. */
+  readonly alignment?: ScatterAlignment;
+  /**
+   * Seeded sink depth range in meters along the placement up axis,
+   * subtracted from floatHeight. Default [0, 0].
+   */
+  readonly penetration?: readonly [number, number];
+  /**
+   * How far the bottom of the item floats above the ground, in meters,
+   * along the placement up axis. Default 0: the bottom rests on the
+   * terrain. Massless collectibles hover and spin at this height;
+   * massful ones spawn here and settle under physics.
+   */
+  readonly floatHeight?: number;
+}
+
 export interface ScatterConfig {
   /** Default seed reproduces current placement. */
   readonly seed?: number;
@@ -88,6 +128,7 @@ export interface ScatterConfig {
   readonly rocks?: ScatterKindConfig | false;
   readonly boulders?: BoulderConfig | false;
   readonly models?: readonly ScatterModelConfig[];
+  readonly collectibles?: readonly ScatterCollectibleConfig[];
   readonly grass?: ScatterKindConfig | false;
 }
 

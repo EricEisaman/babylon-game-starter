@@ -11,7 +11,12 @@ import type { Character } from '../types/character';
 import type { EffectType } from '../types/effects';
 import type { Environment, LightmappedMesh, PhysicsObject } from '../types/environment';
 import type { LightingDefaults } from '../types/lighting';
-import type { BoulderConfig, ScatterConfig, ScatterModelConfig } from '../types/scatter';
+import type {
+  BoulderConfig,
+  ScatterCollectibleConfig,
+  ScatterConfig,
+  ScatterModelConfig
+} from '../types/scatter';
 import type { SkyDefaults } from '../types/sky';
 import type { EnvironmentStateEventsConfig, SoundEffectGains } from '../types/state_events';
 import type { HeightmapTerrainConfig, LakeTerrainConfig } from '../types/terrain';
@@ -50,6 +55,19 @@ export const SCATTER_DEFAULTS = {
   boulders: false,
   grass: false
 } as const satisfies ScatterConfig;
+
+/** Collectible defaults, merged per declared scattered collectible. */
+export const SCATTER_COLLECTIBLE_DEFAULTS = {
+  count: 16,
+  minHeight: 0,
+  maxSlope: 1,
+  alignment: 'vertical',
+  penetration: [0, 0],
+  floatHeight: 0
+} as const satisfies Pick<
+  ScatterCollectibleConfig,
+  'count' | 'minHeight' | 'maxSlope' | 'alignment' | 'penetration' | 'floatHeight'
+>;
 
 /** Boulder defaults, merged only when an environment declares boulders. */
 export const SCATTER_BOULDER_DEFAULTS = {
@@ -1222,7 +1240,32 @@ export const ASSETS = {
           }
         }
       },
-      scatter: { seed: 1, trees: {}, rocks: {} },
+      scatter: {
+        seed: 1,
+        trees: {},
+        rocks: {},
+        collectibles: [
+          {
+            item: {
+              name: 'Glowing Gem',
+              url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/items/gems/glowing_gem.glb',
+              collectible: true,
+              creditValue: 10,
+              minImpulseForCollection: 0.2
+            },
+            instance: {
+              scale: 0.01,
+              mass: 0,
+              instanceName: 'scattered-gem',
+              effect: 'GLOW' satisfies EffectType
+            },
+            count: 100,
+            minHeight: 0.25,
+            maxSlope: 0.75,
+            floatHeight: 0.5
+          }
+        ]
+      },
       water: [{ name: 'lake' }],
       underwater: { lensEffect: true },
       lightmap: '',
