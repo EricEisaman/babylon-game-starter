@@ -1117,7 +1117,18 @@ export const ASSETS = {
       name: 'Forest',
       isDefault: true,
       model: '', // unused with procedural terrain
-      terrain: { type: 'lake' },
+      terrain: {
+        type: 'lake',
+        seed: 1,
+        mountains: true,
+        textures: {
+          ground:
+            'https://raw.githubusercontent.com/EricEisaman/assets/main/images/textures/rocky_trail_1k.blend/textures/rocky_trail_diff_1k.jpg',
+          sand: {
+            url: 'https://raw.githubusercontent.com/EricEisaman/assets/main/images/textures/rocky_trail_1k.blend/textures/rocky_trail_diff_1k.jpg'
+          }
+        }
+      },
       scatter: { seed: 1, trees: {}, rocks: {} },
       water: [{ name: 'lake' }],
       underwater: {},
