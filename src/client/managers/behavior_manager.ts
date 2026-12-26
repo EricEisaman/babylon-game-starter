@@ -488,8 +488,7 @@ export class BehaviorManager {
   /**
    * Executes an action for a behavior instance
    */
-  private static executeAction(instance: BehaviorInstance, action: BehaviorAction): void {
-    void instance;
+  private static executeAction(_instance: BehaviorInstance, action: BehaviorAction): void {
     if (action.actionType === 'adjustCredits') {
       this.creditHandlers?.adjustCredits(action.amount);
     } else if (action.actionType === 'portal') {
