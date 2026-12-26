@@ -9,6 +9,7 @@ import { disposeImportedLights } from '../utils/engine_lights';
 import { deserializeQuaternion } from '../utils/multiplayer_serialization';
 import { fixParticleSystemTexture } from '../utils/particle_texture_url';
 
+import { LightingManager } from './lighting_manager';
 import { NodeMaterialManager } from './node_material_manager';
 
 import type { Character } from '../types/character';
@@ -167,6 +168,8 @@ async function importRemoteCharacter(
   }
 
   await NodeMaterialManager.processImportResult(result);
+  /** Per-character directLight and imageBasedLight, same as local load. */
+  LightingManager.applyCharacterMaterialLighting(character, result.meshes);
   await scene.whenReadyAsync();
 
   /** Same root pick as {@link CharacterLoader.loadCharacter} (`meshes[0]`). */

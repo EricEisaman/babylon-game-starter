@@ -93,8 +93,7 @@ export class MultiplayerManager {
   private unsubscribers: (() => void)[] = [];
   private characterStateForbiddenLogged = false;
 
-  constructor(config?: MultiplayerManagerConfig) {
-    void config;
+  constructor(_config?: MultiplayerManagerConfig) {
     this.datastarClient = getDatastarClient();
     this.setupEventListeners();
   }

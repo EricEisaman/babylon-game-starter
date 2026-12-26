@@ -10,6 +10,8 @@ export interface ScenePerformanceStatsInput {
   readonly materials: { readonly length: number };
   readonly textures: { readonly length: number };
   readonly transformNodes: { readonly length: number };
+  readonly cameras: { readonly length: number };
+  readonly customRenderTargets: readonly { readonly name: string }[];
 }
 
 export interface ScenePerformanceStats {
@@ -27,6 +29,9 @@ export interface ScenePerformanceStats {
   readonly materialCount: number;
   readonly textureCount: number;
   readonly transformNodeCount: number;
+  readonly cameraCount: number;
+  /** Names of scene.customRenderTargets; each one is an extra scene pass. */
+  readonly renderTargetNames: readonly string[];
 }
 
 export interface CollectScenePerformanceStatsContext {
@@ -59,7 +64,9 @@ export function collectScenePerformanceStats(
     skeletonCount: scene.skeletons.length,
     materialCount: scene.materials.length,
     textureCount: scene.textures.length,
-    transformNodeCount: scene.transformNodes.length
+    transformNodeCount: scene.transformNodes.length,
+    cameraCount: scene.cameras.length,
+    renderTargetNames: scene.customRenderTargets.map((target) => target.name)
   };
 }
 
@@ -76,5 +83,5 @@ export function formatScenePerformanceStats(stats: ScenePerformanceStats): strin
     stats.characterName !== undefined && stats.characterName !== ''
       ? ` character=${JSON.stringify(stats.characterName)}`
       : '';
-  return `[ScenePerf]${env}${character}${at} meshes=${stats.meshCount} lights=${stats.lightCount} particles=${stats.particleSystemCount} animGroups=${stats.animationGroupCount} skeletons=${stats.skeletonCount} materials=${stats.materialCount} textures=${stats.textureCount} transformNodes=${stats.transformNodeCount}`;
+  return `[ScenePerf]${env}${character}${at} meshes=${stats.meshCount} lights=${stats.lightCount} particles=${stats.particleSystemCount} animGroups=${stats.animationGroupCount} skeletons=${stats.skeletonCount} materials=${stats.materialCount} textures=${stats.textureCount} transformNodes=${stats.transformNodeCount} cameras=${stats.cameraCount} renderTargets=[${stats.renderTargetNames.join(',')}]`;
 }

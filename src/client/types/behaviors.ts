@@ -7,8 +7,7 @@
  * Controls how frequently trigger conditions are evaluated
  */
 export type CheckPeriod =
-  | { readonly type: 'everyFrame' }
-  | { readonly type: 'interval'; readonly milliseconds: number };
+  { readonly type: 'everyFrame' } | { readonly type: 'interval'; readonly milliseconds: number };
 
 /**
  * Union type for behavior kinds

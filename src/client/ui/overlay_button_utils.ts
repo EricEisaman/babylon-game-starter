@@ -1,5 +1,5 @@
 // ============================================================================
-// OVERLAY BUTTON UTILITIES (settings / inventory corner controls)
+// OVERLAY BUTTON UTILITIES (corner controls)
 // ============================================================================
 
 import { MOBILE_CONTROLS } from '../config/mobile_controls';
@@ -14,11 +14,16 @@ export type OverlayCorner = 'bottom-left' | 'bottom-right';
 /** Bottom-left stack: chat above settings. */
 export type OverlayBottomLeftSlot = 'chat' | 'settings';
 
+/** Bottom-right stack: fullscreen above inventory. */
+export type OverlayBottomRightSlot = 'fullscreen' | 'inventory';
+
+export type OverlaySlot = OverlayBottomLeftSlot | OverlayBottomRightSlot;
+
 export interface OverlayButtonStyleOptions {
   corner: OverlayCorner;
   zIndex: number;
-  /** When `corner` is bottom-left, places chat above settings. */
-  bottomLeftSlot?: OverlayBottomLeftSlot;
+  /** Stack slot within the corner. Defaults to settings (bottom-left) or inventory (bottom-right). */
+  slot?: OverlaySlot;
 }
 
 export interface OverlayButtonLayout {
@@ -74,30 +79,36 @@ export function bindOverlayPanelViewport(panel: HTMLElement): () => void {
 
 export function getOverlayButtonLayout(
   corner: OverlayCorner,
-  bottomLeftSlot: OverlayBottomLeftSlot = 'settings'
+  slot?: OverlaySlot
 ): OverlayButtonLayout {
   const margin = DESKTOP_CORNER_INSET;
-  const stackedOffset = bottomLeftSlot === 'chat' ? OVERLAY_BUTTON_SIZE + 12 : 0;
+  const resolvedSlot = slot ?? (corner === 'bottom-left' ? 'settings' : 'inventory');
+  const stackedOffset =
+    resolvedSlot === 'chat' || resolvedSlot === 'fullscreen' ? OVERLAY_BUTTON_SIZE + 12 : 0;
 
   if (shouldUseMobileOverlayLayout()) {
     if (corner === 'bottom-left') {
-      const slot =
-        bottomLeftSlot === 'chat' ? MOBILE_CONTROLS.OVERLAY.CHAT : MOBILE_CONTROLS.OVERLAY.SETTINGS;
+      const mobileSlot =
+        resolvedSlot === 'chat' ? MOBILE_CONTROLS.OVERLAY.CHAT : MOBILE_CONTROLS.OVERLAY.SETTINGS;
       return {
-        bottom: slot.BOTTOM,
-        left: slot.LEFT
+        bottom: mobileSlot.BOTTOM,
+        left: mobileSlot.LEFT
       };
     }
+    const mobileSlot =
+      resolvedSlot === 'fullscreen'
+        ? MOBILE_CONTROLS.OVERLAY.FULLSCREEN
+        : MOBILE_CONTROLS.OVERLAY.INVENTORY;
     return {
-      bottom: MOBILE_CONTROLS.OVERLAY.INVENTORY.BOTTOM,
-      right: MOBILE_CONTROLS.OVERLAY.INVENTORY.RIGHT
+      bottom: mobileSlot.BOTTOM,
+      right: mobileSlot.RIGHT
     };
   }
 
   if (corner === 'bottom-left') {
     return { bottom: margin + stackedOffset, left: margin };
   }
-  return { bottom: margin, right: margin };
+  return { bottom: margin + stackedOffset, right: margin };
 }
 
 function layoutToCss(layout: OverlayButtonLayout): string {
@@ -121,7 +132,7 @@ export function applyOverlayButtonBaseStyles(
   el: HTMLElement,
   options: OverlayButtonStyleOptions
 ): void {
-  const layout = getOverlayButtonLayout(options.corner, options.bottomLeftSlot);
+  const layout = getOverlayButtonLayout(options.corner, options.slot);
   const positionCss = layoutToCss(layout);
   const zIndex = shouldUseMobileOverlayLayout() ? MOBILE_CONTROLS.OVERLAY_Z_INDEX : options.zIndex;
 
@@ -152,9 +163,9 @@ export function applyOverlayButtonBaseStyles(
 export function repositionOverlayButton(
   el: HTMLElement,
   corner: OverlayCorner,
-  bottomLeftSlot: OverlayBottomLeftSlot = 'settings'
+  slot?: OverlaySlot
 ): void {
-  const layout = getOverlayButtonLayout(corner, bottomLeftSlot);
+  const layout = getOverlayButtonLayout(corner, slot);
   el.style.top = '';
   el.style.bottom = layout.bottom != null ? `${layout.bottom}px` : '';
   el.style.left = layout.left != null ? `${layout.left}px` : '';
@@ -178,9 +189,11 @@ function syncCornerOverlayTriggers(): void {
   const showTriggers = !settingsPanelOpen && !inventoryPanelOpen && !chatPanelOpen;
   const settings = document.getElementById('settings-button');
   const chat = document.getElementById('chat-button');
+  const fullscreen = document.getElementById('fullscreen-button');
   const inventory = document.getElementById('inventory-button');
   setOverlayTriggerVisible(settings instanceof HTMLElement ? settings : null, showTriggers);
   setOverlayTriggerVisible(chat instanceof HTMLElement ? chat : null, showTriggers);
+  setOverlayTriggerVisible(fullscreen instanceof HTMLElement ? fullscreen : null, showTriggers);
   setOverlayTriggerVisible(inventory instanceof HTMLElement ? inventory : null, showTriggers);
   if (showTriggers) {
     repositionAllOverlayButtons();
@@ -217,7 +230,7 @@ export function onOtherOverlayPanelOpening(
   };
 }
 
-/** Call when settings panel opens or closes. Hides both gear and backpack while any panel is open. */
+/** Call when settings panel opens or closes. Hides corner triggers while any panel is open. */
 export function setSettingsPanelOpen(open: boolean): void {
   settingsPanelOpen = open;
   syncCornerOverlayTriggers();
@@ -238,6 +251,7 @@ export function setChatPanelOpen(open: boolean): void {
 export function repositionAllOverlayButtons(): void {
   const settings = document.getElementById('settings-button');
   const chat = document.getElementById('chat-button');
+  const fullscreen = document.getElementById('fullscreen-button');
   const inventory = document.getElementById('inventory-button');
   if (chat instanceof HTMLElement) {
     repositionOverlayButton(chat, 'bottom-left', 'chat');
@@ -245,8 +259,11 @@ export function repositionAllOverlayButtons(): void {
   if (settings instanceof HTMLElement) {
     repositionOverlayButton(settings, 'bottom-left', 'settings');
   }
+  if (fullscreen instanceof HTMLElement) {
+    repositionOverlayButton(fullscreen, 'bottom-right', 'fullscreen');
+  }
   if (inventory instanceof HTMLElement) {
-    repositionOverlayButton(inventory, 'bottom-right');
+    repositionOverlayButton(inventory, 'bottom-right', 'inventory');
   }
 }
 
