@@ -14,6 +14,7 @@ import {
 } from '../utils/scene_perf_console_stamp';
 
 import { AudioManager } from './audio_manager';
+import { LightingManager } from './lighting_manager';
 import { NodeMaterialManager } from './node_material_manager';
 import { VisualEffectsManager } from './visual_effects_manager';
 
@@ -119,6 +120,8 @@ export class CharacterLoader {
 
         // Process node materials for character meshes
         await NodeMaterialManager.processImportResult(result);
+
+        LightingManager.applyCharacterMaterialLighting(character, result.meshes);
 
         // Rename the root node to "player" for better organization
         if (result.meshes.length > 0) {
@@ -258,6 +261,7 @@ export class CharacterLoader {
     cachedMeshes.forEach((mesh) => {
       mesh.setEnabled(true);
     });
+    LightingManager.applyCharacterMaterialLighting(character, cachedMeshes);
 
     this.currentCharacterName = character.name;
     const rootCached = cachedMeshes[0];
