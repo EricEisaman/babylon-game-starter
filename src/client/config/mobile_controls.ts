@@ -42,7 +42,7 @@ export const MOBILE_CONTROLS = {
       RIGHT: EDGE_INSET
     }
   },
-  /** Chat / settings / inventory sit above gameplay controls (no overlap with joystick or actions). */
+  /** Chat / settings / fullscreen / inventory sit above gameplay controls (no overlap with joystick or actions). */
   OVERLAY: {
     CHAT: {
       BOTTOM:
@@ -52,6 +52,16 @@ export const MOBILE_CONTROLS = {
     SETTINGS: {
       BOTTOM: EDGE_INSET + JOYSTICK_DIAMETER + OVERLAY_GAP,
       LEFT: EDGE_INSET
+    },
+    FULLSCREEN: {
+      BOTTOM:
+        EDGE_INSET +
+        BUTTON_SIZE * 2 +
+        BUTTON_SPACING +
+        OVERLAY_GAP +
+        OVERLAY_BUTTON_SIZE +
+        OVERLAY_BUTTON_GAP,
+      RIGHT: EDGE_INSET
     },
     INVENTORY: {
       BOTTOM: EDGE_INSET + BUTTON_SIZE * 2 + BUTTON_SPACING + OVERLAY_GAP,

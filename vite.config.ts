@@ -182,7 +182,7 @@ export default defineConfig(async () => {
                 globIgnores: ['**/playground.json', '**/playground/**'],
                 navigateFallback: 'index.html',
                 navigateFallbackDenylist: [/^\/api\//, new RegExp(`^${escapedChatProxyPrefix}/`)],
-                maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
+                maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
                 cleanupOutdatedCaches: true,
                 runtimeCaching: cacheFirstRuntime
               },

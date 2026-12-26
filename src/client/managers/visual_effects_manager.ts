@@ -21,8 +21,7 @@ export interface CreateParticleSystemOptions {
  * Result type for glow effect operations
  */
 export type GlowResult =
-  | { success: true; material: null }
-  | { success: false; error: string; details?: string };
+  { success: true; material: null } | { success: false; error: string; details?: string };
 
 export class VisualEffectsManager {
   private static activeParticleSystems = new Map<string, BABYLON.IParticleSystem>();

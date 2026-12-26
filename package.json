@@ -22,6 +22,7 @@
     "export:playground": "node scripts/generate-playground-json.mjs && node scripts/check-playground-export.mjs",
     "export:playground:webgpu": "node scripts/generate-playground-json.mjs --engine=WebGPU && node scripts/check-playground-export.mjs --engine=WebGPU",
     "check:playground": "node scripts/check-playground-export.mjs",
+    "playground:validator": "node scripts/validate-playground.mjs",
     "generate:pwa-assets": "node scripts/generate-pwa-assets.mjs",
     "social:test": "npm run build && PLAYWRIGHT_BROWSERS_PATH=0 node scripts/check-social-meta.mjs",
     "pwa:test": "npm run build && node scripts/check-pwa.mjs",
