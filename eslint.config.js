@@ -17,6 +17,7 @@ const relaxedForBabylon = {
   '@typescript-eslint/no-unsafe-call': 'off',
   '@typescript-eslint/no-unsafe-return': 'off',
   '@typescript-eslint/no-unsafe-argument': 'off',
+  '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
   '@typescript-eslint/restrict-template-expressions': 'off',
   '@typescript-eslint/no-explicit-any': 'error',
   '@typescript-eslint/no-unnecessary-type-parameters': 'warn',
@@ -62,6 +63,7 @@ export default tseslint.config(
         'error',
         {
           args: 'all',
+          argsIgnorePattern: '^_',
           caughtErrors: 'none',
           ignoreRestSiblings: true
         }

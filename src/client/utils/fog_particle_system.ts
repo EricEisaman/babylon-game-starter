@@ -116,9 +116,7 @@ function createVoronoiPositionGenerator(
   sites: readonly BABYLON.Vector2[],
   random: () => number
 ): (index: number, particle: BABYLON.Particle, out: BABYLON.Vector3) => void {
-  return (index: number, particle: BABYLON.Particle, out: BABYLON.Vector3) => {
-    void index;
-    void particle;
+  return (_index: number, _particle: BABYLON.Particle, out: BABYLON.Vector3) => {
     let position = center.clone();
     let attempts = 0;
 
