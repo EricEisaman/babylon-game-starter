@@ -78,7 +78,7 @@ export class ScatterManager {
   private static applied = false;
 
   public static initialize(scene: BABYLON.Scene): void {
-    this.scene = scene as unknown as Scene;
+    this.scene = scene;
   }
 
   public static isApplied(): boolean {

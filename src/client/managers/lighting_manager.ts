@@ -168,8 +168,8 @@ export class LightingManager {
   private static previousImageProcessing: PreviousImageProcessing | null = null;
 
   public static initialize(scene: BABYLON.Scene, camera?: BABYLON.Camera): void {
-    this.scene = scene as unknown as BABYLON.Scene;
-    this.camera = (camera ?? scene.activeCamera ?? null) as unknown as Camera | null;
+    this.scene = scene;
+    this.camera = camera ?? scene.activeCamera ?? null;
     this.defaultLight ??= new HemisphericLight('light', Vector3.Up(), this.scene);
     if (this.updateObserver) {
       return;
@@ -180,7 +180,7 @@ export class LightingManager {
   }
 
   public static setCamera(camera: BABYLON.Camera | null): void {
-    this.camera = (camera ?? null) as unknown as Camera | null;
+    this.camera = camera ?? null;
   }
 
   /**
@@ -219,7 +219,7 @@ export class LightingManager {
     this.authoredLights = this.createAuthoredLights(environment.lights ?? []);
     this.rigApplied = rig;
     this.defaultLight?.setEnabled(!rig && this.authoredLights.length === 0);
-    markSceneMaterialsLightDirty(scene as unknown as BABYLON.Scene);
+    markSceneMaterialsLightDirty(scene);
   }
 
   /**
@@ -282,7 +282,7 @@ export class LightingManager {
     for (const light of orphanLights) {
       light.dispose();
     }
-    markSceneMaterialsLightDirty(scene as unknown as BABYLON.Scene);
+    markSceneMaterialsLightDirty(scene);
   }
 
   public static dispose(): void {
@@ -964,7 +964,7 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 function vector(value: BABYLON.Vector3): BABYLON.Vector3 {
-  return value as unknown as BABYLON.Vector3;
+  return value;
 }
 
 function color(value: BABYLON.Color3): BABYLON.Color3 {

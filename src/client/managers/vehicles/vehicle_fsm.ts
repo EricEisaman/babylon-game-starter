@@ -93,8 +93,7 @@ export function createVehicleFsm(name: string, nowMs: number): VehicleFsm {
           to: 'near',
           event: 'enterProximity',
           when: ({ snapshot }) =>
-            snapshot.context.distanceMeters <=
-            VEHICLES_CONFIG.boat.possession.enterRadiusMeters
+            snapshot.context.distanceMeters <= VEHICLES_CONFIG.boat.possession.enterRadiusMeters
         },
         {
           region: 'proximity',

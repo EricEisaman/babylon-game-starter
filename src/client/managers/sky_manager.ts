@@ -41,7 +41,7 @@ export class SkyManager {
 
   public static initialize(scene: BABYLON.Scene): void {
     this.scene = scene;
-    this.coreScene = scene as unknown as BABYLON.Scene;
+    this.coreScene = scene;
   }
 
   public static getAtmosphere(): AtmosphereState {
@@ -103,7 +103,7 @@ export class SkyManager {
 
     this.atmosphere = {
       kind,
-      mesh: (this.proceduralMesh as unknown as BABYLON.Mesh | null) ?? this.authoredMesh,
+      mesh: this.proceduralMesh ?? this.authoredMesh,
       environmentTexture: this.environmentTexture
     };
     return this.atmosphere;

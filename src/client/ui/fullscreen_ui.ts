@@ -3,6 +3,7 @@
 // ============================================================================
 
 import { CONFIG } from '../config/game_config';
+
 import {
   applyOverlayButtonBaseStyles,
   bindOverlayPressFeedback,
@@ -10,6 +11,7 @@ import {
   bindPreventTextSelection,
   repositionOverlayButton
 } from './overlay_button_utils';
+
 import type { OverlayToggleBinding } from './overlay_button_utils';
 
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
