@@ -28,6 +28,7 @@ import {
   setSimulationQueryOverride
 } from './simulation/simulation_bootstrap';
 import { ChatUI } from './ui/chat_ui';
+import { FullscreenUI } from './ui/fullscreen_ui';
 import { InventoryUI } from './ui/inventory_ui';
 import { SettingsUI } from './ui/settings_ui';
 import { isChatUiVisible, loadChatConfig } from './utils/chat_config';
@@ -44,6 +45,7 @@ function cleanupUI(): void {
   HUDManager.cleanup();
   SettingsUI.cleanup();
   InventoryUI.cleanup();
+  FullscreenUI.cleanup();
   ChatUI.cleanup();
   OverlayManager.dispose();
 }
@@ -93,6 +95,9 @@ class Playground {
 
     // Initialize inventory UI with scene manager
     InventoryUI.initialize(canvas, sceneManager);
+
+    // Initialize fullscreen button above the inventory button
+    FullscreenUI.initialize();
 
     void loadChatConfig().then(() => {
       if (isChatUiVisible()) {

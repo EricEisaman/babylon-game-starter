@@ -285,10 +285,13 @@ export async function initMultiplayerAfterCharacterReady(
         // update (handlers.go handleItemStateUpdate). Dropping server-stamped self rows
         // prevents the broken feedback loop where a kinematic body keeps re-applying its
         // own sampled transform back onto itself.
-        if (selfId && st.ownerClientId === selfId) {
+        // Collection state is not a pose: never skip it for self/owner rows, or a
+        // collector or env-authority re-entering the env respawns collected items
+        // and republishes them as uncollected. Pose rows keep both skips.
+        if (!st.isCollected && selfId && st.ownerClientId === selfId) {
           continue;
         }
-        if (authorityTracker.isOwnedBySelf(st.instanceId)) {
+        if (!st.isCollected && authorityTracker.isOwnedBySelf(st.instanceId)) {
           continue;
         }
         if (st.itemName === ENV_PHYSICS_ITEM_MARKER) {
