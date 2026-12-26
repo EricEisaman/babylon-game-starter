@@ -238,10 +238,18 @@ export class AudioManager {
    * @param ambientSounds The ambient sound configurations
    */
   public static async setupAmbientSounds(
-    ambientSounds: readonly AmbientSoundConfig[]
+    ambientSounds: readonly AmbientSoundConfig[],
+    listenerNode?: BABYLON.Node | null
   ): Promise<void> {
     // Remove existing ambient sounds
     this.removeAmbientSounds();
+
+    // Positional ambience is heard from the camera; without an attached
+    // listener it stays at the origin regardless of emitter position.
+    if (listenerNode) {
+      const audioEngine = await this.ensureAudioEngine();
+      audioEngine?.listener.attach(listenerNode);
+    }
 
     // Create new ambient sounds
     for (const [index, config] of ambientSounds.entries()) {
@@ -251,12 +259,14 @@ export class AudioManager {
         loop: true,
         volume: config.volume,
         autoplay: true,
-        spatialSound: positional,
+        spatialEnabled: positional,
         ...(positional
           ? {
-              position: config.position,
-              maxDistance: config.maxDistance ?? 40,
-              rolloffFactor: config.rollOff ?? 2
+              spatialPosition: config.position,
+              spatialDistanceModel: 'inverse',
+              spatialMinDistance: config.minDistance ?? 1,
+              spatialRolloffFactor: config.rollOff ?? 1,
+              spatialMaxDistance: config.maxDistance ?? 10000
             }
           : {})
       });

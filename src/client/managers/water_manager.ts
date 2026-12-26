@@ -92,6 +92,16 @@ function collectNumericParameters(): Record<string, number> {
   return out;
 }
 
+/** Driving hull state fed to the LakeWake field each frame (D3). */
+export interface BoatWakePose {
+  x: number;
+  z: number;
+  yaw: number;
+  speed: number;
+  throttle: number;
+  kayak: boolean;
+}
+
 export class WaterManager {
   public static readonly managerName = 'water';
   private static scene: Scene | null = null;
@@ -122,8 +132,8 @@ export class WaterManager {
   private static waterApplied = false;
 
   public static initialize(scene: BABYLON.Scene, camera?: BABYLON.Camera): void {
-    this.scene = scene as unknown as Scene;
-    this.camera = (camera ?? scene.activeCamera ?? null) as unknown as Camera | null;
+    this.scene = scene;
+    this.camera = camera ?? scene.activeCamera ?? null;
     if (this.updateObserver) {
       return;
     }
@@ -133,7 +143,7 @@ export class WaterManager {
   }
 
   public static setCamera(camera: BABYLON.Camera | null): void {
-    this.camera = (camera ?? null) as unknown as Camera | null;
+    this.camera = camera ?? null;
   }
 
   public static isApplied(): boolean {
@@ -650,6 +660,7 @@ export class WaterManager {
     this.shaderRegistry.setUniforms({
       surfaceAtlas: this.lakeSurfaceAtlas,
       wakeMap: this.lakeWake?.getTexture() ?? undefined,
+      wakeRegion: this.lakeWake?.getRegion(),
       refractionTexture: this.lakeRefractionTarget,
       refractionDepth,
       reflectionTexture: this.lakeReflectionTarget,
@@ -816,6 +827,29 @@ export class WaterManager {
       return LightingManager.getParameter(key) ?? this.parameterState[key];
     }
     return this.parameterState[key];
+  }
+
+  /**
+   * D3 wake emission: advance the LakeWake field from the driving hull pose
+   * and publish its region. VehiclesManager owns pose, speed, and throttle;
+   * this manager owns the simulation and shader uniforms. A zero
+   * speed/throttle pose keeps foam dispersing after exit instead of
+   * freezing in place. No-op where the lake profile (and wake) is absent.
+   */
+  public static updateBoatWake(deltaTime: number, pose: BoatWakePose): void {
+    if (!this.lakeWake || !this.shaderRegistry) {
+      return;
+    }
+    this.lakeWake.update(
+      deltaTime,
+      pose.x,
+      pose.z,
+      pose.yaw,
+      pose.speed,
+      pose.throttle,
+      pose.kayak
+    );
+    this.shaderRegistry.setUniform('wakeRegion', this.lakeWake.getRegion());
   }
 
   public static getElapsedTime(): number {

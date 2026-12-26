@@ -108,8 +108,10 @@ export interface AmbientSoundConfig {
   readonly positional?: boolean;
   /** Required when positional; ignored when `positional` is false. */
   readonly position?: BABYLON.Vector3;
-  readonly rollOff?: number; // Defaults to 2, positional only
-  readonly maxDistance?: number; // Defaults to 40, positional only
+  readonly rollOff?: number; // Defaults to 1, positional only
+  /** Distance where falloff starts; full volume inside it. Defaults to 1. */
+  readonly minDistance?: number;
+  readonly maxDistance?: number; // Linear distance model only, positional only
   /**
    * Volume forced while the camera is underwater, restored to `volume`
    * above the surface. Omit to leave the sound unchanged underwater.

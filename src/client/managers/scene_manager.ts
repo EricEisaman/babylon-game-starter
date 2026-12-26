@@ -318,7 +318,7 @@ export class SceneManager {
         await this.loadSplatEnvironment(environment);
       } else {
         const result = await BABYLON.ImportMeshAsync(environment.model, this.scene);
-        importedMeshes = result.meshes as unknown as typeof importedMeshes;
+        importedMeshes = result.meshes;
         disposeImportedLights(result);
 
         // Process node materials for environment meshes
@@ -660,7 +660,7 @@ export class SceneManager {
       return;
     }
     try {
-      await AudioManager.setupAmbientSounds(environment.ambientSounds);
+      await AudioManager.setupAmbientSounds(environment.ambientSounds, this.camera);
     } catch {
       // Ignore ambient sound setup errors
     }
@@ -723,10 +723,7 @@ export class SceneManager {
         new HardwareScalingOptimization(0, perf.HARDWARE_SCALING_MAX, perf.HARDWARE_SCALING_STEP)
       );
       // Playground typings do not expose a stable `Scene` import; runtime `BABYLON.Scene` matches `SceneOptimizer`.
-      this.sceneOptimizer = SceneOptimizer.OptimizeAsync(
-        this.scene as unknown as Parameters<typeof SceneOptimizer.OptimizeAsync>[0],
-        opts
-      );
+      this.sceneOptimizer = SceneOptimizer.OptimizeAsync(this.scene, opts);
     }
 
     if (isViteDev()) {

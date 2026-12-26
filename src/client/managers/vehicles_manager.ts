@@ -11,7 +11,10 @@
 //     Proximity/control/drive state lives in a per-vehicle FSM
 //     (vehicles/vehicle_fsm.ts); this manager only feeds context and runs
 //     side effects from its transitions.
-// Wake emission (D3), full state reporting (D4), exit-speed gating, cooldown,
+// D3: the possessed hull feeds WaterManager.updateBoatWake each frame;
+// after exit the same hull keeps feeding zero speed/throttle so the foam
+// field disperses instead of freezing. Full state reporting (D4),
+// exit-speed gating, cooldown,
 // autonomous schedule (F), and GLB normalization (I3) remain open.
 // ============================================================================
 
@@ -27,13 +30,13 @@ import { LightingManager } from './lighting_manager';
 import { level } from './terrain/lake_world';
 import { LakeAudio, type SoundState } from './vehicles/lake_audio';
 import { LakeBoatDrive } from './vehicles/lake_boat_drive';
+import { createLakeKayak } from './vehicles/lake_kayak';
+import { createLakeLaunch, type LakeLaunchModel } from './vehicles/lake_launch';
 import {
   createVehicleFsm,
   type VehicleBlockedReason,
   type VehicleFsm
 } from './vehicles/vehicle_fsm';
-import { createLakeKayak } from './vehicles/lake_kayak';
-import { createLakeLaunch, type LakeLaunchModel } from './vehicles/lake_launch';
 import { WaterManager } from './water_manager';
 
 import type { CharacterController } from '../controllers/character_controller';
@@ -97,13 +100,15 @@ export class VehiclesManager {
   /** Edge-triggered INTERACT press awaiting the next FSM update. */
   private static pendingInteractPressed = false;
   private static possessedName: string | null = null;
+  // Hull that owns the single LakeWake field (D3); survives exit for decay.
+  private static wakeVehicleName: string | null = null;
   private static lakeAudio: LakeAudio | null = null;
   private static elapsedTime = 0;
 
   public static initialize(scene: BABYLON.Scene): void {
     // BABYLON.* and @babylonjs/core types are distinct declarations in this
     // project; same cast WaterManager.initialize uses.
-    this.scene = scene as unknown as Scene;
+    this.scene = scene;
     this.proximityObserver ??= this.scene.onBeforeRenderObservable.add(() => {
       const dt = Math.min(0.08, (this.scene?.getEngine().getDeltaTime() ?? 0) / 1000);
       this.elapsedTime += dt;
@@ -111,35 +116,33 @@ export class VehiclesManager {
       this.updateVehicles(dt);
       this.updateAudio();
     });
-    this.keyboardObserver ??= (this.scene as unknown as BABYLON.Scene).onKeyboardObservable.add(
-      (kb: BABYLON.KeyboardInfo) => {
-        // Same guard as sigma-water Home.tsx: never drive or possess while
-        // typing into a form field (chat box, settings inputs).
-        const target = kb.event.target;
-        if (
-          target instanceof HTMLElement &&
-          (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
-        ) {
-          return;
-        }
-        const key = kb.event.key.toLowerCase();
-        if (kb.type === BABYLON.KeyboardEventTypes.KEYDOWN) {
-          this.keysDown.add(key);
-          if (INPUT_KEYS.INTERACT.some((k) => k === key)) {
-            // Edge-triggered: key repeat must not toggle possession
-            // repeatedly. The vehicle FSM consumes this once per frame.
-            if (!kb.event.repeat) {
-              this.pendingInteractPressed = true;
-            }
-          } else if (this.possessedName !== null && this.isDriveKey(key)) {
-            // Drive keys must not scroll the page or trigger browser defaults.
-            kb.event.preventDefault();
-          }
-        } else if (kb.type === BABYLON.KeyboardEventTypes.KEYUP) {
-          this.keysDown.delete(key);
-        }
+    this.keyboardObserver ??= this.scene.onKeyboardObservable.add((kb: BABYLON.KeyboardInfo) => {
+      // Same guard as sigma-water Home.tsx: never drive or possess while
+      // typing into a form field (chat box, settings inputs).
+      const target = kb.event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+      ) {
+        return;
       }
-    );
+      const key = kb.event.key.toLowerCase();
+      if (kb.type === BABYLON.KeyboardEventTypes.KEYDOWN) {
+        this.keysDown.add(key);
+        if (INPUT_KEYS.INTERACT.some((k) => k === key)) {
+          // Edge-triggered: key repeat must not toggle possession
+          // repeatedly. The vehicle FSM consumes this once per frame.
+          if (!kb.event.repeat) {
+            this.pendingInteractPressed = true;
+          }
+        } else if (this.possessedName !== null && this.isDriveKey(key)) {
+          // Drive keys must not scroll the page or trigger browser defaults.
+          kb.event.preventDefault();
+        }
+      } else if (kb.type === BABYLON.KeyboardEventTypes.KEYUP) {
+        this.keysDown.delete(key);
+      }
+    });
     // Sigma-water clears held drive inputs on window blur; without this a
     // stuck key keeps the boat driving after alt-tabbing.
     window.addEventListener('blur', this.clearKeysDown);
@@ -385,9 +388,7 @@ export class VehiclesManager {
       const isKayak = vehicle.modelId === 'lakeKayak';
 
       // Drive input only reaches the hull in the possessed region.
-      const throttleInput = possessed
-        ? this.axisInput(INPUT_KEYS.FORWARD, INPUT_KEYS.BACKWARD)
-        : 0;
+      const throttleInput = possessed ? this.axisInput(INPUT_KEYS.FORWARD, INPUT_KEYS.BACKWARD) : 0;
       const steerInput = possessed ? this.axisInput(INPUT_KEYS.RIGHT, INPUT_KEYS.LEFT) : 0;
       const boost =
         possessed && INPUT_KEYS.BOOST.some((k) => this.keysDown.has(k))
@@ -419,6 +420,23 @@ export class VehiclesManager {
 
       if (applied) {
         this.applyFlotation(vehicle, state, dt);
+      }
+
+      // D3 wake emission: the single LakeWake field follows the possessed
+      // hull. After exit it keeps advancing from that hull at zero
+      // speed/throttle so existing foam disperses instead of freezing.
+      if (possessed) {
+        this.wakeVehicleName = vehicle.name;
+      }
+      if (applied && vehicle.name === this.wakeVehicleName) {
+        WaterManager.updateBoatWake(dt, {
+          x: root.position.x,
+          z: root.position.z,
+          yaw: state.headingYaw,
+          speed: possessed ? state.speed : 0,
+          throttle: possessed ? state.throttle : 0,
+          kayak: isKayak
+        });
       }
 
       vehicle.model.animate(
@@ -542,7 +560,7 @@ export class VehiclesManager {
     if (!vehicle || !state) {
       return;
     }
-    const position = camera.position as unknown as BABYLON.Vector3;
+    const position = camera.position;
     const surface = WaterManager.sampleVisibleLakeWaterHeight(position.x, position.z);
     const soundState: SoundState = {
       model: vehicle.modelId,
@@ -580,9 +598,7 @@ export class VehiclesManager {
     const controller = this.characterController;
     // CharacterController returns the global BABYLON.Vector3 declaration;
     // cast to the @babylonjs/core type DistanceSquared expects.
-    const characterPosition = controller?.getPosition() as unknown as
-      | BABYLON.Vector3
-      | undefined;
+    const characterPosition = controller?.getPosition();
     const nowMs = performance.now();
     // One press, one control transition across every vehicle.
     let interactAvailable = interactPressed;
@@ -606,8 +622,7 @@ export class VehiclesManager {
           throttleInput: this.axisInput(INPUT_KEYS.FORWARD, INPUT_KEYS.BACKWARD),
           steerInput: this.axisInput(INPUT_KEYS.RIGHT, INPUT_KEYS.LEFT),
           interactPressed: interactAvailable,
-          anotherPossessed:
-            this.possessedName !== null && this.possessedName !== vehicle.name,
+          anotherPossessed: this.possessedName !== null && this.possessedName !== vehicle.name,
           operatorAvailable: controller !== null
         },
         { operatorId: this.possessedName === vehicle.name ? 'character' : null },
@@ -652,7 +667,7 @@ export class VehiclesManager {
         : `${label} is no longer available to drive.`,
       delay: 0,
       duration: 2500,
-      scene: scene as unknown as BABYLON.Scene,
+      scene: scene,
       background: available ? 'rgba(0, 255, 136, 0.9)' : 'rgba(188, 70, 76, 0.9)',
       color: 'black'
     });
@@ -714,6 +729,7 @@ export class VehiclesManager {
     }
     this.runtimeStates.clear();
     this.possessedName = null;
+    this.wakeVehicleName = null;
     this.pendingInteractPressed = false;
   }
 
@@ -722,7 +738,7 @@ export class VehiclesManager {
     this.lakeAudio?.dispose();
     this.lakeAudio = null;
     if (this.keyboardObserver && this.scene) {
-      (this.scene as unknown as BABYLON.Scene).onKeyboardObservable.remove(this.keyboardObserver);
+      this.scene.onKeyboardObservable.remove(this.keyboardObserver);
       this.keyboardObserver = null;
     }
     if (this.proximityObserver && this.scene) {

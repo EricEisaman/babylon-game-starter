@@ -1274,6 +1274,17 @@ export const ASSETS = {
           volume: 0.25,
           positional: false,
           underwaterVolume: 0.001
+        },
+        {
+          // Falls toe emitter: center(-34) ≈ -4.03, level(-34) ≈ 0.2 in
+          // lake_world; inverse falloff carries up the river gauntlet.
+          url: 'https://raw.githubusercontent.com/EricEisaman/sigma-sounds-library/main/media/ambiences/Nature/waterfall.mp3',
+          volume: 0.1,
+          positional: true,
+          position: new BABYLON.Vector3(-4.03, 1.2, -34),
+          minDistance: 12,
+          rollOff: 0.8,
+          underwaterVolume: 0.02
         }
       ],
       lightmap: '',

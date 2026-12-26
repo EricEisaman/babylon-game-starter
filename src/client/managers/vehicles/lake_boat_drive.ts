@@ -1,29 +1,85 @@
-// Ported verbatim from sigma-water @ 833ee57
-// packages/sigma-water-core/src/lib/lake/LakeBoatDrive.ts (PLAN.md phase D2).
+// Boat drive dynamics ported from sigma-water @ 833ee57
+// packages/sigma-water-core/src/lib/lake/LakeBoatDrive.ts (PLAN.md phase D2),
+// extended with the waterway route: bounds are the passable interval
+// containing the hull and assist steers toward a sampled lane target, so the
+// same hull can run the lake and thread the river gauntlet to the falls.
 // Serves both player drive input and the F-phase autonomous schedule.
+import { VEHICLES_CONFIG } from '../../config/vehicles';
 import { ScatterManager } from '../scatter_manager';
-import { center, clamp, level, smooth, width } from '../terrain/lake_world';
+import { center, clamp, getLakeWorldSeed, smooth, width } from '../terrain/lake_world';
 
-const start = 166;
-const end = 246;
-function bounds(z: number, kayak = false): { left: number; right: number } {
-  let left = -Infinity,
-    right = Infinity;
-  for (let j = -2; j <= 2; j++) {
-    const row = z + (kayak ? 0.8 : 1.16) * j;
-    const inset = kayak ? 1.85 : 4.5;
-    left = Math.max(left, center(row) - width(row) + inset);
-    right = Math.min(right, center(row) + width(row) - inset);
+import { WaterwayRoute } from './waterway_route';
+
+const shared = VEHICLES_CONFIG.boat.drive.shared;
+const start = shared.routeStartZ;
+const end = shared.routeEndZ;
+
+let cachedRoute: WaterwayRoute | null = null;
+let cachedObstacleCount = -1;
+let cachedTerrainSeed = Number.NaN;
+
+/**
+ * Forest reach provider for the generic route planner. Rebuilt when the
+ * obstacle field or terrain seed changes; deterministic for a given field,
+ * so every client derives the same sampled lane.
+ */
+function route(): WaterwayRoute {
+  const obstacles = ScatterManager.getObstacles();
+  const terrainSeed = getLakeWorldSeed();
+  if (
+    cachedRoute &&
+    cachedObstacleCount === obstacles.length &&
+    cachedTerrainSeed === terrainSeed
+  ) {
+    return cachedRoute;
   }
-  for (const rock of ScatterManager.getObstacles()) {
-    if (rock.z <= 144 || rock.topY <= level(rock.z) - 0.15) continue;
-    const dz = (z - rock.z) / (rock.length + (kayak ? 0.69 : 2.4));
-    if (Math.abs(dz) >= 1) continue;
-    const half = (rock.width + (kayak ? 1.28 : 3.2)) * Math.sqrt(1 - dz * dz);
-    if (rock.x < center(rock.z)) left = Math.max(left, rock.x + half);
-    else right = Math.min(right, rock.x - half);
-  }
-  return { left, right };
+  cachedRoute = new WaterwayRoute(
+    {
+      start,
+      end,
+      frameAt: (z) => ({
+        x: center(z),
+        z,
+        halfWidth: width(z),
+        normalX: 1,
+        normalZ: 0
+      })
+    },
+    obstacles.map((rock) => ({
+      along: rock.z,
+      offset: rock.x - center(rock.z),
+      width: rock.width,
+      length: rock.length
+    })),
+    shared.route,
+    shared.routeSeed + terrainSeed * 7919
+  );
+  cachedObstacleCount = obstacles.length;
+  cachedTerrainSeed = terrainSeed;
+  return cachedRoute;
+}
+
+function bounds(z: number, x: number, kayak = false): { left: number; right: number } {
+  const centerX = center(z);
+  const interval = route().boundsAt(
+    z,
+    x - centerX,
+    kayak ? shared.route.kayakBankInsetMax : shared.route.bankInsetMax
+  );
+  return { left: centerX + interval.left, right: centerX + interval.right };
+}
+
+function inwardAngle(x: number, z: number, yaw: number): number {
+  const direction = Math.cos(yaw) >= 0 ? 1 : -1;
+  const target = route().targetAt(
+    z,
+    direction,
+    shared.route.targetLookAhead,
+    shared.route.turnaroundDistance,
+    shared.route.turnaroundLookBack
+  );
+  const delta = Math.atan2(target.x - x, target.z - z) - yaw;
+  return Math.atan2(Math.sin(delta), Math.cos(delta));
 }
 
 const damp = (a: number, b: number, rate: number, dt: number): number =>
@@ -63,11 +119,13 @@ export class LakeBoatDrive {
       const look = 2.6 + this.speed * 1.15;
       const px = x + Math.sin(yaw) * look,
         pz = z + Math.cos(yaw) * look;
-      const ahead = bounds(clamp(pz, start, end), true);
+      const ahead = bounds(clamp(pz, start, end), px, true);
       const clearance = Math.min(px - ahead.left, ahead.right - px, pz - start, end - pz);
-      const assist = clamp((1.7 - clearance) / 3.2, 0, 1);
-      const delta = Math.atan2(center(212) - x, 212 - z) - yaw;
-      const inward = Math.atan2(Math.sin(delta), Math.cos(delta));
+      const assist = Math.min(
+        0.85,
+        Math.max(clamp((1.7 - clearance) / 3.2, 0, 1), smooth(8, 3, ahead.right - ahead.left))
+      );
+      const inward = inwardAngle(x, z, yaw);
       const rudder =
         this.steering * (1.2 + 0.055 * this.speed) * (1 - assist) +
         clamp(inward * 1.75, -1.86, 1.86) * assist;
@@ -76,7 +134,7 @@ export class LakeBoatDrive {
       const proposedX = x + dt * this.speed * Math.sin(yaw);
       const proposedZ = z + dt * this.speed * Math.cos(yaw);
       z = clamp(proposedZ, start, end);
-      const bank = bounds(z, true);
+      const bank = bounds(z, proposedX, true);
       x = clamp(proposedX, bank.left, bank.right);
       if (x !== proposedX || z !== proposedZ) this.speed *= Math.exp(-2.7 * dt);
       return { x, z, yaw };
@@ -84,13 +142,13 @@ export class LakeBoatDrive {
     const look = 4.6 + 1.7 * this.speed;
     const px = x + Math.sin(yaw) * look,
       pz = z + Math.cos(yaw) * look;
-    const ahead = bounds(clamp(pz, start, end));
+    const ahead = bounds(clamp(pz, start, end), px);
     const clearance = Math.min(px - ahead.left, ahead.right - px, pz - start, end - pz);
-    const assist = smooth(4.4, -2.7, clearance);
-    let inward = Math.atan2(
-      Math.sin(Math.atan2(center(212) - x, 212 - z) - yaw),
-      Math.cos(Math.atan2(center(212) - x, 212 - z) - yaw)
+    const assist = Math.min(
+      0.8,
+      Math.max(smooth(4.4, -2.7, clearance), smooth(10, 4, ahead.right - ahead.left))
     );
+    let inward = inwardAngle(x, z, yaw);
     if (Math.abs(inward) > 2.68)
       inward = Math.sign(this.turn || -this.steering || inward) * Math.abs(inward);
     const lever = throttleInput < 0 ? 0 : 0.52 + 0.48 * clamp(throttleInput, 0, 1);
@@ -111,7 +169,7 @@ export class LakeBoatDrive {
     const proposedZ = z + dt * this.speed * Math.cos(course);
     const proposedX = x + dt * this.speed * Math.sin(course);
     z = clamp(proposedZ, start, end);
-    const bank = bounds(z);
+    const bank = bounds(z, proposedX);
     x = clamp(proposedX, bank.left, bank.right);
     if (x !== proposedX || z !== proposedZ) this.speed *= Math.exp(-3.4 * dt);
     return { x, z, yaw };

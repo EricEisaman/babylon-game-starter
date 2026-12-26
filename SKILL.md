@@ -37,6 +37,22 @@ description: Working rules for the Babylon game starter environment systems. Rea
   camera effects behave like a camera lens, including droplet and
   drip fade in and out at the surface.
 
+- Boats will be added to many environments with different seeds,
+  including Redrock Canyon. Boat navigation consumes a generic
+  waterway network plus obstacle field, never Forest center/width
+  constants or seed-1 spine offsets. Mesh graph and Markov lane
+  sampling collapse to a deterministic thread in narrow reaches
+  and open stochastic lane ordering in wide reaches. The boat
+  authority owns the seeded RNG state so multiplayer clients
+  derive the same route.
+- Future heightmap river and lake systems are specified by water
+  source points and volumetric flow rate, then compute the
+  resulting river and lake meshes, possibly including waterfalls.
+  The water system emits hydrology data as the product: reaches
+  with flow, width, depth, level, and slope; lakes; falls with
+  lip, toe, and drop. Meshes, falls audio, and boat navigation
+  all consume that network, not mesh geometry alone.
+
 ## Working rules
 
 - Work only in GitHub Codespaces, branch `dec26`.
@@ -53,3 +69,15 @@ description: Working rules for the Babylon game starter environment systems. Rea
 - Do not expect PIL in Codespaces. For image decoding, check for
   an existing decoder in package.json first, otherwise install a
   lightweight one. Heightmaps need exact 16-bit PNG decoding.
+- Probe deterministic pure modules with the real code instead of
+  replicating their math: compile the entry module to /tmp with
+  `npx tsc <entry.ts> --outDir /tmp/<probe> --module commonjs
+  --target es2022 --skipLibCheck --moduleResolution node`, then
+  `require` the emitted JS from a node probe script. Type-only
+  imports report BABYLON namespace errors and tsc exits nonzero,
+  but emit still lands, mirroring the src structure under the
+  outDir; chain with `;` or a separate step, not `&&`. ESM emit
+  compiles clean with global.d.ts but node cannot resolve the
+  extensionless imports. Keep probes in /tmp, never in the repo.
+  First used to measure generated boulder clearances along the
+  boat river route.

@@ -71,13 +71,31 @@ export const VEHICLES_CONFIG = {
       shared: {
         maxDeltaTimeSeconds: 0.08,
         steeringDampingRate: 9,
-        routeStartZ: 166,
+        // Falls toe basin to far shore; the river gauntlet is between.
+        routeStartZ: -29,
         routeEndZ: 246,
-        assistTargetZ: 212,
+        routeSeed: 100,
+        route: {
+          stationSpacing: 1,
+          laneSpacing: 1,
+          wideLaneSpacing: 2.5,
+          laneOffsetLimit: 9,
+          edgeInset: 0.25,
+          maxLaneChange: 1.6,
+          bankInsetMax: 4.5,
+          kayakBankInsetMax: 1.85,
+          bankInsetFactor: 0.35,
+          obstacleWidthPadding: 0.35,
+          obstacleLengthPadding: 0.8,
+          sampleRowSpacing: 1.16,
+          targetLookAhead: 10,
+          turnaroundDistance: 6,
+          turnaroundLookBack: 12
+        },
         headingYawMaxRate: 0.55,
         headingYawErrorFactor: 0.3,
         obstacle: {
-          minZ: 144,
+          minZ: -29,
           clearanceBelowLevel: 0.15,
           widthScale: 1.05,
           widthPadding: 0.45,
@@ -90,8 +108,8 @@ export const VEHICLES_CONFIG = {
         bounds: {
           sampleRowSpacing: 1.16,
           bankInset: 4.5,
-          obstacleLengthPadding: 2.4,
-          obstacleHalfWidthPadding: 3.2
+          obstacleLengthPadding: 0.8,
+          obstacleHalfWidthPadding: 0.35
         },
         idleThrottleLever: 0.52,
         throttleLeverRange: 0.48,
@@ -126,8 +144,8 @@ export const VEHICLES_CONFIG = {
         bounds: {
           sampleRowSpacing: 0.8,
           bankInset: 1.85,
-          obstacleLengthPadding: 0.69,
-          obstacleHalfWidthPadding: 1.28
+          obstacleLengthPadding: 0.8,
+          obstacleHalfWidthPadding: 0.35
         },
         targetSpeed: 6.1,
         idleSpeed: 0.12,
@@ -186,7 +204,10 @@ export const VEHICLES_CONFIG = {
       } satisfies VehicleNumericParameter,
       sternOffsetMode: 'normalizedBounds',
       fieldModel: 'lakeWake',
-      // Distance-keyed stamps in C3; no frame emission rate is invented.
+      // D3: fixed-step LakeWake pressure sources fed by the possessed hull
+      // (WaterManager.updateBoatWake); no frame emission rate is invented.
+      // boatWakeStrength/Radius remain ripple-flux parameters, as in
+      // sigma-water, and do not scale the LakeWake field.
       emissionRate: null
     },
     camera: {
