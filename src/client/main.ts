@@ -92,7 +92,7 @@ async function createEngine(canvas: HTMLCanvasElement): Promise<BABYLON.Abstract
         await webgpu.initAsync();
         devLog('[Main] WebGPU engine active');
         // ESM WebGPUEngine vs UMD BABYLON.AbstractEngine (playground dual stack) diverge slightly in .d.ts.
-        return webgpu as unknown as BABYLON.AbstractEngine;
+        return webgpu;
       }
       devLog('[Main] WebGPU not supported, using WebGL');
     } catch (err) {

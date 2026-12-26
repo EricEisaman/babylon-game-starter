@@ -87,8 +87,7 @@ export class InventoryManager {
   /**
    * Applies the effect of an inventory item
    */
-  private static applyItemEffect(itemName: string, item: InventoryItem): boolean {
-    void item;
+  private static applyItemEffect(itemName: string, _item: InventoryItem): boolean {
     if (!this.characterController) {
       return false;
     }

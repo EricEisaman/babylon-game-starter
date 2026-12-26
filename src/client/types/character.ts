@@ -33,6 +33,8 @@ export interface Character {
   locked?: boolean; // Locked state - runtime state managed separately via CharacterLock utility
   readonly animations: CharacterAnims;
   readonly scale: number;
+  readonly directLight?: number; // Direct light strength on this character (1 is normal, defaults to 0.3)
+  readonly imageBasedLight?: number; // Image-based light weight on this character (defaults to the environment lighting characterIntensity, itself 0)
   readonly mass: number; // Physics mass for different character weights
   readonly height: number; // Character capsule height
   readonly radius: number; // Character capsule radius
