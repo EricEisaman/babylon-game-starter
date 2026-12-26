@@ -247,7 +247,7 @@ export class SettingsUI {
 
     applyOverlayButtonBaseStyles(this.settingsButton, {
       corner: 'bottom-left',
-      bottomLeftSlot: 'settings',
+      slot: 'settings',
       zIndex: CONFIG.SETTINGS.BUTTON_Z_INDEX
     });
     this.settingsButton.style.background = 'rgba(0, 0, 0, 0.7)';

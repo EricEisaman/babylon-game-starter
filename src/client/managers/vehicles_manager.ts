@@ -8,6 +8,9 @@
 //     flotation on sampled surface. E2/E3-lite: INTERACT possession — the
 //     character capsule pins to the helm so the existing smooth-follow camera
 //     tracks the boat, physics pauses, and LakeAudio motor/paddle runs.
+//     Proximity/control/drive state lives in a per-vehicle FSM
+//     (vehicles/vehicle_fsm.ts); this manager only feeds context and runs
+//     side effects from its transitions.
 // Wake emission (D3), full state reporting (D4), exit-speed gating, cooldown,
 // autonomous schedule (F), and GLB normalization (I3) remain open.
 // ============================================================================
@@ -24,6 +27,11 @@ import { LightingManager } from './lighting_manager';
 import { level } from './terrain/lake_world';
 import { LakeAudio, type SoundState } from './vehicles/lake_audio';
 import { LakeBoatDrive } from './vehicles/lake_boat_drive';
+import {
+  createVehicleFsm,
+  type VehicleBlockedReason,
+  type VehicleFsm
+} from './vehicles/vehicle_fsm';
 import { createLakeKayak } from './vehicles/lake_kayak';
 import { createLakeLaunch, type LakeLaunchModel } from './vehicles/lake_launch';
 import { WaterManager } from './water_manager';
@@ -45,8 +53,7 @@ interface SpawnedVehicle {
   readonly yOffset: number;
 }
 
-/** Why the drive command is unavailable, for HUD/prompt display (section 9). */
-export type VehicleCommandBlockReason = 'tooFar' | 'boatMoving' | 'alreadyPossessed';
+export type VehicleCommandBlockReason = VehicleBlockedReason;
 
 /** Per-vehicle proximity and command state exposed to possession code. */
 export interface VehicleProximityState {
@@ -65,11 +72,10 @@ export interface VehicleProximityState {
 }
 
 interface VehicleRuntimeState {
-  near: boolean;
-  distanceMeters: number;
+  /** Proximity/control/drive regions plus distance and input context. */
+  readonly fsm: VehicleFsm;
   /** Last command-availability value a notification was fired for. */
-  canCommand: boolean;
-  possessed: boolean;
+  notifiedCanCommand: boolean;
   /** Course yaw shared by drive and flotation (sigma boatHeadingYaw). */
   headingYaw: number;
   readonly drive: LakeBoatDrive;
@@ -88,6 +94,8 @@ export class VehiclesManager {
   private static proximityObserver: Observer<Scene> | null = null;
   private static keyboardObserver: BABYLON.Observer<BABYLON.KeyboardInfo> | null = null;
   private static readonly keysDown = new Set<string>();
+  /** Edge-triggered INTERACT press awaiting the next FSM update. */
+  private static pendingInteractPressed = false;
   private static possessedName: string | null = null;
   private static lakeAudio: LakeAudio | null = null;
   private static elapsedTime = 0;
@@ -97,9 +105,9 @@ export class VehiclesManager {
     // project; same cast WaterManager.initialize uses.
     this.scene = scene as unknown as Scene;
     this.proximityObserver ??= this.scene.onBeforeRenderObservable.add(() => {
-      const dt = Math.min(0.08, this.scene?.getEngine().getDeltaTime() ?? 0) / 1000;
+      const dt = Math.min(0.08, (this.scene?.getEngine().getDeltaTime() ?? 0) / 1000);
       this.elapsedTime += dt;
-      this.updateProximity();
+      this.updateVehicleStates();
       this.updateVehicles(dt);
       this.updateAudio();
     });
@@ -118,7 +126,11 @@ export class VehiclesManager {
         if (kb.type === BABYLON.KeyboardEventTypes.KEYDOWN) {
           this.keysDown.add(key);
           if (INPUT_KEYS.INTERACT.some((k) => k === key)) {
-            this.togglePossession();
+            // Edge-triggered: key repeat must not toggle possession
+            // repeatedly. The vehicle FSM consumes this once per frame.
+            if (!kb.event.repeat) {
+              this.pendingInteractPressed = true;
+            }
           } else if (this.possessedName !== null && this.isDriveKey(key)) {
             // Drive keys must not scroll the page or trigger browser defaults.
             kb.event.preventDefault();
@@ -214,10 +226,8 @@ export class VehiclesManager {
     }
 
     const runtime: VehicleRuntimeState = {
-      near: false,
-      distanceMeters: Infinity,
-      canCommand: false,
-      possessed: false,
+      fsm: createVehicleFsm(spawn.name, performance.now()),
+      notifiedCanCommand: false,
       headingYaw: (headingDegrees * Math.PI) / 180,
       drive: new LakeBoatDrive(),
       throttle: 0,
@@ -245,27 +255,21 @@ export class VehiclesManager {
   // Possession (section 9; E2 command + E3-lite state transfer)
   // ------------------------------------------------------------------
 
-  /** Shared INTERACT command: possess the commandable vehicle or exit. */
-  private static togglePossession(): void {
-    if (this.possessedName !== null) {
-      this.exitPossession();
-      return;
-    }
-    const target = this.vehicles.find(
-      (vehicle) => this.runtimeStates.get(vehicle.name)?.canCommand === true
-    );
-    if (target) {
-      this.possess(target);
-    }
-  }
-
-  private static possess(vehicle: SpawnedVehicle): void {
+  /**
+   * Control transition side effects. The FSM has already entered the
+   * possessed region; this only mirrors the single-operator registry and
+   * transfers the character to the helm.
+   */
+  private static handlePossess(vehicle: SpawnedVehicle): void {
     const state = this.runtimeStates.get(vehicle.name);
     const controller = this.characterController;
-    if (!state || state.possessed || !controller) {
+    if (!state) {
       return;
     }
-    state.possessed = true;
+    if (!controller) {
+      state.fsm.setRegion('control', 'unpossessed', performance.now(), 'exit');
+      return;
+    }
     this.possessedName = vehicle.name;
     state.drive.reset();
 
@@ -293,13 +297,23 @@ export class VehiclesManager {
       });
   }
 
+  /** Forced exit for environment switch and dispose, through the FSM. */
   private static exitPossession(): void {
-    const name = this.possessedName;
-    const vehicle = this.vehicles.find((v) => v.name === name);
-    const state = name ? this.runtimeStates.get(name) : undefined;
+    const vehicle = this.vehicles.find((v) => v.name === this.possessedName);
+    if (!vehicle) {
+      this.possessedName = null;
+      return;
+    }
+    const state = this.runtimeStates.get(vehicle.name);
+    state?.fsm.setRegion('control', 'unpossessed', performance.now(), 'exit');
+    this.handleExit(vehicle);
+  }
+
+  /** Exit transition side effects; the FSM is already unpossessed. */
+  private static handleExit(vehicle: SpawnedVehicle): void {
+    const state = this.runtimeStates.get(vehicle.name);
     const controller = this.characterController;
     if (state) {
-      state.possessed = false;
       state.drive.reset();
       state.throttle = 0;
       state.steering = 0;
@@ -308,7 +322,7 @@ export class VehiclesManager {
     this.possessedName = null;
     this.keysDown.clear();
 
-    if (vehicle && controller) {
+    if (controller) {
       // Disembark beside the hull on the starboard side, above the surface.
       const root = vehicle.model.root;
       const yaw = state?.headingYaw ?? root.rotation.y;
@@ -326,9 +340,6 @@ export class VehiclesManager {
       controller.resumePhysics();
       controller.getPlayerMesh()?.setEnabled(true);
       controller.resetInputDirection();
-    } else {
-      controller?.resumePhysics();
-      controller?.getPlayerMesh()?.setEnabled(true);
     }
 
     void this.lakeAudio?.setEnabled(false).catch(() => undefined);
@@ -370,21 +381,14 @@ export class VehiclesManager {
       if (!state) {
         continue;
       }
-      const possessed = state.possessed;
+      const possessed = state.fsm.snapshot().regions.control === 'possessed';
       const isKayak = vehicle.modelId === 'lakeKayak';
 
-      const throttleInput = this.axisInput(INPUT_KEYS.FORWARD, INPUT_KEYS.BACKWARD);
-      const steerInput = this.axisInput(INPUT_KEYS.RIGHT, INPUT_KEYS.LEFT);
-      // TEMP DEBUG
-      if ((globalThis as Record<string, unknown>).__vehDebug) {
-        console.log('[veh]', {
-          possessed,
-          throttleInput,
-          steerInput,
-          keys: [...this.keysDown],
-          speed: state.speed
-        });
-      }
+      // Drive input only reaches the hull in the possessed region.
+      const throttleInput = possessed
+        ? this.axisInput(INPUT_KEYS.FORWARD, INPUT_KEYS.BACKWARD)
+        : 0;
+      const steerInput = possessed ? this.axisInput(INPUT_KEYS.RIGHT, INPUT_KEYS.LEFT) : 0;
       const boost =
         possessed && INPUT_KEYS.BOOST.some((k) => this.keysDown.has(k))
           ? VEHICLES_CONFIG.boat.boost.speedMultiplier
@@ -442,6 +446,7 @@ export class VehiclesManager {
 
   private static readonly clearKeysDown = (): void => {
     VehiclesManager.keysDown.clear();
+    VehiclesManager.pendingInteractPressed = false;
   };
 
   /** W/S forward-back, D/A right-left; returns -1, 0, or 1. */
@@ -561,21 +566,26 @@ export class VehiclesManager {
   // ------------------------------------------------------------------
 
   /**
-   * Per-frame proximity evaluation (section 9): distance from the character to
-   * each vehicle's interaction anchor with enter/exit hysteresis. Entering
-   * proximity enables the shared possession command; leaving disables it.
+   * Per-frame FSM context feed (section 9): character distance to each
+   * interaction anchor, live speed, raw axis inputs, and the consumed
+   * INTERACT edge. Control transitions run possess/exit side effects;
+   * command-availability toggles fire the prompt notifications.
    */
-  private static updateProximity(): void {
-    const controller = this.characterController;
-    if (!controller) {
+  private static updateVehicleStates(): void {
+    const interactPressed = this.pendingInteractPressed;
+    this.pendingInteractPressed = false;
+    if (this.vehicles.length === 0) {
       return;
     }
+    const controller = this.characterController;
     // CharacterController returns the global BABYLON.Vector3 declaration;
     // cast to the @babylonjs/core type DistanceSquared expects.
-    const characterPosition = controller.getPosition() as unknown as BABYLON.Vector3;
-    const { enterRadiusMeters, exitRadiusMeters } = VEHICLES_CONFIG.boat.possession;
-    const enterSq = enterRadiusMeters * enterRadiusMeters;
-    const exitSq = exitRadiusMeters * exitRadiusMeters;
+    const characterPosition = controller?.getPosition() as unknown as
+      | BABYLON.Vector3
+      | undefined;
+    const nowMs = performance.now();
+    // One press, one control transition across every vehicle.
+    let interactAvailable = interactPressed;
 
     for (const vehicle of this.vehicles) {
       const state = this.runtimeStates.get(vehicle.name);
@@ -585,33 +595,45 @@ export class VehiclesManager {
       // Interaction anchor: vehicle root for now; the helm seat offset is an
       // E3 concern. getAbsolutePosition follows the moving hull.
       const anchor = vehicle.model.root.getAbsolutePosition();
-      const distanceSq = Vector3.DistanceSquared(characterPosition, anchor);
-      state.distanceMeters = Math.sqrt(distanceSq);
+      const distanceMeters = characterPosition
+        ? Math.sqrt(Vector3.DistanceSquared(characterPosition, anchor))
+        : Number.POSITIVE_INFINITY;
 
-      if (!state.possessed) {
-        if (!state.near && distanceSq <= enterSq) {
-          state.near = true;
-        } else if (state.near && distanceSq > exitSq) {
-          state.near = false;
+      const transitions = state.fsm.update(
+        {
+          distanceMeters,
+          speed: state.speed,
+          throttleInput: this.axisInput(INPUT_KEYS.FORWARD, INPUT_KEYS.BACKWARD),
+          steerInput: this.axisInput(INPUT_KEYS.RIGHT, INPUT_KEYS.LEFT),
+          interactPressed: interactAvailable,
+          anotherPossessed:
+            this.possessedName !== null && this.possessedName !== vehicle.name,
+          operatorAvailable: controller !== null
+        },
+        { operatorId: this.possessedName === vehicle.name ? 'character' : null },
+        nowMs
+      );
+
+      for (const transition of transitions) {
+        if (transition.region !== 'control') {
+          continue;
+        }
+        interactAvailable = false;
+        if (transition.to === 'possessed') {
+          this.handlePossess(vehicle);
+        } else {
+          this.handleExit(vehicle);
         }
       }
 
       // Notify on every command-availability toggle, same pattern as the
       // character/environment lock-unlock notifications. Possessed vehicles
-      // toggle silently — the possess/exit prompts already cover that state.
-      const canCommand = this.commandBlockReason(state) === null;
-      // TEMP DEBUG
-      if ((globalThis as Record<string, unknown>).__vehDebug) {
-        console.log('[prox]', vehicle.name, {
-          dist: +state.distanceMeters.toFixed(2),
-          near: state.near,
-          canCommand,
-          charPos: characterPosition.asArray?.().map((v: number) => +v.toFixed(1))
-        });
-      }
-      if (canCommand !== state.canCommand) {
-        state.canCommand = canCommand;
-        if (!state.possessed) {
+      // toggle silently; the possess/exit prompts already cover that state.
+      const snapshot = state.fsm.snapshot();
+      const canCommand = snapshot.derived.canCommand === true;
+      if (canCommand !== state.notifiedCanCommand) {
+        state.notifiedCanCommand = canCommand;
+        if (snapshot.regions.control !== 'possessed') {
           this.notifyCommandToggle(vehicle, canCommand);
         }
       }
@@ -637,33 +659,32 @@ export class VehiclesManager {
   }
 
   /**
-   * Snapshot of every spawned vehicle's proximity and command state. The
-   * possession command and HUD read this; no per-frame allocation beyond the
-   * small array.
+   * Snapshot of every spawned vehicle's proximity and command state, read
+   * from its FSM. The possession command and HUD read this.
    */
   public static getVehicleProximityStates(): VehicleProximityState[] {
     return this.vehicles.map((vehicle) => {
-      const state = this.runtimeStates.get(vehicle.name) ?? {
-        near: false,
-        distanceMeters: Infinity,
-        canCommand: false,
-        possessed: false,
-        headingYaw: 0,
-        drive: new LakeBoatDrive(),
-        throttle: 0,
-        steering: 0,
-        speed: 0,
-        verticalVelocity: 0
-      };
-      const blockedReason = this.commandBlockReason(state);
+      const state = this.runtimeStates.get(vehicle.name);
+      if (!state) {
+        return {
+          name: vehicle.name,
+          type: vehicle.type,
+          distanceMeters: Number.POSITIVE_INFINITY,
+          near: false,
+          possessed: false,
+          canCommand: false,
+          blockedReason: 'tooFar' as const
+        };
+      }
+      const snapshot = state.fsm.snapshot();
       return {
         name: vehicle.name,
         type: vehicle.type,
-        distanceMeters: state.distanceMeters,
-        near: state.near,
-        possessed: state.possessed,
-        canCommand: blockedReason === null,
-        blockedReason
+        distanceMeters: snapshot.context.distanceMeters,
+        near: snapshot.regions.proximity === 'near',
+        possessed: snapshot.regions.control === 'possessed',
+        canCommand: snapshot.derived.canCommand === true,
+        blockedReason: this.commandBlockReason(state)
       };
     });
   }
@@ -679,18 +700,10 @@ export class VehiclesManager {
   }
 
   private static commandBlockReason(state: VehicleRuntimeState): VehicleCommandBlockReason | null {
-    if (state.possessed) {
-      return 'alreadyPossessed';
-    }
-    if (!state.near) {
-      return 'tooFar';
-    }
-    // Hull speed gate uses live drive speed now that D2 drive exists.
-    const maxSpeed = VEHICLES_CONFIG.boat.possession.boardingMaxSpeed;
-    if (maxSpeed !== null && state.speed > maxSpeed) {
-      return 'boatMoving';
-    }
-    return null;
+    const reason = state.fsm.snapshot().derived.blockedReason;
+    return reason === 'tooFar' || reason === 'boatMoving' || reason === 'alreadyPossessed'
+      ? reason
+      : null;
   }
 
   /** Removes every spawned vehicle. Called on environment switch and dispose. */
@@ -701,6 +714,7 @@ export class VehiclesManager {
     }
     this.runtimeStates.clear();
     this.possessedName = null;
+    this.pendingInteractPressed = false;
   }
 
   public static dispose(): void {
@@ -716,6 +730,7 @@ export class VehiclesManager {
       this.proximityObserver = null;
     }
     this.keysDown.clear();
+    this.pendingInteractPressed = false;
     window.removeEventListener('blur', this.clearKeysDown);
     this.scene = null;
     this.characterController = null;

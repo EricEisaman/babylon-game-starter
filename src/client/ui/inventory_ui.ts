@@ -78,6 +78,7 @@ export class InventoryUI {
     this.inventoryButton.textContent = '🎒';
     applyOverlayButtonBaseStyles(this.inventoryButton, {
       corner: 'bottom-right',
+      slot: 'inventory',
       zIndex: CONFIG.INVENTORY.BUTTON_Z_INDEX
     });
     this.inventoryButton.style.background = 'rgba(0, 0, 0, 0.7)';

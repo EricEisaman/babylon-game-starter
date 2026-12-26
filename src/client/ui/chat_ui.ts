@@ -106,7 +106,7 @@ export class ChatUI {
 
     applyOverlayButtonBaseStyles(this.chatButton, {
       corner: 'bottom-left',
-      bottomLeftSlot: 'chat',
+      slot: 'chat',
       zIndex: CONFIG.CHAT.BUTTON_Z_INDEX
     });
     this.chatButton.style.background = 'rgba(0, 0, 0, 0.7)';
