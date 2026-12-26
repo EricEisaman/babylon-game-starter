@@ -8,8 +8,6 @@
 // scatter before terrain.
 // ============================================================================
 
-import type { Scene } from '@babylonjs/core';
-
 import { SCATTER_COLLECTIBLE_DEFAULTS, SCATTER_DEFAULTS } from '../config/assets';
 import { WATER_ASSET_BASE_URL } from '../config/water';
 
@@ -26,6 +24,7 @@ import { mixScatterSeed } from './scatter/scatter_seed';
 import { getLakeWorldSeed, level, rand } from './terrain/lake_world';
 import { TerrainManager } from './terrain_manager';
 
+import type { Scene } from '../types/babylon_types';
 import type { Environment, ItemInstance } from '../types/environment';
 import type {
   ResolvedScatterKindConfig,
@@ -501,10 +500,7 @@ export class ScatterManager {
     }
   }
 
-  private static validateCollectible(
-    config: ScatterCollectibleConfig,
-    names: Set<string>
-  ): void {
+  private static validateCollectible(config: ScatterCollectibleConfig, names: Set<string>): void {
     const { item, instance } = config;
     if (!item.name.trim()) {
       throw new Error('Scatter collectible item name must be non-empty');
@@ -545,9 +541,7 @@ export class ScatterManager {
       config.maxHeight !== undefined &&
       config.minHeight > config.maxHeight
     ) {
-      throw new Error(
-        `Scatter collectible "${item.name}" minHeight exceeds maxHeight`
-      );
+      throw new Error(`Scatter collectible "${item.name}" minHeight exceeds maxHeight`);
     }
     if (
       config.maxSlope !== undefined &&

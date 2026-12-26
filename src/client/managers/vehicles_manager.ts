@@ -12,7 +12,6 @@
 // autonomous schedule (F), and GLB normalization (I3) remain open.
 // ============================================================================
 
-import type { Observer, Scene, TransformNode } from '@babylonjs/core';
 import { Quaternion, Vector3 } from '@babylonjs/core';
 
 import { VEHICLE_DEFAULTS } from '../config/assets';
@@ -30,6 +29,7 @@ import { createLakeLaunch, type LakeLaunchModel } from './vehicles/lake_launch';
 import { WaterManager } from './water_manager';
 
 import type { CharacterController } from '../controllers/character_controller';
+import type { Observer, Scene, TransformNode } from '../types/babylon_types';
 import type { Environment } from '../types/environment';
 import type { BoatModelId, VehicleSpawnConfig, VehicleType } from '../types/vehicles';
 
@@ -572,7 +572,7 @@ export class VehiclesManager {
     }
     // CharacterController returns the global BABYLON.Vector3 declaration;
     // cast to the @babylonjs/core type DistanceSquared expects.
-    const characterPosition = controller.getPosition() as unknown as Vector3;
+    const characterPosition = controller.getPosition() as unknown as BABYLON.Vector3;
     const { enterRadiusMeters, exitRadiusMeters } = VEHICLES_CONFIG.boat.possession;
     const enterSq = enterRadiusMeters * enterRadiusMeters;
     const exitSq = exitRadiusMeters * exitRadiusMeters;

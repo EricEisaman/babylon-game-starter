@@ -14,7 +14,6 @@
  * ```
  */
 
-import type { Scene, Mesh } from '@babylonjs/core';
 import { ShaderLanguage } from '@babylonjs/core';
 
 import { ShaderContext } from './shader_context';
@@ -22,9 +21,10 @@ import { parseDeclaredShaderContract } from './shader_contract';
 import { ShaderManager } from './shader_manager';
 
 import type { ShaderContextConfig, ShaderUniformValue } from './shader_context';
+import type { Mesh, Scene } from '../../types/babylon_types';
 
 export interface ShaderRegistryOptions {
-  shaderLanguage: ShaderLanguage;
+  shaderLanguage: BABYLON.ShaderLanguage;
   preferFallbackShader?: boolean;
 }
 
@@ -122,7 +122,7 @@ export class ShaderRegistry {
   private resolveEntryShader(entry: ShaderRegistryEntry): {
     vertex: string;
     fragment: string;
-    language: ShaderLanguage;
+    language: BABYLON.ShaderLanguage;
   } {
     const useFallback =
       this.options.preferFallbackShader === true ||

@@ -17,16 +17,7 @@ import {
   RenderTargetTexture,
   ShaderLanguage,
   Texture,
-  Vector3,
-  type AbstractEngine,
-  type AbstractMesh,
-  type Camera,
-  type Mesh,
-  type Observer,
-  type RawTexture,
-  type Scene,
-  type ShaderMaterial,
-  type TargetCamera
+  Vector3
 } from '@babylonjs/core';
 
 import { LIGHTING_DEFAULTS, WATER_DEFAULTS } from '../config/assets';
@@ -57,8 +48,19 @@ import {
 } from './water/shader_parameter_filter';
 import { ShaderRegistry } from './water/shader_registry';
 
-import type { Environment } from '../types/environment';
 import type { EnvironmentApplyContext } from './environment_manager';
+import type {
+  AbstractEngine,
+  AbstractMesh,
+  Camera,
+  Mesh,
+  Observer,
+  RawTexture,
+  Scene,
+  ShaderMaterial,
+  TargetCamera
+} from '../types/babylon_types';
+import type { Environment } from '../types/environment';
 
 const DEFAULT_BOAT_X = 11.2;
 const DEFAULT_BOAT_Z = 168.2;
@@ -101,16 +103,16 @@ export class WaterManager {
   private static waterMeshes: Mesh[] = [];
   private static floodfillLakes: FloodfillLake[] = [];
   private static floodfillLevel: number | null = null;
-  private static lakeReflectionTarget: RenderTargetTexture | null = null;
-  private static lakeRefractionTarget: RenderTargetTexture | null = null;
-  private static lakeReflectionDepthRenderer: DepthRenderer | null = null;
-  private static lakeRefractionDepthRenderer: DepthRenderer | null = null;
+  private static lakeReflectionTarget: BABYLON.RenderTargetTexture | null = null;
+  private static lakeRefractionTarget: BABYLON.RenderTargetTexture | null = null;
+  private static lakeReflectionDepthRenderer: BABYLON.DepthRenderer | null = null;
+  private static lakeRefractionDepthRenderer: BABYLON.DepthRenderer | null = null;
   private static lakeSurfaceAtlas: RawTexture | null = null;
   private static lakeWaterProfile: LakeWaterProfile | null = null;
   private static lakeSurfaceAtlasData: Uint8Array | null = null;
   private static readonly shadowBoundMaterials = new WeakSet<ShaderMaterial>();
   private static shaderRegistry: ShaderRegistry | null = null;
-  private static reflectionCamera: FreeCamera | null = null;
+  private static reflectionCamera: BABYLON.FreeCamera | null = null;
   private static parameterState: Record<string, number> = {};
   private static lastFrameTimeMs = 0;
   private static elapsedTime = 0;
@@ -150,7 +152,10 @@ export class WaterManager {
     return this.sampleLakeWaterHeight(x, z);
   }
 
-  public static sampleWaterSurface(x: number, z: number): { height: number; normal: Vector3 } {
+  public static sampleWaterSurface(
+    x: number,
+    z: number
+  ): { height: number; normal: BABYLON.Vector3 } {
     const sampleDistance = 0.6;
     const heightAt = (px: number, pz: number) => this.sampleLakeWaterHeight(px, pz);
     const height = heightAt(x, z);
@@ -348,14 +353,14 @@ export class WaterManager {
 
     this.lakeWake?.dispose();
     this.lakeWake = null;
-    const ownedTargets = new Set<RenderTargetTexture>([
+    const ownedTargets = new Set<BABYLON.RenderTargetTexture>([
       ...(this.lakeReflectionDepthRenderer ? [this.lakeReflectionDepthRenderer.getDepthMap()] : []),
       ...(this.lakeRefractionDepthRenderer ? [this.lakeRefractionDepthRenderer.getDepthMap()] : []),
       ...(this.lakeReflectionTarget ? [this.lakeReflectionTarget] : []),
       ...(this.lakeRefractionTarget ? [this.lakeRefractionTarget] : [])
     ]);
     scene.customRenderTargets = scene.customRenderTargets.filter(
-      (target) => !ownedTargets.has(target as RenderTargetTexture)
+      (target) => !ownedTargets.has(target)
     );
     this.lakeReflectionDepthRenderer?.dispose();
     this.lakeReflectionDepthRenderer = null;
@@ -572,8 +577,8 @@ export class WaterManager {
     this.lakeReflectionDepthRenderer.getDepthMap().renderListPredicate = withoutWater;
 
     const reflectedClipPlane = new Plane(0, 1, 0, -lakeLevel() + 0.12);
-    const applyReflectionClip = (target: RenderTargetTexture): void => {
-      let previousClipPlane: Plane | null = null;
+    const applyReflectionClip = (target: BABYLON.RenderTargetTexture): void => {
+      let previousClipPlane: BABYLON.Plane | null = null;
       target.onBeforeRenderObservable.add(() => {
         previousClipPlane = scene.clipPlane;
         scene.clipPlane = reflectedClipPlane;

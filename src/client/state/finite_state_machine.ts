@@ -13,9 +13,9 @@ export type StateContext = Record<string, StateValue>;
 export type StateRelationships = Record<string, string | null>;
 
 export interface StateSnapshot<
-  R extends StateRegions = StateRegions,
-  C extends StateContext = StateContext,
-  Rel extends StateRelationships = StateRelationships
+  R extends Record<keyof R, string> = StateRegions,
+  C extends Record<keyof C, StateValue> = StateContext,
+  Rel extends Record<keyof Rel, string | null> = StateRelationships
 > {
   readonly regions: Readonly<R>;
   readonly context: Readonly<C>;
@@ -25,9 +25,9 @@ export interface StateSnapshot<
 }
 
 export interface DerivedStateInput<
-  R extends StateRegions = StateRegions,
-  C extends StateContext = StateContext,
-  Rel extends StateRelationships = StateRelationships
+  R extends Record<keyof R, string> = StateRegions,
+  C extends Record<keyof C, StateValue> = StateContext,
+  Rel extends Record<keyof Rel, string | null> = StateRelationships
 > {
   readonly regions: Readonly<R>;
   readonly context: Readonly<C>;
@@ -35,9 +35,9 @@ export interface DerivedStateInput<
 }
 
 export interface TransitionGuardInput<
-  R extends StateRegions = StateRegions,
-  C extends StateContext = StateContext,
-  Rel extends StateRelationships = StateRelationships
+  R extends Record<keyof R, string> = StateRegions,
+  C extends Record<keyof C, StateValue> = StateContext,
+  Rel extends Record<keyof Rel, string | null> = StateRelationships
 > {
   readonly snapshot: StateSnapshot<R, C, Rel>;
   readonly region: keyof R & string;
@@ -48,9 +48,9 @@ export interface TransitionGuardInput<
 }
 
 export interface StateTransitionDefinition<
-  R extends StateRegions = StateRegions,
-  C extends StateContext = StateContext,
-  Rel extends StateRelationships = StateRelationships
+  R extends Record<keyof R, string> = StateRegions,
+  C extends Record<keyof C, StateValue> = StateContext,
+  Rel extends Record<keyof Rel, string | null> = StateRelationships
 > {
   readonly region: keyof R & string;
   readonly from?: string | readonly string[];
@@ -63,9 +63,9 @@ export interface StateTransitionDefinition<
 }
 
 export interface StateTransition<
-  R extends StateRegions = StateRegions,
-  C extends StateContext = StateContext,
-  Rel extends StateRelationships = StateRelationships
+  R extends Record<keyof R, string> = StateRegions,
+  C extends Record<keyof C, StateValue> = StateContext,
+  Rel extends Record<keyof Rel, string | null> = StateRelationships
 > {
   readonly region: keyof R & string;
   readonly from: string;
@@ -79,29 +79,27 @@ export interface StateTransition<
 }
 
 export interface FiniteStateMachineDefinition<
-  R extends StateRegions = StateRegions,
-  C extends StateContext = StateContext,
-  Rel extends StateRelationships = StateRelationships
+  R extends Record<keyof R, string> = StateRegions,
+  C extends Record<keyof C, StateValue> = StateContext,
+  Rel extends Record<keyof Rel, string | null> = StateRelationships
 > {
   readonly initialRegions: R;
   readonly initialContext: C;
   readonly initialRelationships?: Rel;
   readonly transitions?: readonly StateTransitionDefinition<R, C, Rel>[];
-  readonly derived?: Readonly<
-    Record<string, (input: DerivedStateInput<R, C, Rel>) => StateValue>
-  >;
+  readonly derived?: Readonly<Record<string, (input: DerivedStateInput<R, C, Rel>) => StateValue>>;
 }
 
 export type StateTransitionListener<
-  R extends StateRegions = StateRegions,
-  C extends StateContext = StateContext,
-  Rel extends StateRelationships = StateRelationships
+  R extends Record<keyof R, string> = StateRegions,
+  C extends Record<keyof C, StateValue> = StateContext,
+  Rel extends Record<keyof Rel, string | null> = StateRelationships
 > = (transition: StateTransition<R, C, Rel>) => void;
 
 export class FiniteStateMachine<
-  R extends StateRegions = StateRegions,
-  C extends StateContext = StateContext,
-  Rel extends StateRelationships = StateRelationships
+  R extends Record<keyof R, string> = StateRegions,
+  C extends Record<keyof C, StateValue> = StateContext,
+  Rel extends Record<keyof Rel, string | null> = StateRelationships
 > {
   private regions: R;
   private context: C;
@@ -125,16 +123,19 @@ export class FiniteStateMachine<
         throw new Error(`FiniteStateMachine transition uses unknown region "${transition.region}"`);
       }
       if (transition.to.length === 0) {
-        throw new Error(`FiniteStateMachine transition for "${transition.region}" has an empty target state`);
+        throw new Error(
+          `FiniteStateMachine transition for "${transition.region}" has an empty target state`
+        );
       }
     }
 
     this.regions = { ...definition.initialRegions };
     this.context = { ...definition.initialContext };
     this.relationships = { ...(definition.initialRelationships ?? ({} as Rel)) };
-    this.enteredAtMs = Object.fromEntries(
-      regionNames.map((region) => [region, nowMs])
-    ) as Record<keyof R, number>;
+    this.enteredAtMs = Object.fromEntries(regionNames.map((region) => [region, nowMs])) as Record<
+      keyof R,
+      number
+    >;
     this.lastNowMs = nowMs;
   }
 
@@ -165,7 +166,7 @@ export class FiniteStateMachine<
     let pendingRelationshipChanges = this.applyPatch(this.relationships, relationshipPatch);
     const transitions: StateTransition<R, C, Rel>[] = [];
 
-    for (const region of Object.keys(this.regions) as Array<keyof R & string>) {
+    for (const region of Object.keys(this.regions) as (keyof R & string)[]) {
       const from = this.currentRegionState(region);
       const candidates = (this.definition.transitions ?? [])
         .map((transition, index) => ({ transition, index }))

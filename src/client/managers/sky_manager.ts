@@ -6,28 +6,22 @@
 // sky nor lights. Defaults live in SKY_DEFAULTS in config/assets.ts.
 // ============================================================================
 
-import {
-  Color3,
-  Color4,
-  EXRCubeTexture,
-  Scene,
-  type BaseTexture,
-  type Mesh as CoreMesh
-} from '@babylonjs/core';
+import { Color3, Color4, EXRCubeTexture, Scene } from '@babylonjs/core';
 
 import { SKY_DEFAULTS } from '../config/assets';
 
 import { PhysicsManager } from './physics_manager';
 
+import type { BaseTexture, Mesh } from '../types/babylon_types';
 import type { Environment } from '../types/environment';
 import type { AtmosphereState, SkyConfig, SkyKind } from '../types/sky';
 
 const ENVIRONMENT_MAP_SIZE = 512;
 
 interface PreviousSceneState {
-  readonly clearColor: Color4;
+  readonly clearColor: BABYLON.Color4;
   readonly fogMode: number;
-  readonly fogColor: Color3;
+  readonly fogColor: BABYLON.Color3;
   readonly fogDensity: number;
   readonly environmentTexture: BaseTexture | null;
 }
@@ -37,17 +31,17 @@ const NO_ATMOSPHERE: AtmosphereState = { kind: 'none', mesh: null, environmentTe
 export class SkyManager {
   public static readonly managerName = 'sky';
   private static scene: BABYLON.Scene | null = null;
-  private static coreScene: Scene | null = null;
+  private static coreScene: BABYLON.Scene | null = null;
   private static authoredMesh: BABYLON.Mesh | null = null;
   private static authoredTexture: BABYLON.Texture | null = null;
-  private static proceduralMesh: CoreMesh | null = null;
+  private static proceduralMesh: Mesh | null = null;
   private static environmentTexture: BaseTexture | null = null;
   private static previous: PreviousSceneState | null = null;
   private static atmosphere: AtmosphereState = NO_ATMOSPHERE;
 
   public static initialize(scene: BABYLON.Scene): void {
     this.scene = scene;
-    this.coreScene = scene as unknown as Scene;
+    this.coreScene = scene as unknown as BABYLON.Scene;
   }
 
   public static getAtmosphere(): AtmosphereState {
@@ -169,7 +163,7 @@ export class SkyManager {
     return environment.terrain !== undefined ? 'procedural' : 'none';
   }
 
-  private static savePreviousSceneState(coreScene: Scene): void {
+  private static savePreviousSceneState(coreScene: BABYLON.Scene): void {
     this.previous = {
       clearColor: coreScene.clearColor.clone(),
       fogMode: coreScene.fogMode,
@@ -179,7 +173,7 @@ export class SkyManager {
     };
   }
 
-  private static applyProceduralSky(coreScene: Scene, sky: SkyConfig | undefined): void {
+  private static applyProceduralSky(coreScene: BABYLON.Scene, sky: SkyConfig | undefined): void {
     const defaults = SKY_DEFAULTS.procedural;
     coreScene.clearColor = new Color4(...defaults.clearColor);
     coreScene.fogMode = Scene.FOGMODE_NONE;

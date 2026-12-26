@@ -34,11 +34,11 @@ import { loadInvisibleCollider, loadSplat } from '../utils/splat_loader';
 import { switchToEnvironment } from '../utils/switch_environment';
 
 import { AudioManager } from './audio_manager';
-import { ENVIRONMENT_MANAGERS } from './environment_managers';
 import { BehaviorManager } from './behavior_manager';
 import { CameraManager } from './camera_manager';
 import { CharacterLoader } from './character_loader';
 import { CollectiblesManager } from './collectibles_manager';
+import { ENVIRONMENT_MANAGERS } from './environment_managers';
 import { HUDManager } from './hud_manager';
 import { InventoryManager } from './inventory_manager';
 import { LightingManager } from './lighting_manager';
@@ -48,13 +48,14 @@ import { OverlayManager } from './overlay_manager';
 import { PhysicsManager } from './physics_manager';
 import { ScatterManager } from './scatter_manager';
 import { SkyManager } from './sky_manager';
+import { StateEventManager } from './state_event_manager';
 import { TerrainManager } from './terrain_manager';
+import { UnderwaterManager } from './underwater_manager';
 import { VehiclesManager } from './vehicles_manager';
 import { VisualEffectsManager } from './visual_effects_manager';
-import { StateEventManager } from './state_event_manager';
-import { UnderwaterManager } from './underwater_manager';
 import { WaterManager } from './water_manager';
 
+import type { AbstractMesh } from '../types/babylon_types';
 import type { EffectType } from '../types/effects';
 import type { Environment } from '../types/environment';
 
@@ -306,7 +307,7 @@ export class SceneManager {
       CameraManager.setOffset(environment.cameraOffset ?? CONFIG.CAMERA.OFFSET);
       this.applyEnvironmentCameraMode(environment);
 
-      let importedMeshes: readonly import('@babylonjs/core').AbstractMesh[] = [];
+      let importedMeshes: readonly AbstractMesh[] = [];
       if (environment.terrain) {
         // Procedural terrain replaces the authored model or splat world.
         // Declared scatter and generated water apply below.

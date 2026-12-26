@@ -165,7 +165,14 @@ export const WATER_CONFIG = {
       label: 'Foam Shred',
       urlKey: 'fss'
     },
-    foamFizzWeight: { value: 0.28, min: 0, max: 1.0, step: 0.05, label: 'Foam Fizz', urlKey: 'ffz' },
+    foamFizzWeight: {
+      value: 0.28,
+      min: 0,
+      max: 1.0,
+      step: 0.05,
+      label: 'Foam Fizz',
+      urlKey: 'ffz'
+    },
     fallsFoamIntensity: {
       value: 1,
       min: 0,

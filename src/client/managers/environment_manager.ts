@@ -6,12 +6,13 @@
 // dispose removes observers and releases the scene. SceneManager clears
 // and disposes in reverse registry order. Each manager owns one config
 // section; absent section means the system does not exist for that
-// environment.
+// environment. ApplyResult is what apply produces for direct callers.
+// The registry stores EnvironmentManager<unknown> because it only
+// clears and disposes; SceneManager consumes results directly.
 // ============================================================================
 
-import type { AbstractMesh } from '@babylonjs/core';
-
 import type { CharacterController } from '../controllers/character_controller';
+import type { AbstractMesh } from '../types/babylon_types';
 import type { Environment } from '../types/environment';
 import type { AtmosphereState } from '../types/sky';
 
@@ -22,7 +23,7 @@ export interface EnvironmentApplyContext {
   readonly importedMeshes?: readonly AbstractMesh[];
 }
 
-export interface EnvironmentManager {
+export interface EnvironmentManager<ApplyResult = void> {
   readonly managerName: string;
   initialize(
     scene: BABYLON.Scene,
@@ -32,7 +33,7 @@ export interface EnvironmentManager {
   apply(
     environment: Environment,
     context?: EnvironmentApplyContext
-  ): void | Promise<void> | AtmosphereState;
+  ): ApplyResult | Promise<ApplyResult>;
   clear(): void;
   dispose(): void;
 }

@@ -6,8 +6,6 @@
 // Scatter and water consume heightAt; they do not own terrain meshes.
 // ============================================================================
 
-import type { Mesh, Scene } from '@babylonjs/core';
-
 import { HEIGHTMAP_TERRAIN_DEFAULTS, TERRAIN_DEFAULTS } from '../config/assets';
 
 import { createHeightmapTerrain } from './terrain/heightmap_terrain';
@@ -15,6 +13,7 @@ import { createLakeMountains } from './terrain/lake_mountains';
 import { createLakeTerrain, createTerrainSampler } from './terrain/lake_terrain';
 import { LEGACY_TERRAIN_SEED, level, setLakeWorldSeed } from './terrain/lake_world';
 
+import type { Mesh, Scene } from '../types/babylon_types';
 import type { Environment } from '../types/environment';
 import type {
   ResolvedTerrainTexture,

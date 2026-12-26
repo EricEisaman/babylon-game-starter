@@ -1,6 +1,6 @@
 // Ported verbatim from sigma-water @ 833ee57
 // packages/sigma-water-core/src/models/LakeLaunch.ts (PLAN.md phase D1).
-import type { Scene } from '@babylonjs/core';
+
 import {
   Color3,
   MaterialPluginBase,
@@ -11,6 +11,8 @@ import {
   Vector3,
   VertexData
 } from '@babylonjs/core';
+
+import type { Scene } from '../../types/babylon_types';
 
 const HALF_LENGTH = 2.05;
 const TAU = Math.PI * 2;
@@ -28,7 +30,7 @@ const COLORS = {
 
 export interface LakeLaunchOptions {
   name?: string;
-  position?: Vector3;
+  position?: BABYLON.Vector3;
   heading?: number;
   /** Set false to omit the seated skipper. */
   showSkipper?: boolean;
@@ -36,7 +38,7 @@ export interface LakeLaunchOptions {
 
 export interface LakeLaunchModel {
   /** Root transform for positioning and orienting the 4.1 m runabout. */
-  root: TransformNode;
+  root: BABYLON.TransformNode;
   /** Rotate the propeller and rudder; time is in seconds. */
   animate(timeSeconds: number, steering?: number, speed?: number): void;
   getPaddlePhase?(): number;
@@ -81,7 +83,7 @@ function makeMaterial(
   roughness = 0.55,
   metallic = 0,
   alpha = 1
-): StandardMaterial {
+): BABYLON.StandardMaterial {
   const material = new StandardMaterial(name, scene);
   // The reference lights are calibrated for a physically based Lambert BRDF.
   material.diffuseColor = Color3.FromHexString(`#${hex.toString(16).padStart(6, '0')}`).scale(
@@ -100,26 +102,26 @@ function makeMaterial(
 }
 
 interface LaunchMaterials {
-  mahogany: StandardMaterial;
-  cedar: StandardMaterial;
-  walnut: StandardMaterial;
-  ivory: StandardMaterial;
-  navy: StandardMaterial;
-  hide: StandardMaterial;
-  dark: StandardMaterial;
-  silver: StandardMaterial;
-  chrome: StandardMaterial;
-  bronze: StandardMaterial;
-  glass: StandardMaterial;
-  linen: StandardMaterial;
-  denim: StandardMaterial;
-  skin: StandardMaterial;
-  red: StandardMaterial;
-  green: StandardMaterial;
+  mahogany: BABYLON.StandardMaterial;
+  cedar: BABYLON.StandardMaterial;
+  walnut: BABYLON.StandardMaterial;
+  ivory: BABYLON.StandardMaterial;
+  navy: BABYLON.StandardMaterial;
+  hide: BABYLON.StandardMaterial;
+  dark: BABYLON.StandardMaterial;
+  silver: BABYLON.StandardMaterial;
+  chrome: BABYLON.StandardMaterial;
+  bronze: BABYLON.StandardMaterial;
+  glass: BABYLON.StandardMaterial;
+  linen: BABYLON.StandardMaterial;
+  denim: BABYLON.StandardMaterial;
+  skin: BABYLON.StandardMaterial;
+  red: BABYLON.StandardMaterial;
+  green: BABYLON.StandardMaterial;
 }
 
 class LaunchWoodGrain extends MaterialPluginBase {
-  constructor(material: StandardMaterial) {
+  constructor(material: BABYLON.StandardMaterial) {
     super(material, 'LaunchWoodGrain', 200);
     this._enable(true);
   }
@@ -164,14 +166,14 @@ class LaunchWoodGrain extends MaterialPluginBase {
 
 function addGrid(
   scene: Scene,
-  root: TransformNode,
+  root: BABYLON.TransformNode,
   name: string,
   rows: number,
   columns: number,
   pointAt: PointFunction,
-  material: StandardMaterial,
+  material: BABYLON.StandardMaterial,
   reverse = false
-): Mesh {
+): BABYLON.Mesh {
   const positions: number[] = [];
   const indices: number[] = [];
   for (let row = 0; row <= rows; row++) {
@@ -208,13 +210,13 @@ function addGrid(
 
 function addBox(
   scene: Scene,
-  root: TransformNode,
+  root: BABYLON.TransformNode,
   name: string,
-  material: StandardMaterial,
-  position: Vector3,
-  size: Vector3,
+  material: BABYLON.StandardMaterial,
+  position: BABYLON.Vector3,
+  size: BABYLON.Vector3,
   rotationZ = 0
-): Mesh {
+): BABYLON.Mesh {
   const mesh = MeshBuilder.CreateBox(name, { width: size.x, height: size.y, depth: size.z }, scene);
   mesh.position.copyFrom(position);
   mesh.rotation.z = rotationZ;
@@ -226,12 +228,12 @@ function addBox(
 
 function addEllipsoid(
   scene: Scene,
-  root: TransformNode,
+  root: BABYLON.TransformNode,
   name: string,
-  material: StandardMaterial,
-  position: Vector3,
-  diameter: Vector3
-): Mesh {
+  material: BABYLON.StandardMaterial,
+  position: BABYLON.Vector3,
+  diameter: BABYLON.Vector3
+): BABYLON.Mesh {
   const mesh = MeshBuilder.CreateSphere(name, { diameter: 1, segments: 16 }, scene);
   mesh.scaling.copyFrom(diameter);
   mesh.position.copyFrom(position);
@@ -243,13 +245,13 @@ function addEllipsoid(
 
 function addTube(
   scene: Scene,
-  root: TransformNode,
+  root: BABYLON.TransformNode,
   name: string,
-  material: StandardMaterial,
-  points: Vector3[],
+  material: BABYLON.StandardMaterial,
+  points: BABYLON.Vector3[],
   diameter: number,
   close = false
-): Mesh {
+): BABYLON.Mesh {
   const path = close && points.length > 2 ? [...points, points[0]!] : points;
   const mesh = MeshBuilder.CreateTube(
     name,
@@ -267,7 +269,7 @@ function addTube(
   return mesh;
 }
 
-function createHull(scene: Scene, root: TransformNode, materials: LaunchMaterials): void {
+function createHull(scene: Scene, root: BABYLON.TransformNode, materials: LaunchMaterials): void {
   const profile = (z: number) => {
     const turn = smooth(0.64, 2.06, z);
     return [
@@ -344,7 +346,7 @@ function createHull(scene: Scene, root: TransformNode, materials: LaunchMaterial
   }
 
   for (const side of [-1, 1]) {
-    const railPoints: Vector3[] = [];
+    const railPoints: BABYLON.Vector3[] = [];
     for (let i = 0; i <= 42; i++) {
       const z = -2.05 + (4.1 * i) / 42;
       const [x, y, w] = section(z, 9, side);
@@ -430,8 +432,12 @@ function createHull(scene: Scene, root: TransformNode, materials: LaunchMaterial
   );
 }
 
-function createCockpit(scene: Scene, root: TransformNode, materials: LaunchMaterials): void {
-  const lip: Vector3[] = [];
+function createCockpit(
+  scene: Scene,
+  root: BABYLON.TransformNode,
+  materials: LaunchMaterials
+): void {
+  const lip: BABYLON.Vector3[] = [];
   for (let i = 0; i <= 16; i++) {
     lip.push(new Vector3(-opening(-0.792) + (2 * opening(-0.792) * i) / 16, 0, -0.792));
   }
@@ -569,7 +575,11 @@ function createCockpit(scene: Scene, root: TransformNode, materials: LaunchMater
   }
 }
 
-function createWindshield(scene: Scene, root: TransformNode, materials: LaunchMaterials): void {
+function createWindshield(
+  scene: Scene,
+  root: BABYLON.TransformNode,
+  materials: LaunchMaterials
+): void {
   const panel = (u: number, t: number): [number, number, number] => [
     u * (0.624 - 0.026 * t),
     deckHeight(0.59 * u, 0.625) + 0.03 + 0.337 * t - 0.034 * u * u * t,
@@ -619,7 +629,11 @@ function createWindshield(scene: Scene, root: TransformNode, materials: LaunchMa
   addTube(scene, root, 'Windshield wiper', materials.dark, blade, 0.011);
 }
 
-function createBrightwork(scene: Scene, root: TransformNode, materials: LaunchMaterials): void {
+function createBrightwork(
+  scene: Scene,
+  root: BABYLON.TransformNode,
+  materials: LaunchMaterials
+): void {
   for (const side of [-1, 1]) {
     // Transom exhausts, lifting eyes, and side vents.
     const x = side * 0.432;
@@ -704,9 +718,9 @@ function createBrightwork(scene: Scene, root: TransformNode, materials: LaunchMa
 
 function createRunningGear(
   scene: Scene,
-  root: TransformNode,
+  root: BABYLON.TransformNode,
   materials: LaunchMaterials
-): { propeller: Mesh; rudder: Mesh } {
+): { propeller: BABYLON.Mesh; rudder: BABYLON.Mesh } {
   addTube(
     scene,
     root,
@@ -753,7 +767,11 @@ function createRunningGear(
   return { propeller, rudder };
 }
 
-function createHelm(scene: Scene, root: TransformNode, materials: LaunchMaterials): Mesh {
+function createHelm(
+  scene: Scene,
+  root: BABYLON.TransformNode,
+  materials: LaunchMaterials
+): BABYLON.Mesh {
   const wheel = MeshBuilder.CreateTorus(
     'Bentwood three spoke helm',
     {
@@ -793,7 +811,11 @@ function createHelm(scene: Scene, root: TransformNode, materials: LaunchMaterial
   return wheel;
 }
 
-function createSkipper(scene: Scene, root: TransformNode, materials: LaunchMaterials): void {
+function createSkipper(
+  scene: Scene,
+  root: BABYLON.TransformNode,
+  materials: LaunchMaterials
+): void {
   // A deliberately simplified seated skipper, retaining the source pose,
   // cap, sunglasses, flotation vest, and hands-on-helm silhouette.
   const x = -0.274;

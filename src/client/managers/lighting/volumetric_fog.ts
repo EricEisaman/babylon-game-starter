@@ -1,14 +1,8 @@
-import {
-  Effect,
-  Matrix,
-  PostProcess,
-  Texture,
-  type Color3,
-  type FreeCamera,
-  type RenderTargetTexture
-} from '@babylonjs/core';
+import { Matrix, PostProcess, Texture } from '@babylonjs/core';
 
 import { volumetricFogFragmentShader as fragmentShader } from './volumetric_fog_fragment';
+
+import type { Color3, FreeCamera, RenderTargetTexture } from '../../types/babylon_types';
 
 // ============================================================================
 // VOLUMETRIC FOG
@@ -27,7 +21,7 @@ export interface VolumetricFogSettings {
   underwaterDensity: number;
   underwaterFactor: number;
   waterLevel: number;
-  waterProfile: Texture | null;
+  waterProfile: BABYLON.Texture | null;
   waterProfileRange: readonly [number, number, number];
   lensEffect: number;
   lensWetness: number;
@@ -36,7 +30,7 @@ export interface VolumetricFogSettings {
 }
 
 export class VolumetricFog {
-  private readonly postProcess: PostProcess;
+  private readonly postProcess: BABYLON.PostProcess;
   private readonly inverseView = Matrix.Identity();
   private time = 0;
   private settings: VolumetricFogSettings;
@@ -48,7 +42,7 @@ export class VolumetricFog {
     settings: VolumetricFogSettings
   ) {
     this.settings = settings;
-    Effect.ShadersStore.volumetricFogFragmentShader = fragmentShader;
+    BABYLON.Effect.ShadersStore.volumetricFogFragmentShader = fragmentShader;
     this.postProcess = new PostProcess(
       'volumetricFog',
       'volumetricFog',

@@ -1,6 +1,6 @@
 // Ported verbatim from sigma-water @ 833ee57
 // packages/sigma-water-core/src/models/LakeKayak.ts (PLAN.md phase D1).
-import type { Scene } from '@babylonjs/core';
+
 import {
   Color3,
   Mesh,
@@ -13,6 +13,7 @@ import {
 } from '@babylonjs/core';
 
 import type { LakeLaunchModel } from './lake_launch';
+import type { Scene } from '../../types/babylon_types';
 
 const tau = 2 * Math.PI;
 const beam = (z: number) =>
@@ -20,7 +21,7 @@ const beam = (z: number) =>
 const rail = (z: number) => 0.064 + 0.033 * z + 0.127 * Math.abs(z / 1.38) ** 3.75;
 const curve = (x: number, power: number) => Math.sign(x) * Math.abs(x) ** power;
 
-function material(scene: Scene, name: string, color: number): StandardMaterial {
+function material(scene: Scene, name: string, color: number): BABYLON.StandardMaterial {
   const result = new StandardMaterial(name, scene);
   result.diffuseColor = Color3.FromHexString(`#${color.toString(16).padStart(6, '0')}`).scale(
     0.7 / Math.PI
@@ -30,7 +31,7 @@ function material(scene: Scene, name: string, color: number): StandardMaterial {
   return result;
 }
 
-function shell(scene: Scene, root: TransformNode): Mesh {
+function shell(scene: Scene, root: BABYLON.TransformNode): BABYLON.Mesh {
   const sides = 52,
     rows = 80;
   const positions: number[] = [],
@@ -102,11 +103,11 @@ export function createLakeKayak(scene: Scene, name = 'lakeKayak'): LakeLaunchMod
   };
   const addOval = (
     name: string,
-    parent: TransformNode,
-    mat: StandardMaterial,
-    position: Vector3,
-    scale: Vector3
-  ): Mesh => {
+    parent: BABYLON.TransformNode,
+    mat: BABYLON.StandardMaterial,
+    position: BABYLON.Vector3,
+    scale: BABYLON.Vector3
+  ): BABYLON.Mesh => {
     const mesh = MeshBuilder.CreateSphere(name, { diameter: 1, segments: 16 }, scene);
     mesh.parent = parent;
     mesh.position.copyFrom(position);

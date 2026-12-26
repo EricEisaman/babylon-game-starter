@@ -1,11 +1,12 @@
 // Ported from sigma-water @ 833ee57
 // packages/sigma-water-core/src/lib/lake/LakeMountains.ts
-import type { Scene } from '@babylonjs/core';
+
 import { Color3, Mesh, VertexData } from '@babylonjs/core';
 
 import { noise, smooth } from './lake_world';
 import { createTerrainMaterial } from './terrain_material';
 
+import type { Scene } from '../../types/babylon_types';
 import type { ResolvedTerrainTextures } from '../../types/terrain';
 
 const { abs, cos, max, min, pow, sin, PI } = Math;
@@ -18,7 +19,7 @@ function bevel(a: number, b: number, radius: number): number {
 }
 
 // Adapted from Sierra Water's makeMassifs.
-export function createLakeMountains(scene: Scene, textures: ResolvedTerrainTextures): Mesh {
+export function createLakeMountains(scene: Scene, textures: ResolvedTerrainTextures): BABYLON.Mesh {
   const positions: number[] = [];
   const indices: number[] = [];
   const uvs: number[] = [];

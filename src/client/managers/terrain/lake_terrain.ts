@@ -1,6 +1,6 @@
 // Ported from sigma-water @ 833ee57
 // packages/sigma-water-core/src/lib/lake/LakeTerrain.ts
-import type { Scene } from '@babylonjs/core';
+
 import { Color3, Mesh, VertexBuffer, VertexData } from '@babylonjs/core';
 
 import {
@@ -17,6 +17,7 @@ import {
 } from './lake_world';
 import { createTerrainMaterial } from './terrain_material';
 
+import type { Scene } from '../../types/babylon_types';
 import type { ResolvedTerrainTextures } from '../../types/terrain';
 
 const bankOffsets = [
@@ -29,7 +30,7 @@ function bedFraction(v: number, bias: number, weight: number): number {
 }
 
 // Roots and shoreline objects follow the rendered triangles, not the analytic bed.
-export function createTerrainSampler(mesh: Mesh): (x: number, z: number) => number {
+export function createTerrainSampler(mesh: BABYLON.Mesh): (x: number, z: number) => number {
   const positions = mesh.getVerticesData(VertexBuffer.PositionKind);
   if (!positions || positions.length === 0) {
     throw new Error('Lake terrain has no vertex positions');
@@ -69,7 +70,7 @@ export function createTerrainSampler(mesh: Mesh): (x: number, z: number) => numb
 }
 
 // Static, high-quality bed geometry from lake-ref's makeBed, before erosion.
-export function createLakeTerrain(scene: Scene, textures: ResolvedTerrainTextures): Mesh {
+export function createLakeTerrain(scene: Scene, textures: ResolvedTerrainTextures): BABYLON.Mesh {
   const positions: number[] = [];
   const uvs: number[] = [];
   const stages: number[] = [];

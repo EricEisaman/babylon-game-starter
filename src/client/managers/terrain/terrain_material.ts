@@ -3,13 +3,12 @@
 // Lake defaults preserve the current look: ground diffuse, sand bed below the
 // water stage, rock on mountains, snow only when the entry names the slot.
 
-import type { BaseTexture, Scene, UniformBuffer } from '@babylonjs/core';
 import { Color3, MaterialPluginBase, StandardMaterial, Texture } from '@babylonjs/core';
 
+import type { BaseTexture, Scene, UniformBuffer } from '../../types/babylon_types';
 import type { ResolvedTerrainTexture } from '../../types/terrain';
-
 export interface TerrainMaterialOptions {
-  readonly baseColor: Color3;
+  readonly baseColor: BABYLON.Color3;
   /** Diffuse slot: ground for terrain, rock for mountains. */
   readonly diffuse: ResolvedTerrainTexture;
   readonly sand?: ResolvedTerrainTexture | null;
@@ -24,10 +23,10 @@ export interface TerrainMaterialOptions {
 }
 
 interface BlendSlot {
-  readonly texture: Texture | null;
-  readonly normalTexture: Texture | null;
+  readonly texture: BABYLON.Texture | null;
+  readonly normalTexture: BABYLON.Texture | null;
   readonly scale: number;
-  readonly tint: Color3;
+  readonly tint: BABYLON.Color3;
 }
 
 function toBlendSlot(
@@ -49,10 +48,10 @@ class TerrainTextureBlend extends MaterialPluginBase {
   private readonly sand: BlendSlot | null;
   private readonly rock: BlendSlot | null;
   private readonly snow: BlendSlot | null;
-  private readonly textures: Texture[] = [];
+  private readonly textures: BABYLON.Texture[] = [];
 
   constructor(
-    material: StandardMaterial,
+    material: BABYLON.StandardMaterial,
     scene: Scene,
     private readonly options: TerrainMaterialOptions
   ) {
@@ -121,9 +120,7 @@ class TerrainTextureBlend extends MaterialPluginBase {
     }
     return {
       ubo,
-      fragment: ubo
-        .map((uniform) => `uniform ${uniform.type} ${uniform.name};`)
-        .join('\n'),
+      fragment: ubo.map((uniform) => `uniform ${uniform.type} ${uniform.name};`).join('\n')
     };
   }
 
@@ -384,7 +381,7 @@ export function createTerrainMaterial(
   scene: Scene,
   name: string,
   options: TerrainMaterialOptions
-): StandardMaterial {
+): BABYLON.StandardMaterial {
   const material = new StandardMaterial(name, scene);
   const diffuse = options.diffuse;
   if (diffuse.url) {

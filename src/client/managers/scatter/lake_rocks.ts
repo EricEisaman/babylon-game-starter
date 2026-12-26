@@ -17,6 +17,7 @@ import {
   ZMAX,
   ZMIN
 } from '../terrain/lake_world';
+
 import { mixScatterSeed } from './scatter_seed';
 
 import type { ResolvedScatterKindConfig, ScatterRockPlacement } from '../../types/scatter';

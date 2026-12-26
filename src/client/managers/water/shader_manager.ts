@@ -8,10 +8,8 @@
  * - Lifecycle management
  */
 
-import type { Mesh } from '@babylonjs/core';
-
 import type { ShaderContext, ShaderUniformValue } from './shader_context';
-
+import type { Mesh } from '../../types/babylon_types';
 export interface ShaderTransitionOptions {
   /** Fade duration in milliseconds (0 = instant) */
   fadeDuration?: number;

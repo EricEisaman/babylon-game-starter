@@ -31,14 +31,7 @@ import {
   Texture,
   TransformNode,
   Vector3,
-  VolumetricLightScatteringPostProcess,
-  type AbstractMesh,
-  type Camera,
-  type FreeCamera,
-  type Light,
-  type Mesh,
-  type Observer,
-  type RenderTargetTexture
+  VolumetricLightScatteringPostProcess
 } from '@babylonjs/core';
 
 import { LIGHTING_DEFAULTS } from '../config/assets';
@@ -47,6 +40,16 @@ import { markSceneMaterialsLightDirty } from '../utils/engine_lights';
 import { VolumetricFog, type VolumetricFogSettings } from './lighting/volumetric_fog';
 import { PhysicsManager } from './physics_manager';
 
+import type { EnvironmentApplyContext } from './environment_manager';
+import type {
+  AbstractMesh,
+  Camera,
+  FreeCamera,
+  Light,
+  Mesh,
+  Observer,
+  RenderTargetTexture
+} from '../types/babylon_types';
 import type { Character } from '../types/character';
 import type { Environment } from '../types/environment';
 import type {
@@ -61,7 +64,6 @@ import type {
   SunShadowState
 } from '../types/lighting';
 import type { AtmosphereState } from '../types/sky';
-import type { EnvironmentApplyContext } from './environment_manager';
 
 interface ResolvedShadows extends Omit<ShadowDefaults, 'follow'> {
   readonly follow: Required<ShadowFollowConfig> | null;
@@ -123,13 +125,13 @@ const LIGHTING_PARAMETERS = new Set([
 
 export class LightingManager {
   public static readonly managerName = 'lighting';
-  private static scene: Scene | null = null;
+  private static scene: BABYLON.Scene | null = null;
   private static camera: Camera | null = null;
-  private static updateObserver: Observer<Scene> | null = null;
-  private static defaultLight: HemisphericLight | null = null;
-  private static ambientLight: HemisphericLight | null = null;
-  private static sunLight: DirectionalLight | null = null;
-  private static shadowGenerator: ShadowGenerator | null = null;
+  private static updateObserver: Observer<BABYLON.Scene> | null = null;
+  private static defaultLight: BABYLON.HemisphericLight | null = null;
+  private static ambientLight: BABYLON.HemisphericLight | null = null;
+  private static sunLight: BABYLON.DirectionalLight | null = null;
+  private static shadowGenerator: BABYLON.ShadowGenerator | null = null;
   private static authoredLights: Light[] = [];
   private static resolved: ResolvedLighting = resolveLighting(undefined);
   private static sunDirection = new Vector3(...LIGHTING_DEFAULTS.sun.direction).normalize();
@@ -139,7 +141,7 @@ export class LightingManager {
   private static parameterState: Record<string, number> = {};
   private static volumetricSettings: VolumetricFogSettings | null = null;
   private static underwaterFog: {
-    color: Color3;
+    color: BABYLON.Color3;
     density: number;
     factor: number;
     waterLevel: number;
@@ -150,23 +152,23 @@ export class LightingManager {
   } | null = null;
   private static volumetricFog: VolumetricFog | null = null;
   private static waterProfile: {
-    texture: Texture;
+    texture: BABYLON.Texture;
     zMin: number;
     zMax: number;
     count: number;
   } | null = null;
-  private static volumetricDepthRenderer: DepthRenderer | null = null;
+  private static volumetricDepthRenderer: BABYLON.DepthRenderer | null = null;
   private static volumetricElapsedTime = 0;
-  private static ssaoPipeline: SSAO2RenderingPipeline | null = null;
-  private static godRays: VolumetricLightScatteringPostProcess | null = null;
+  private static ssaoPipeline: BABYLON.SSAO2RenderingPipeline | null = null;
+  private static godRays: BABYLON.VolumetricLightScatteringPostProcess | null = null;
   private static godRaysSunMesh: Mesh | null = null;
-  private static bloomPipeline: DefaultRenderingPipeline | null = null;
-  private static glowLayer: GlowLayer | null = null;
+  private static bloomPipeline: BABYLON.DefaultRenderingPipeline | null = null;
+  private static glowLayer: BABYLON.GlowLayer | null = null;
   private static previousEnvironmentIntensity: number | null = null;
   private static previousImageProcessing: PreviousImageProcessing | null = null;
 
   public static initialize(scene: BABYLON.Scene, camera?: BABYLON.Camera): void {
-    this.scene = scene as unknown as Scene;
+    this.scene = scene as unknown as BABYLON.Scene;
     this.camera = (camera ?? scene.activeCamera ?? null) as unknown as Camera | null;
     this.defaultLight ??= new HemisphericLight('light', Vector3.Up(), this.scene);
     if (this.updateObserver) {
@@ -304,7 +306,7 @@ export class LightingManager {
     this.shadowGenerator?.addShadowCaster(mesh);
   }
 
-  public static getShadowGenerator(): ShadowGenerator | null {
+  public static getShadowGenerator(): BABYLON.ShadowGenerator | null {
     return this.shadowGenerator;
   }
 
@@ -318,12 +320,12 @@ export class LightingManager {
   }
 
   /** Direction sunlight travels, normalized. */
-  public static getSunDirection(): Vector3 {
+  public static getSunDirection(): BABYLON.Vector3 {
     return this.sunDirection.clone();
   }
 
   /** Direction from the scene toward the sun, normalized. */
-  public static getSunDirectionToSun(): Vector3 {
+  public static getSunDirectionToSun(): BABYLON.Vector3 {
     return this.sunDirection.scale(-1);
   }
 
@@ -615,7 +617,7 @@ export class LightingManager {
     }
   }
 
-  private static authoredAnchors: TransformNode[] = [];
+  private static authoredAnchors: BABYLON.TransformNode[] = [];
 
   private static createAuthoredLights(configs: readonly AuthoredLightConfig[]): Light[] {
     return configs.map((config, index) => this.createAuthoredLight(config, index));
@@ -697,7 +699,7 @@ export class LightingManager {
     depth: RenderTargetTexture | null,
     heightReference: number,
     waterProfile: {
-      texture: Texture;
+      texture: BABYLON.Texture;
       zMin: number;
       zMax: number;
       count: number;
@@ -961,10 +963,10 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }
 
-function vector(value: BABYLON.Vector3): Vector3 {
-  return value as unknown as Vector3;
+function vector(value: BABYLON.Vector3): BABYLON.Vector3 {
+  return value as unknown as BABYLON.Vector3;
 }
 
-function color(value: BABYLON.Color3): Color3 {
+function color(value: BABYLON.Color3): BABYLON.Color3 {
   return value;
 }

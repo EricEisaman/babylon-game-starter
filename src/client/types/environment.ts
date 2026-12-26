@@ -7,8 +7,8 @@ import type { ItemEffectKind } from './config';
 import type { EffectType, EnvironmentOverlayBinding, FogParticleConfig } from './effects';
 import type { AuthoredLightConfig, LightingConfig } from './lighting';
 import type { ScatterConfig } from './scatter';
-import type { EnvironmentStateEventsConfig } from './state_events';
 import type { SkyConfig } from './sky';
+import type { EnvironmentStateEventsConfig } from './state_events';
 import type { TerrainConfig } from './terrain';
 import type { UnderwaterConfig } from './underwater';
 import type { VehicleEnvironmentSection } from './vehicles';
@@ -101,9 +101,20 @@ export interface BackgroundMusicConfig {
 export interface AmbientSoundConfig {
   readonly url: string;
   readonly volume: number;
-  readonly position: BABYLON.Vector3;
-  readonly rollOff?: number; // Defaults to 2
-  readonly maxDistance?: number; // Defaults to 40
+  /**
+   * Positional sounds fade with distance from `position`. Set false for an
+   * environment-wide bed heard everywhere at `volume`. Defaults to true.
+   */
+  readonly positional?: boolean;
+  /** Required when positional; ignored when `positional` is false. */
+  readonly position?: BABYLON.Vector3;
+  readonly rollOff?: number; // Defaults to 2, positional only
+  readonly maxDistance?: number; // Defaults to 40, positional only
+  /**
+   * Volume forced while the camera is underwater, restored to `volume`
+   * above the surface. Omit to leave the sound unchanged underwater.
+   */
+  readonly underwaterVolume?: number;
 }
 
 /**
@@ -186,7 +197,7 @@ export interface Environment {
   readonly particles?: readonly EnvironmentParticle[]; // Optional environment particles
   readonly items?: readonly ItemConfig[]; // Optional items configuration for this environment
   readonly backgroundMusic?: BackgroundMusicConfig; // Optional looping non-positional BGM
-  readonly ambientSounds?: readonly AmbientSoundConfig[]; // Optional positional ambient sounds
+  readonly ambientSounds?: readonly AmbientSoundConfig[]; // Optional ambient sounds, positional unless positional: false
   readonly lights?: readonly AuthoredLightConfig[]; // Authored environment lights
   readonly cameraOffset?: BABYLON.Vector3; // Optional camera offset for this environment
   /** Camera behavior for this environment (third person, top down, or user-cyclable). Defaults to `thirdPerson`. */

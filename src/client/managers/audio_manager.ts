@@ -19,10 +19,17 @@ import type { AmbientSoundConfig } from '../types/environment';
 type ManagedSound = ManagedAudioSound;
 type ManagedStreamingSound = ManagedAudioSound;
 
+interface AmbientSoundEntry {
+  readonly sound: ManagedSound;
+  readonly volume: number;
+  readonly underwaterVolume?: number;
+}
+
 export class AudioManager {
   private static activeSounds = new Map<string, ManagedSound>();
   private static backgroundMusic: ManagedStreamingSound | null = null;
-  private static ambientSounds: ManagedSound[] = [];
+  private static ambientSounds: AmbientSoundEntry[] = [];
+  private static ambientUnderwater = false;
 
   private static async withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T | null> {
     const timeout = new Promise<null>((resolve) => {
@@ -210,6 +217,23 @@ export class AudioManager {
   }
 
   /**
+   * Forces ambient sounds with an underwaterVolume to that volume while
+   * the camera is underwater, restoring their configured volume above
+   * the surface. No-op when the state is unchanged.
+   */
+  public static setAmbientUnderwater(underwater: boolean): void {
+    if (this.ambientUnderwater === underwater) {
+      return;
+    }
+    this.ambientUnderwater = underwater;
+    for (const entry of this.ambientSounds) {
+      if (entry.underwaterVolume !== undefined) {
+        entry.sound.setVolume(underwater ? entry.underwaterVolume : entry.volume);
+      }
+    }
+  }
+
+  /**
    * Sets up ambient sounds for an environment
    * @param ambientSounds The ambient sound configurations
    */
@@ -222,19 +246,31 @@ export class AudioManager {
     // Create new ambient sounds
     for (const [index, config] of ambientSounds.entries()) {
       const soundName = `ambient_${index}`;
+      const positional = config.positional ?? true;
       await this.createSound(soundName, config.url, {
         loop: true,
         volume: config.volume,
         autoplay: true,
-        spatialSound: true,
-        position: config.position,
-        maxDistance: config.maxDistance ?? 40,
-        rolloffFactor: config.rollOff ?? 2
+        spatialSound: positional,
+        ...(positional
+          ? {
+              position: config.position,
+              maxDistance: config.maxDistance ?? 40,
+              rolloffFactor: config.rollOff ?? 2
+            }
+          : {})
       });
 
       const sound = this.getSound(soundName);
       if (sound) {
-        this.ambientSounds.push(sound);
+        this.ambientSounds.push({
+          sound,
+          volume: config.volume,
+          underwaterVolume: config.underwaterVolume
+        });
+        if (this.ambientUnderwater && config.underwaterVolume !== undefined) {
+          sound.setVolume(config.underwaterVolume);
+        }
       }
     }
   }
@@ -243,14 +279,15 @@ export class AudioManager {
    * Removes all ambient sounds
    */
   public static removeAmbientSounds(): void {
-    for (const sound of this.ambientSounds) {
-      sound.dispose();
+    const removed = new Set(this.ambientSounds.map((entry) => entry.sound));
+    for (const entry of this.ambientSounds) {
+      entry.sound.dispose();
     }
     this.ambientSounds = [];
 
     // Also remove from active sounds
     for (const [name, sound] of this.activeSounds) {
-      if (this.ambientSounds.includes(sound)) {
+      if (removed.has(sound)) {
         this.activeSounds.delete(name);
       }
     }

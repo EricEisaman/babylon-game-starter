@@ -7,13 +7,13 @@ import { isSimulationActive } from '../simulation/simulation_bootstrap';
 import { SIMULATION_CONFIG } from '../simulation/simulation_config';
 import { StateSimulationManager } from '../simulation/state_simulation_manager';
 
-import type { Environment } from '../types/environment';
 import type {
   EnvironmentOverlayBinding,
   OverlayDriverBinding,
   OverlaySnippetEntry,
   OverlaySnippetKind
 } from '../types/effects';
+import type { Environment } from '../types/environment';
 
 const VIGNETTE_ELEMENT_ID = 'bgs-overlay-vignette';
 const STRENGTH_LERP_PER_SECOND = 4;

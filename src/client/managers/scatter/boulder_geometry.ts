@@ -7,7 +7,6 @@
 // client; geometry is never sent over multiplayer.
 // ============================================================================
 
-import type { BaseTexture, Scene, UniformBuffer } from '@babylonjs/core';
 import {
   Color3,
   MaterialPluginBase,
@@ -21,10 +20,11 @@ import {
 } from '@babylonjs/core';
 
 import { rand } from '../terrain/lake_world';
+
 import { mixScatterSeed } from './scatter_seed';
 
+import type { BaseTexture, Scene, UniformBuffer } from '../../types/babylon_types';
 import type { ScatterRockPlacement } from '../../types/scatter';
-
 type Vec3 = [number, number, number];
 
 const VARIANT_COUNT = 8;
@@ -141,7 +141,11 @@ function icosphere(detail: number): { directions: Vec3[]; faces: [number, number
  * Indexed geometry with area-weighted vertex normals gives smooth shading
  * across facets; plane cuts still read in the silhouette.
  */
-export function createBoulderGeometry(seed: number, flatten: boolean, detail = DETAIL): VertexData {
+export function createBoulderGeometry(
+  seed: number,
+  flatten: boolean,
+  detail = DETAIL
+): BABYLON.VertexData {
   const rng = rand(seed);
   const offset: Vec3 = [rng() * 64, rng() * 64, rng() * 64];
   const variance = 0.55 + rng() * 0.45;
@@ -229,9 +233,9 @@ export function createBoulderGeometry(seed: number, flatten: boolean, detail = D
 }
 
 class RockTriplanar extends MaterialPluginBase {
-  private readonly texture: Texture;
+  private readonly texture: BABYLON.Texture;
 
-  constructor(material: StandardMaterial, scene: Scene, textureUrl: string) {
+  constructor(material: BABYLON.StandardMaterial, scene: Scene, textureUrl: string) {
     // Registration is deferred, matching TerrainTextureBlend.
     super(material, 'RockTriplanar', 200, undefined, false);
     this.texture = new Texture(textureUrl, scene);
@@ -298,7 +302,7 @@ class RockTriplanar extends MaterialPluginBase {
   }
 }
 
-export function createRockMaterial(scene: Scene, textureUrl: string): StandardMaterial {
+export function createRockMaterial(scene: Scene, textureUrl: string): BABYLON.StandardMaterial {
   const material = new StandardMaterial('scatterRock', scene);
   material.diffuseColor = new Color3(0.72, 0.7, 0.68);
   material.specularColor = Color3.Black();
@@ -307,7 +311,7 @@ export function createRockMaterial(scene: Scene, textureUrl: string): StandardMa
 }
 
 export interface StaticRocksResult {
-  readonly meshes: Mesh[];
+  readonly meshes: BABYLON.Mesh[];
   readonly dispose: () => void;
 }
 
@@ -340,7 +344,7 @@ export function createBoulderVariantGeometry(
   variant: number,
   flatten: boolean,
   detail?: number
-): VertexData {
+): BABYLON.VertexData {
   return createBoulderGeometry(mixScatterSeed(seed, 0xb001d + variant), flatten, detail);
 }
 
@@ -355,7 +359,7 @@ export function createStaticRocks(
   seed: number,
   textureUrl: string,
   waterLevelAt: (z: number) => number,
-  addShadowCaster: (mesh: Mesh) => void
+  addShadowCaster: (mesh: BABYLON.Mesh) => void
 ): StaticRocksResult {
   const material = createRockMaterial(scene, textureUrl);
   const matrices: number[][] = Array.from({ length: VARIANT_COUNT }, () => []);
@@ -380,7 +384,7 @@ export function createStaticRocks(
     colors[variant]!.push(shade * (0.96 + 0.08 * warm), shade, shade * (1.04 - 0.08 * warm), 1);
   });
 
-  const meshes: Mesh[] = [];
+  const meshes: BABYLON.Mesh[] = [];
   for (let variant = 0; variant < VARIANT_COUNT; variant++) {
     if (matrices[variant]!.length === 0) continue;
     const mesh = new Mesh(`lakeRocks:${variant}`, scene);

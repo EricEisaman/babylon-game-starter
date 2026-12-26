@@ -2,11 +2,11 @@
 // The top of the image is +z. Sampling is bilinear in image space, both for
 // mesh vertices and for heightAt queries between vertices.
 
-import type { Scene } from '@babylonjs/core';
 import { Color3, Mesh, VertexData } from '@babylonjs/core';
 
 import { createTerrainMaterial } from './terrain_material';
 
+import type { Scene } from '../../types/babylon_types';
 import type { ResolvedTerrainTextures } from '../../types/terrain';
 
 export interface HeightmapTerrainOptions {
@@ -16,7 +16,7 @@ export interface HeightmapTerrainOptions {
 }
 
 export interface HeightmapTerrain {
-  readonly mesh: Mesh;
+  readonly mesh: BABYLON.Mesh;
   readonly heightAt: (x: number, z: number) => number;
 }
 
@@ -86,7 +86,11 @@ function parsePng(bytes: Uint8Array): PngHeader | null {
   return header ? { ...header, idat } : null;
 }
 
-async function inflateZlib(environmentName: string, url: string, bytes: Uint8Array): Promise<Uint8Array> {
+async function inflateZlib(
+  environmentName: string,
+  url: string,
+  bytes: Uint8Array
+): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') {
     throw new Error(
       `Environment "${environmentName}" terrain heightmap 16-bit PNG decode requires DecompressionStream: ${url}`
@@ -165,10 +169,7 @@ async function decodePng16(
   return { values, width: png.width, height: png.height };
 }
 
-async function decodeViaCanvas(
-  environmentName: string,
-  url: string
-): Promise<DecodedHeightmap> {
+async function decodeViaCanvas(environmentName: string, url: string): Promise<DecodedHeightmap> {
   const image = new Image();
   image.crossOrigin = 'anonymous';
   try {
@@ -214,10 +215,7 @@ async function decodeViaCanvas(
   return { values, width: canvas.width, height: canvas.height };
 }
 
-async function decodeHeightmap(
-  environmentName: string,
-  url: string
-): Promise<DecodedHeightmap> {
+async function decodeHeightmap(environmentName: string, url: string): Promise<DecodedHeightmap> {
   let bytes: Uint8Array;
   try {
     const response = await fetch(url);

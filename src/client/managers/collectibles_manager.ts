@@ -33,10 +33,7 @@ export class CollectiblesManager {
   private static readonly instanceBasisByItem = new Map<string, BABYLON.Mesh>();
   private static itemConfigs = new Map<string, ItemConfig>();
   /** Per-instance world extents at spawn, for surface-touch collection. */
-  private static collectionExtents = new Map<
-    string,
-    { horizontal: number; vertical: number }
-  >();
+  private static collectionExtents = new Map<string, { horizontal: number; vertical: number }>();
   /** Legacy collection reach, preserved as the floor for small items. */
   private static readonly MIN_COLLECTION_RADIUS = 1.5;
 

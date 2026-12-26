@@ -1,5 +1,6 @@
-import type { Scene } from '@babylonjs/core';
 import { RawTexture, Texture } from '@babylonjs/core';
+
+import type { Scene } from '../../types/babylon_types';
 
 const ATLAS_SIZE = 256;
 const ATLAS_PIXEL_COUNT = ATLAS_SIZE * ATLAS_SIZE;
@@ -118,7 +119,7 @@ export function sampleLakeDisplacement(
 export function createLakeSurfaceAtlas(
   scene: Scene,
   data = buildLakeSurfaceAtlasData()
-): RawTexture {
+): BABYLON.RawTexture {
   const texture = RawTexture.CreateRGBATexture(
     data,
     ATLAS_SIZE,

@@ -1268,6 +1268,14 @@ export const ASSETS = {
       },
       water: [{ name: 'lake' }],
       underwater: { lensEffect: true },
+      ambientSounds: [
+        {
+          url: 'https://raw.githubusercontent.com/EricEisaman/sigma-sounds-library/main/media/ambiences/Nature/Deep%20Forest%20Stillness%20Ambience.mp3',
+          volume: 0.25,
+          positional: false,
+          underwaterVolume: 0.001
+        }
+      ],
       lightmap: '',
       scale: 1,
       lightmappedMeshes: EMPTY_LIGHTMAPPED_MESHES,
@@ -1284,7 +1292,7 @@ export const ASSETS = {
       // East-shore overlook near the boat launch (DEFAULT_BOAT_X/Z); y is
       // terrainHeight(43, 170) ≈ 0.09 plus capsule clearance, facing the lake.
       spawnPoint: new BABYLON.Vector3(-25, 0, 153.66),
-      spawnRotation: new BABYLON.Vector3(0, 0.355*Math.PI, 0),
+      spawnRotation: new BABYLON.Vector3(0, 0.355 * Math.PI, 0),
       cameraOffset: new BABYLON.Vector3(0, 1.2, -5),
       // Positions are the sigma-water defaults. The kayak shares the launch
       // drive corridor because LakeBoatDrive clamps every hull to z 166-246.
@@ -1357,6 +1365,14 @@ export const ASSETS = {
       spawnRotation: new BABYLON.Vector3(0, 0.75 * Math.PI, 0),
       water: [{ name: 'canyon', level: 26 }],
       underwater: { lensEffect: true },
+      ambientSounds: [
+        {
+          url: 'https://raw.githubusercontent.com/EricEisaman/sigma-sounds-library/main/media/ambiences/emo-goth-and-majestic/Ominous%20Crowd%20Wind%20Drone.mp3',
+          volume: 0.25,
+          positional: false,
+          underwaterVolume: 0.001
+        }
+      ],
       stateEvents: {
         character: {
           enterWater: {

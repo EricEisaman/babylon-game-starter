@@ -8,7 +8,6 @@
  * - Lifecycle management (setup, update, cleanup)
  */
 
-import type { Scene, Mesh } from '@babylonjs/core';
 import {
   BaseTexture,
   Matrix,
@@ -20,16 +19,18 @@ import {
   Vector4
 } from '@babylonjs/core';
 
+import type { Mesh, Scene } from '../../types/babylon_types';
+
 export type ShaderUniformValue =
   | number
   | boolean
   | string
-  | BaseTexture
-  | Matrix
+  | BABYLON.BaseTexture
+  | BABYLON.Matrix
   | number[]
-  | Vector2
-  | Vector3
-  | Vector4
+  | BABYLON.Vector2
+  | BABYLON.Vector3
+  | BABYLON.Vector4
   | null
   | undefined;
 
@@ -50,7 +51,7 @@ export interface ShaderContextConfig {
   fragmentCode: string;
 
   /** Shader language used by the source */
-  shaderLanguage: ShaderLanguage;
+  shaderLanguage: BABYLON.ShaderLanguage;
 
   /** Babylon.js uniform names */
   uniforms: string[];
@@ -67,7 +68,7 @@ export interface ShaderContextConfig {
 
 export interface ShaderContextState {
   /** Active shader material */
-  material: ShaderMaterial | null;
+  material: BABYLON.ShaderMaterial | null;
 
   /** Active mesh (may differ per shader) */
   mesh: Mesh | null;
@@ -137,7 +138,7 @@ export class ShaderContext {
     throw new Error(`Invalid ${stage} shader source for ${shaderId}: expected shader string`);
   }
 
-  private createMaterial(): ShaderMaterial {
+  private createMaterial(): BABYLON.ShaderMaterial {
     const vertexCode = ShaderContext.normalizeShaderSource(
       this.config.vertexCode,
       this.config.id,
@@ -381,7 +382,7 @@ export class ShaderContext {
     return this.config.description;
   }
 
-  public getMaterial(): ShaderMaterial | null {
+  public getMaterial(): BABYLON.ShaderMaterial | null {
     return this.state.material;
   }
 

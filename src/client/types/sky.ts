@@ -5,7 +5,7 @@
 // Defaults live in SKY_DEFAULTS in config/assets.ts.
 // ============================================================================
 
-import type { BaseTexture } from '@babylonjs/core';
+import type { BaseTexture } from './babylon_types';
 
 export type SkyKind = 'sphere' | 'box' | 'procedural';
 

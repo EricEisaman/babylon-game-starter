@@ -23,7 +23,7 @@
     "noUncheckedIndexedAccess": true,
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
-    "types": ["babylonjs", "babylonjs-loaders", "babylonjs-materials", "vite/client"]
+    "types": ["vite/client"]
   },
   "include": [
     "src/client/**/*.ts",

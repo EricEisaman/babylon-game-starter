@@ -11,9 +11,7 @@ import {
   ShadowDepthWrapper,
   Texture,
   Vector3,
-  VertexData,
-  type Observer,
-  type Scene
+  VertexData
 } from '@babylonjs/core';
 
 import { LIGHTING_DEFAULTS } from '../../config/assets';
@@ -33,6 +31,7 @@ import { forestFragmentShaderGLSL } from './forest_fragment_shader';
 import { forestVertexShaderGLSL } from './forest_vertex_shader';
 import { scatterStreamSeed } from './scatter_seed';
 
+import type { Observer, Scene } from '../../types/babylon_types';
 import type { SunShadowState } from '../../types/lighting';
 import type {
   ResolvedScatterKindConfig,
@@ -97,7 +96,7 @@ class ForestMaterial extends ShaderMaterial {
 
   constructor(
     scene: Scene,
-    readonly atlas: Texture
+    readonly atlas: BABYLON.Texture
   ) {
     super(
       'lakeForest',
@@ -121,7 +120,7 @@ class ForestMaterial extends ShaderMaterial {
     );
   }
 
-  override getAlphaTestTexture(): Texture {
+  override getAlphaTestTexture(): BABYLON.Texture {
     return this.atlas;
   }
 }
@@ -689,7 +688,7 @@ class ForestPatch {
     }
   }
 
-  attach(scene: Scene, material: ShaderMaterial, name: string): Mesh {
+  attach(scene: Scene, material: BABYLON.ShaderMaterial, name: string): BABYLON.Mesh {
     const data = new VertexData();
     data.positions = this.positions;
     data.normals = this.normals;
@@ -708,7 +707,7 @@ class ForestPatch {
 }
 
 export interface LakeForestResult {
-  readonly meshes: Mesh[];
+  readonly meshes: BABYLON.Mesh[];
   /** Trunk proxies for tree sites; empty when tree collision is off. */
   readonly trunks: readonly ScatterTrunkPlacement[];
   readonly dispose: () => void;
@@ -718,9 +717,9 @@ export interface LakeForestResult {
 export interface LakeForestLighting {
   readonly ambientIntensity: () => number;
   readonly sunIntensity: () => number;
-  readonly sunDirectionToSun: () => Vector3;
+  readonly sunDirectionToSun: () => BABYLON.Vector3;
   readonly shadowState: () => SunShadowState | null;
-  readonly addShadowCaster: (mesh: Mesh) => void;
+  readonly addShadowCaster: (mesh: BABYLON.Mesh) => void;
 }
 
 export interface LakeForestOptions {

@@ -13,7 +13,6 @@ import { ProceduralStateAudio } from './state/procedural_state_audio';
 import type { Environment } from '../types/environment';
 import type {
   CameraStateEventName,
-  CharacterStateEventName,
   EnvironmentStateEventsConfig,
   StateEventBinding,
   StateEventHandler,
@@ -112,7 +111,7 @@ export class StateEventManager {
     }
     return payload.subject === 'camera'
       ? this.config.camera?.[payload.event as CameraStateEventName]
-      : this.config.character?.[payload.event as CharacterStateEventName];
+      : this.config.character?.[payload.event];
   }
 
   private static dispatchHandler(payload: StateEventPayload, handlerId: string): void {
@@ -273,9 +272,10 @@ export class StateEventManager {
     if (!override) {
       return result;
     }
-    for (const [event, binding] of Object.entries(override) as Array<
-      [T, StateEventBinding | undefined]
-    >) {
+    for (const [event, binding] of Object.entries(override) as [
+      T,
+      StateEventBinding | undefined
+    ][]) {
       if (!binding) {
         continue;
       }

@@ -1,7 +1,8 @@
-import type { Scene } from '@babylonjs/core';
 import { Constants, Mesh, RawTexture, Texture, VertexData } from '@babylonjs/core';
 
 import { center, clamp, level, smooth, width, ZMAX, ZMIN } from '../terrain/lake_world';
+
+import type { Scene } from '../../types/babylon_types';
 
 // Mesh extends this far past width(z) so edges bury under the bank.
 const SHORELINE_OVERHANG = 1.05;
@@ -35,7 +36,7 @@ const reaches = [
 ] as const;
 
 export interface LakeWaterProfile {
-  texture: RawTexture;
+  texture: BABYLON.RawTexture;
   zMin: number;
   zMax: number;
   count: number;
@@ -134,7 +135,7 @@ export function sampleLakeWaterMeshHeight(
   return a * height(ax, az) + b * height(bx, bz) + (1 - a - b) * height(cx, cz);
 }
 
-export function createLakeWaterMesh(scene: Scene): Mesh {
+export function createLakeWaterMesh(scene: Scene): BABYLON.Mesh {
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];

@@ -1,5 +1,6 @@
-import type { Scene } from '@babylonjs/core';
 import { Constants, RawTexture, Texture } from '@babylonjs/core';
+
+import type { Scene } from '../../types/babylon_types';
 
 // Local launch wake, using the height/velocity/foam/air state and fixed-step
 // pressure sources from lake-ref/src/wake.js.
@@ -10,7 +11,7 @@ export class LakeWake {
   private readonly stepTime = 1 / 60;
   private current = new Float32Array(this.size * this.size * 4);
   private next = new Float32Array(this.current.length);
-  private readonly texture: RawTexture | null;
+  private readonly texture: BABYLON.RawTexture | null;
   private originX = 0;
   private originZ = 0;
   private initialized = false;
@@ -39,7 +40,7 @@ export class LakeWake {
     }
   }
 
-  getTexture(): RawTexture | null {
+  getTexture(): BABYLON.RawTexture | null {
     return this.texture;
   }
   getRegion(): [number, number, number, number] {

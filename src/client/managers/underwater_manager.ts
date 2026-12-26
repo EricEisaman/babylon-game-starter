@@ -9,6 +9,7 @@ import { UNDERWATER_DEFAULTS, UNDERWATER_LENS_DEFAULTS } from '../config/assets'
 import { CHARACTER_STATES } from '../config/character_states';
 import { FiniteStateMachine } from '../state/finite_state_machine';
 
+import { AudioManager } from './audio_manager';
 import { LightingManager } from './lighting_manager';
 import { StateEventManager } from './state_event_manager';
 import {
@@ -22,12 +23,7 @@ import type {
   CharacterController,
   CharacterStateTransition
 } from '../controllers/character_controller';
-import type {
-  StateContext,
-  StateRegions,
-  StateRelationships,
-  StateTransition
-} from '../state/finite_state_machine';
+import type { StateTransition } from '../state/finite_state_machine';
 import type { Environment } from '../types/environment';
 import type { CharacterStateEventName, StateEventName, StateSubject } from '../types/state_events';
 import type { UnderwaterLensConfig, UnderwaterMode } from '../types/underwater';
@@ -41,26 +37,26 @@ const NO_SURFACE_DEPTH = -999;
 const FACTOR_RESPONSE = 6;
 const STEP_MIN_SPEED = 0.5;
 
-type CameraRegions = {
+interface CameraRegions {
   medium: string;
   immersion: string;
-};
+}
 
-type CharacterRegions = {
+interface CharacterRegions {
   medium: string;
   immersion: string;
   support: string;
   locomotion: string;
-};
+}
 
-type CameraContext = {
+interface CameraContext {
   depth: number;
   surfaceHeight: number | null;
   submergedFactor: number;
   speed: number;
   verticalVelocity: number;
   horizontalSpeed: number;
-};
+}
 
 type CharacterContext = CameraContext & {
   depthFeet: number;
@@ -70,11 +66,11 @@ type CharacterContext = CameraContext & {
   height: number;
 };
 
-type MediumRelationships = {
+interface MediumRelationships {
   waterBodyId: string | null;
   environmentName: string | null;
   targetId: string | null;
-};
+}
 
 type CameraFsm = FiniteStateMachine<CameraRegions, CameraContext, MediumRelationships>;
 type CharacterFsm = FiniteStateMachine<CharacterRegions, CharacterContext, MediumRelationships>;
@@ -130,11 +126,9 @@ export class UnderwaterManager {
     const nowMs = performance.now();
     this.cameraFsm ??= this.createCameraFsm(nowMs);
     this.characterFsm ??= this.createCharacterFsm(nowMs);
-    if (!this.updateObserver) {
-      this.updateObserver = scene.onBeforeRenderObservable.add(() => {
-        this.update();
-      });
-    }
+    this.updateObserver ??= scene.onBeforeRenderObservable.add(() => {
+      this.update();
+    });
   }
 
   public static setCamera(camera: BABYLON.Camera | null): void {
@@ -220,14 +214,14 @@ export class UnderwaterManager {
     this.lensWetness = 0;
     this.cameraDepth = NO_SURFACE_DEPTH;
     this.bubbles?.dispose();
-    this.bubbles = bubbleSettings ? new UnderwaterBubbles(this.scene!, bubbleSettings) : null;
+    this.bubbles = bubbleSettings ? new UnderwaterBubbles(this.scene, bubbleSettings) : null;
     this.cameraBubbleSource = null;
     this.characterBubbleSource = null;
     this.cameraSurfaceHeight = null;
-    this.baseClearColor = this.scene!.clearColor.clone();
-    this.baseFogColor = this.scene!.fogColor.clone();
-    this.baseFogDensity = this.scene!.fogDensity;
-    this.baseFogMode = this.scene!.fogMode;
+    this.baseClearColor = this.scene.clearColor.clone();
+    this.baseFogColor = this.scene.fogColor.clone();
+    this.baseFogDensity = this.scene.fogDensity;
+    this.baseFogMode = this.scene.fogMode;
     const nowMs = performance.now();
     this.cameraFsm.reset(nowMs, {}, { environmentName: environment.name, targetId: 'character' });
     this.characterFsm.reset(nowMs, {}, { environmentName: environment.name });
@@ -236,6 +230,7 @@ export class UnderwaterManager {
     this.lastCameraPosition = null;
     this.stepDistance = 0;
     WaterManager.setUnderwaterFactor(0);
+    AudioManager.setAmbientUnderwater(false);
     this.applyFogBlend(0);
     console.log(
       `[state] tracking ${environment.name} camera=${this.cameraEnabled ? this.cameraMode : 'off'} character=${this.characterEnabled ? this.characterMode : 'off'} bubbles=${bubbleSettings ? bubbleSettings.source : 'off'} lens=${this.lensSettings ? 'on' : 'off'}`
@@ -274,6 +269,7 @@ export class UnderwaterManager {
     this.baseFogDensity = 0;
     this.baseFogMode = BABYLON.Scene.FOGMODE_NONE;
     WaterManager.setUnderwaterFactor(0);
+    AudioManager.setAmbientUnderwater(false);
   }
 
   public static dispose(): void {
@@ -339,6 +335,7 @@ export class UnderwaterManager {
     }
     this.updateLensWetness(dt);
     WaterManager.setUnderwaterFactor(this.cameraFactor);
+    AudioManager.setAmbientUnderwater(this.cameraEnabled && this.cameraDepth > 0);
     this.applyFogBlend(this.cameraFactor);
     const bubbleSources = [this.cameraBubbleSource, this.characterBubbleSource].filter(
       (source): source is UnderwaterBubbleSourceState => source !== null
@@ -611,7 +608,7 @@ export class UnderwaterManager {
     event: StateEventName,
     position: BABYLON.Vector3,
     velocity: BABYLON.Vector3,
-    transition: StateTransition<StateRegions, StateContext, StateRelationships> | null
+    transition: StateTransition | null
   ): void {
     if (!this.environment) {
       return;
@@ -635,8 +632,8 @@ export class UnderwaterManager {
         context?.surfaceHeight == null
           ? 'dry'
           : subject === 'camera'
-            ? `depth=${Number(context.depth ?? 0).toFixed(2)}`
-            : `feet=${Number(context.depthFeet ?? 0).toFixed(2)} head=${Number(context.depthHead ?? 0).toFixed(2)}`;
+            ? `depth=${(context.depth ?? 0).toFixed(2)}`
+            : `feet=${(context.depthFeet ?? 0).toFixed(2)} head=${(context.depthHead ?? 0).toFixed(2)}`;
       console.log(`[state] ${subject} ${event} ${depth}`);
     }
   }

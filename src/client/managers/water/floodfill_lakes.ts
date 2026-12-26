@@ -5,8 +5,9 @@
 // foam, and depth fade can ramp from the shoreline per lake.
 // Consumes only heightAt, bounds, and level: no terrain profile coupling.
 
-import type { Scene } from '@babylonjs/core';
 import { Mesh, VertexData } from '@babylonjs/core';
+
+import type { Scene } from '../../types/babylon_types';
 
 export interface FloodfillBounds {
   readonly minX: number;
@@ -27,7 +28,7 @@ export interface FloodfillLakeOptions {
 }
 
 export interface FloodfillLake {
-  readonly mesh: Mesh;
+  readonly mesh: BABYLON.Mesh;
   readonly level: number;
   readonly area: number;
   readonly bounds: FloodfillBounds;
@@ -43,10 +44,7 @@ interface GridPoint {
   readonly row: number;
 }
 
-export function createFloodfillLakes(
-  scene: Scene,
-  options: FloodfillLakeOptions
-): FloodfillLake[] {
+export function createFloodfillLakes(scene: Scene, options: FloodfillLakeOptions): FloodfillLake[] {
   const { name, level, bounds, heightAt } = options;
   if (!Number.isFinite(level)) {
     throw new Error(`Water body "${name}" level must be a finite number, got ${level}`);
@@ -167,7 +165,12 @@ export function createFloodfillLakes(
 
   const clipCell = (col: number, row: number): GridPoint[] => {
     // Perimeter order a, b, d, c matches the terrain winding convention.
-    let polygon = [corner(col, row), corner(col + 1, row), corner(col + 1, row + 1), corner(col, row + 1)];
+    let polygon = [
+      corner(col, row),
+      corner(col + 1, row),
+      corner(col + 1, row + 1),
+      corner(col, row + 1)
+    ];
     const clipped: GridPoint[] = [];
     for (let i = 0; i < polygon.length; i++) {
       const current = polygon[i]!;

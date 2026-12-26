@@ -53,7 +53,9 @@ export class ProceduralStateAudio {
     if (context.state === 'suspended') {
       void context
         .resume()
-        .then(() => this.playInternal(kind, options))
+        .then(() => {
+          this.playInternal(kind, options);
+        })
         .catch((error: unknown) => {
           console.warn('Procedural state audio could not resume', error);
         });

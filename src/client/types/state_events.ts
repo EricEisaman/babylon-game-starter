@@ -5,13 +5,7 @@
 // per-event sound and custom handler dispatch.
 // ============================================================================
 
-import type {
-  StateContext,
-  StateRegions,
-  StateRelationships,
-  StateSnapshot,
-  StateTransition
-} from '../state/finite_state_machine';
+import type { StateSnapshot, StateTransition } from '../state/finite_state_machine';
 
 export type StateSubject = 'camera' | 'character';
 
@@ -32,13 +26,7 @@ export type CharacterStateEventName =
 export type StateEventName = CameraStateEventName | CharacterStateEventName;
 
 export type ProceduralStateSound =
-  | 'splash'
-  | 'swoosh'
-  | 'bubble'
-  | 'drip'
-  | 'step'
-  | 'jump'
-  | 'land';
+  'splash' | 'swoosh' | 'bubble' | 'drip' | 'step' | 'jump' | 'land';
 
 /** Gain per procedural sound effect type; omitted types use 1. */
 export type SoundEffectGains = Partial<Record<ProceduralStateSound, number>>;
@@ -96,9 +84,9 @@ export interface StateEventPayload {
   readonly timeMs: number;
   readonly position: StateVector3;
   readonly velocity: StateVector3;
-  readonly previous: StateSnapshot<StateRegions, StateContext, StateRelationships> | null;
-  readonly next: StateSnapshot<StateRegions, StateContext, StateRelationships> | null;
-  readonly transition: StateTransition<StateRegions, StateContext, StateRelationships> | null;
+  readonly previous: StateSnapshot | null;
+  readonly next: StateSnapshot | null;
+  readonly transition: StateTransition | null;
 }
 
 export type StateEventHandler = (payload: StateEventPayload) => void | Promise<void>;

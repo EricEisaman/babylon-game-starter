@@ -5,8 +5,7 @@
 // Defaults live in LIGHTING_DEFAULTS in config/assets.ts.
 // ============================================================================
 
-import type { Matrix, RenderTargetTexture } from '@babylonjs/core';
-
+import type { Matrix, RenderTargetTexture } from './babylon_types';
 export type Quality = 'low' | 'medium' | 'high';
 
 export type ToneMapping = 'none' | 'standard' | 'aces' | 'khronos';
