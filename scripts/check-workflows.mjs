@@ -1,7 +1,9 @@
-// Local pre-deploy gate for GitHub Actions workflows.
+// Local pre-deploy gate for GitHub Actions workflows and deployment config.
 // Fails on deprecated action majors, Node version drift between the
-// Codespace and CI, and missing release gates. No dependencies.
-import { readdirSync, readFileSync } from "node:fs";
+// Codespace, CI, and host templates, settings declaration drift, tracked
+// build output, and missing release gates. No dependencies.
+import { execFileSync } from "node:child_process";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const EXPECTED_NODE_MAJOR = 24;
@@ -12,6 +14,9 @@ const MIN_ACTION_MAJOR = {
   "actions/deploy-pages": 5
 };
 const WORKFLOW_DIR = ".github/workflows";
+const PREPARE_SCRIPT = "src/deployment/scripts/prepare-deployment.mjs";
+const SETTINGS_DIR = "src/deployment/settings";
+const ALLOWED_HOSTS = ["github.io", "netlify", "render.com"];
 
 const errors = [];
 const fail = (file, message) => errors.push(`${file}: ${message}`);
@@ -19,6 +24,33 @@ const fail = (file, message) => errors.push(`${file}: ${message}`);
 const localNodeMajor = Number(process.versions.node.split(".")[0]);
 if (localNodeMajor !== EXPECTED_NODE_MAJOR) {
   fail("codespace", `Node ${process.versions.node} does not match CI Node ${EXPECTED_NODE_MAJOR}`);
+}
+
+function checkActionPins(file, text) {
+  const pins = [...text.matchAll(/uses:\s*([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)@v(\d+)/g)];
+  for (const [, action, majorText] of pins) {
+    const major = Number(majorText);
+    if (!(action in MIN_ACTION_MAJOR)) {
+      fail(file, `unknown action ${action}; review it and add a minimum major`);
+    } else if (major < MIN_ACTION_MAJOR[action]) {
+      fail(file, `${action}@v${major} is below minimum v${MIN_ACTION_MAJOR[action]}`);
+    }
+  }
+  return pins;
+}
+
+function checkNodeVersions(file, text) {
+  const versions = [
+    ...text.matchAll(/node-version:\s*"?(\d+)/g),
+    ...text.matchAll(/NODE_VERSION\s*=\s*"?(\d+)/g),
+    ...text.matchAll(/- key: NODE_VERSION(?:\\n|\n)\s*value:\s*"?(\d+)/g)
+  ].map((match) => Number(match[1]));
+  for (const version of versions) {
+    if (version !== EXPECTED_NODE_MAJOR) {
+      fail(file, `Node version ${version} does not match ${EXPECTED_NODE_MAJOR}`);
+    }
+  }
+  return versions;
 }
 
 const files = readdirSync(WORKFLOW_DIR)
@@ -38,23 +70,103 @@ for (const [name, text] of contents) {
     if (!pattern.test(text)) fail(name, `missing ${label}`);
   }
   const usesLines = text.match(/^\s*-?\s*uses:/gm) ?? [];
-  const pins = [...text.matchAll(/uses:\s*([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+)@v(\d+)/g)];
+  const pins = checkActionPins(name, text);
   if (usesLines.length !== pins.length) fail(name, "every uses line must pin an action major version");
-  for (const [, action, majorText] of pins) {
-    const major = Number(majorText);
-    if (!(action in MIN_ACTION_MAJOR)) {
-      fail(name, `unknown action ${action}; review it and add a minimum major`);
-    } else if (major < MIN_ACTION_MAJOR[action]) {
-      fail(name, `${action}@v${major} is below minimum v${MIN_ACTION_MAJOR[action]}`);
-    }
-  }
-  const nodeVersions = [...text.matchAll(/node-version:\s*"?(\d+)/g)].map((m) => Number(m[1]));
+  const nodeVersions = checkNodeVersions(name, text);
   if (text.includes("actions/setup-node") && nodeVersions.length === 0) {
     fail(name, "setup-node without node-version");
   }
-  for (const version of nodeVersions) {
-    if (version !== EXPECTED_NODE_MAJOR) fail(name, `node-version ${version} does not match ${EXPECTED_NODE_MAJOR}`);
+}
+
+if (!existsSync(PREPARE_SCRIPT)) {
+  fail(PREPARE_SCRIPT, "missing deployment generator");
+} else {
+  const prepareText = readFileSync(PREPARE_SCRIPT, "utf8");
+  checkActionPins(PREPARE_SCRIPT, prepareText);
+  if (checkNodeVersions(PREPARE_SCRIPT, prepareText).length === 0) {
+    fail(PREPARE_SCRIPT, "no Node version pins found in host templates");
   }
+  for (const needle of [
+    "assert_deploy_branch",
+    "needs: assert_deploy_branch",
+    'refs/heads/${deployBranch}',
+    "--declarations-only",
+    "writeSettingsDeclarations"
+  ]) {
+    if (!prepareText.includes(needle)) fail(PREPARE_SCRIPT, `missing required text: ${needle}`);
+  }
+}
+
+for (const file of ["netlify.toml", "render.yaml"]) {
+  if (!existsSync(file)) {
+    fail(file, "missing canonical host artifact");
+  } else {
+    checkNodeVersions(file, readFileSync(file, "utf8"));
+  }
+}
+
+if (!existsSync(".gitignore")) {
+  fail(".gitignore", "missing ignore file");
+} else {
+  const ignoreLines = readFileSync(".gitignore", "utf8")
+    .split("\n")
+    .map((line) => line.trim());
+  if (!ignoreLines.includes("dist") && !ignoreLines.includes("dist/")) {
+    fail(".gitignore", "missing dist ignore rule");
+  }
+}
+
+try {
+  const scripts = JSON.parse(readFileSync("package.json", "utf8")).scripts ?? {};
+  if (scripts["check:workflows"] !== "node scripts/check-workflows.mjs") {
+    fail("package.json", "check:workflows must run node scripts/check-workflows.mjs");
+  }
+  if (!(scripts.predeploy ?? "").includes("npm run check:workflows")) {
+    fail("package.json", "predeploy must include npm run check:workflows");
+  }
+  if (!(scripts["deploy:prepare"] ?? "").includes(PREPARE_SCRIPT)) {
+    fail("package.json", `deploy:prepare must run ${PREPARE_SCRIPT}`);
+  }
+} catch (error) {
+  fail("package.json", `could not read scripts: ${error.message}`);
+}
+
+let settingsHost = null;
+const settingsSource = readFileSync(join(SETTINGS_DIR, "settings.mjs"), "utf8");
+const hostMatch = settingsSource.match(/^\s*host:\s*'([^']+)'/m);
+if (!hostMatch) {
+  fail(join(SETTINGS_DIR, "settings.mjs"), "missing host setting");
+} else {
+  settingsHost = hostMatch[1];
+  if (!ALLOWED_HOSTS.includes(settingsHost)) {
+    fail(join(SETTINGS_DIR, "settings.mjs"), `unsupported host ${settingsHost}`);
+  }
+  const jsdocMatch = settingsSource.match(/DeploymentSettings<'([^']+)'>/);
+  if (!jsdocMatch || jsdocMatch[1] !== settingsHost) {
+    fail(
+      join(SETTINGS_DIR, "settings.mjs"),
+      `JSDoc DeploymentSettings host does not match host ${settingsHost}; run npm run deploy:prepare`
+    );
+  }
+  for (const declarationFile of ["settings.mjs.d.ts", "settings.d.mts"]) {
+    const declarationPath = join(SETTINGS_DIR, declarationFile);
+    const declarationMatch = readFileSync(declarationPath, "utf8").match(/DeploymentSettings<'([^']+)'>/);
+    if (!declarationMatch || declarationMatch[1] !== settingsHost) {
+      fail(
+        declarationPath,
+        `declaration host does not match settings host ${settingsHost}; run npm run deploy:prepare`
+      );
+    }
+  }
+}
+
+try {
+  const trackedDist = execFileSync("git", ["ls-files", "--", "dist"], { encoding: "utf8" }).trim();
+  if (trackedDist) {
+    fail("dist", `build output must not be tracked: ${trackedDist.split("\n").join(", ")}`);
+  }
+} catch (error) {
+  fail("dist", `could not list tracked files with git: ${error.message}`);
 }
 
 function requireText(file, needles) {
@@ -79,11 +191,16 @@ requireText("typecheck.yml", [
 requireText("sync-feature-tag-to-deploy-branches.yml", [
   "tags:",
   "feature/**",
-  "resolve_canonical_workflow_conflicts",
+  "resolve_canonical_conflicts",
   "merge_source_ref",
   ".github/workflows/*.yml",
   "git checkout --theirs",
-  "Auto-resolved canonical workflow conflict",
+  "Auto-resolved canonical conflict",
+  "src/deployment/settings/settings.mjs merge=ours",
+  "--declarations-only",
+  "git rm -r --cached",
+  "package-lock.json",
+  "npm run check:workflows",
   "npm run export:playground",
   "npm run typecheck",
   "npm run lint",
@@ -91,7 +208,9 @@ requireText("sync-feature-tag-to-deploy-branches.yml", [
 ]);
 requireText("deploy-github-pages.yml", [
   "assert_deploy_branch",
+  "needs: assert_deploy_branch",
   "refs/heads/gh-deploy",
+  "if: ${{ github.ref == 'refs/heads/gh-deploy' }}",
   "actions/upload-pages-artifact",
   "actions/deploy-pages"
 ]);
@@ -101,8 +220,24 @@ if (typecheckWorkflow.includes("pull_request:")) {
   fail("typecheck.yml", "pull_request trigger reintroduces queued and approval-blocked sync PR runs");
 }
 
+const syncWorkflow = contents.get("sync-feature-tag-to-deploy-branches.yml") ?? "";
+for (const needle of [
+  "settings.mjs.d.ts merge=ours",
+  "settings.d.mts merge=ours",
+  "resolve_canonical_workflow_conflicts"
+]) {
+  if (syncWorkflow.includes(needle)) {
+    fail(
+      "sync-feature-tag-to-deploy-branches.yml",
+      `derived declaration preservation must not return: ${needle}`
+    );
+  }
+}
+
 if (errors.length > 0) {
   for (const error of errors) console.error(`workflow gate: ${error}`);
   process.exit(1);
 }
-console.log(`workflow gate ok: ${files.length} workflows, Node ${EXPECTED_NODE_MAJOR}, action majors current`);
+console.log(
+  `workflow gate ok: ${files.length} workflows, Node ${EXPECTED_NODE_MAJOR}, settings host ${settingsHost}, action majors current`
+);
