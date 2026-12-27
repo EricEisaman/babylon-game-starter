@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="resources/Babylon_Game_Starter_Banner.jpg" alt="Babylon Game Starter — a futuristic isometric city with holographic UI panels" width="100%" />
+  <img src="resources/banner.webp" alt="Babylon Game Starter" width="100%" />
 </p>
 
 <h1 align="center">Babylon Game Starter</h1>
