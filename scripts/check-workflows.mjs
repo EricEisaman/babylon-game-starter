@@ -45,9 +45,23 @@ function checkNodeVersions(file, text) {
     ...text.matchAll(/NODE_VERSION\s*=\s*"?(\d+)/g),
     ...text.matchAll(/- key: NODE_VERSION(?:\\n|\n)\s*value:\s*"?(\d+)/g)
   ].map((match) => Number(match[1]));
+  const isReleaseTestWorkflow = file === "release-orchestration-tests.yml";
+  if (isReleaseTestWorkflow) {
+    versions.push(
+      ...[...text.matchAll(/-\s*"(20\.19\.0|24)"/g)].map((match) =>
+        Number(match[1].split(".")[0])
+      )
+    );
+  }
+  const allowedMajors = isReleaseTestWorkflow
+    ? [20, EXPECTED_NODE_MAJOR]
+    : [EXPECTED_NODE_MAJOR];
   for (const version of versions) {
-    if (version !== EXPECTED_NODE_MAJOR) {
-      fail(file, `Node version ${version} does not match ${EXPECTED_NODE_MAJOR}`);
+    if (!allowedMajors.includes(version)) {
+      fail(
+        file,
+        `Node version ${version} does not match ${allowedMajors.join(" or ")}`
+      );
     }
   }
   return versions;
@@ -188,18 +202,34 @@ requireText("typecheck.yml", [
   "npm run lint",
   "npm run typecheck"
 ]);
+requireText("release-orchestration-tests.yml", [
+  "ubuntu-latest",
+  "windows-latest",
+  "macos-latest",
+  '"20.19.0"',
+  '"24"',
+  "node-version: ${{ matrix.node-version }}",
+  "permissions:",
+  "contents: read",
+  "npm run test:release:coverage"
+]);
 requireText("sync-feature-tag-to-deploy-branches.yml", [
   "tags:",
   "feature/**",
+  ".github/deployment-targets.json",
+  "scripts/release-feature/sync-workflow.mjs",
+  "matrix --config",
+  "validate-existing",
   "resolve_canonical_conflicts",
   "merge_source_ref",
-  ".github/workflows/*.yml",
+  "is-canonical --path",
+  "canonical-files",
   "git checkout --theirs",
   "Auto-resolved canonical conflict",
   "src/deployment/settings/settings.mjs merge=ours",
   "--declarations-only",
   "git rm -r --cached",
-  "package-lock.json",
+  "gh pr reopen",
   "npm run check:workflows",
   "npm run export:playground",
   "npm run typecheck",
@@ -220,17 +250,64 @@ if (typecheckWorkflow.includes("pull_request:")) {
   fail("typecheck.yml", "pull_request trigger reintroduces queued and approval-blocked sync PR runs");
 }
 
+const releaseTestWorkflow =
+  contents.get("release-orchestration-tests.yml") ?? "";
+if (releaseTestWorkflow.includes("pull_request:")) {
+  fail(
+    "release-orchestration-tests.yml",
+    "pull_request trigger reintroduces queued and approval-blocked sync PR runs"
+  );
+}
+
 const syncWorkflow = contents.get("sync-feature-tag-to-deploy-branches.yml") ?? "";
 for (const needle of [
   "settings.mjs.d.ts merge=ours",
   "settings.d.mts merge=ours",
-  "resolve_canonical_workflow_conflicts"
+  "resolve_canonical_workflow_conflicts",
+  "--force-with-lease",
+  "target_branch: main",
+  "render-deploy",
+  "netlify-deployment",
+  "gh-deploy",
+  "sync/${TARGET_BRANCH}"
 ]) {
   if (syncWorkflow.includes(needle)) {
     fail(
       "sync-feature-tag-to-deploy-branches.yml",
-      `derived declaration preservation must not return: ${needle}`
+      `forbidden sync workflow text must not return: ${needle}`
     );
+  }
+}
+
+const deploymentConfigPath = ".github/deployment-targets.json";
+if (existsSync(deploymentConfigPath)) {
+  try {
+    const deploymentConfig = JSON.parse(readFileSync(deploymentConfigPath, "utf8"));
+    const mainBranch = deploymentConfig.targets?.main?.branch;
+    if (typeof mainBranch === "string" && !typecheckWorkflow.includes(mainBranch)) {
+      fail(
+        "typecheck.yml",
+        `push branches must include configured main branch ${mainBranch}`
+      );
+    }
+    const pagesBranch = deploymentConfig.targets?.gh?.branch;
+    if (typeof pagesBranch === "string") {
+      const pagesWorkflow = contents.get("deploy-github-pages.yml") ?? "";
+      if (!pagesWorkflow.includes(`branches: ["${pagesBranch}"]`)) {
+        fail(
+          "deploy-github-pages.yml",
+          `push branches must include configured gh branch ${pagesBranch}`
+        );
+      }
+      if (!pagesWorkflow.includes(`refs/heads/${pagesBranch}`)) {
+        fail(
+          "deploy-github-pages.yml",
+          `deploy ref guard must use configured gh branch ${pagesBranch}`
+        );
+      }
+    }
+  } catch (error) {
+    fail(deploymentConfigPath, `could not parse deployment config: ${error.message}`);
   }
 }
 

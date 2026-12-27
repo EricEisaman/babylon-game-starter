@@ -1,0 +1,60 @@
+name: Release orchestration tests
+
+# Push-only by design, matching the typecheck workflow: sync pull
+# requests must not queue behind approval-blocked workflow runs.
+on:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+      - 'sync/**'
+    paths:
+      - '.github/workflows/release-orchestration-tests.yml'
+      - '.github/deployment-targets.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.githooks/**'
+      - 'scripts/check-workflows.mjs'
+      - 'scripts/release-feature.mjs'
+      - 'scripts/release-feature/**'
+      - 'scripts/setup-maintainer.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / Node ${{ matrix.node-version }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-latest
+        node-version:
+          - "20.19.0"
+          - "24"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Show tool versions
+        run: |
+          node --version
+          npm --version
+          git --version
+
+      # No dependency install: the orchestration suite must prove it
+      # runs on the Node standard library plus git alone.
+      - name: Release orchestration tests with coverage gate
+        run: npm run test:release:coverage
