@@ -16,17 +16,18 @@ Normative docs: `docs/features/FEATURE_RELEASE.md` and the feature tag section o
 
 ## Steps
 
-1. Verify locally with the workflow gates: `npm run export:playground`, `npm run typecheck`, `npm run lint`, `npm run format:check`. Add `npm run docs:links` when docs changed.
+1. Run the local pre-deploy gate in the Codespace: `npm run predeploy`. It checks workflow action pins and Node version, docs links, Playground export, typecheck, lint, and format. Do not tag on a red gate.
 2. Commit, then push the feature branch: `git push -u origin feature/my-feature`.
 3. Tag the tip: `git tag feature/my-feature`, verify with `git log -1 --oneline refs/tags/feature/my-feature`.
 4. Push the tag: `git push origin refs/tags/feature/my-feature`.
 5. Watch the **Sync feature ref to main and deployment branches** workflow. It runs four matrix jobs and opens or updates sync PRs into `main`, `render-deploy`, `netlify-deployment`, and `gh-deploy`, from branches named `sync/<target>/feature-<slug>`.
-6. Merge all four sync PRs once checks pass, with merge commits: `gh pr checks <number> --watch --fail-fast`, then `gh pr merge <number> --merge`. Do not squash; ancestry is the point.
-7. Verify the merges landed on all four target branches. Merging into `gh-deploy` publishes GitHub Pages.
+6. Merge the four sync PRs after the sync workflow succeeds. There is no pull_request Typecheck run by design: each sync job already ran export, typecheck, lint, and format on the merged sync tree, and predeploy gated the feature tip locally. Do not wait for PR checks and do not re-add a pull_request trigger. Bot sync PR runs queue behind merges or require approval when workflow files change.
+7. Merge with merge commits: `gh pr merge <number> --merge`. Do not squash; ancestry is the point.
+8. Verify the merges landed on all four target branches. Merging into `gh-deploy` publishes GitHub Pages.
 
 ## Rules
 
 - Deployment branch sync PRs restore branch-owned deployment settings files. The `main` PR does not strip them. Do not use a feature tag to change a deployment branch host or type settings.
-- Merge conflicts outside the preserved settings files fail the affected matrix job and are resolved manually, not by force-pushing sync branches by hand.
+- Workflow files are canonical from the feature ref on every branch. A sync merge conflict limited to `.github/workflows/` auto-resolves to the feature version. Any other conflict outside the preserved settings files fails the affected matrix job and is resolved manually, not by force-pushing sync branches by hand.
 - A manual PR into `main` is optional early review only. The sync workflow opens its own `sync/main/...` PR; do not merge both paths for the same commit.
 - Manual dispatch alternative: Actions, Sync feature ref to main and deployment branches, Run workflow, with `feature_ref` set to a branch, tag, or SHA.
