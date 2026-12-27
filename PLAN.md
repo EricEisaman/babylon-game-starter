@@ -2,20 +2,23 @@
 
 ## Status
 
-- Branch: `dec26`.
-- Replace the single `water: 'lake'` environment kind with separate opt-in systems: terrain, scatter, water, underwater, vehicles.
+- Branch: `feature/babylon-adaptation`.
+- The single `water: 'lake'` environment kind is replaced with separate opt-in systems: terrain, scatter, water, underwater, vehicles.
 - Absent config section means no runtime work for that system. Many environments will use none of them.
 - Authored environments point at their model as usual and reference water geometry by mesh name. No procedural generation is required to add water to a model.
 - Procedural terrain is its own system with its own config, seed, and texture links. It is not part of water.
 - Beginner-facing config names stay clear and short. System defaults live in `src/client/config/assets.ts`.
-- Current code still has `water: 'lake'` in the Forest entry. Removing it is Phase 1, with the type and scene-loading changes that make the new schema run.
+- Forest uses explicit `terrain`, `scatter`, `water: [{ name: 'lake' }]`, and `underwater` sections. Phase 1 schema migration is complete.
+- Managers in place: TerrainManager, ScatterManager, WaterManager, UnderwaterManager, VehiclesManager, PhysicsManager, LightingManager.
+- Still open in code: multiple water bodies, autonomous vehicle schedule, full vehicle state reporting and sync, GLB normalization.
+- Phase checkboxes below lag implementation. Unchecked does not mean not started; audit each item against code before closing it.
 - Carried over and working: lake shader and surface mesh, terrain, mountains, forest, wake field, procedural launch and kayak, possession basics, lake audio basics.
 - Character lighting: `directLight` defaults to `0.3`, is set per character in `assets.ts`, and applies whenever a character loads, fresh or cached. `1` is normal.
 
 ## Design rules
 
 - Composition over kinds: model, splat, or procedural terrain, plus any of scatter, water, underwater, and vehicles.
-- `water: 'lake'` is removed completely. No compatibility alias.
+- `water: 'lake'` was removed completely. No compatibility alias.
 - Each system owns its meshes, materials, render targets, observers, and disposal.
 - Fixed load order: clear old systems, load model or splat, sky, lighting, terrain, scatter, water, vehicles, underwater binding, environment physics binding, particles, items.
 - Defaults in `assets.ts`: `TERRAIN_DEFAULTS`, `SCATTER_DEFAULTS`, `WATER_DEFAULTS`, `UNDERWATER_DEFAULTS`, `VEHICLE_DEFAULTS`, `LIGHTING_DEFAULTS`, `SKY_DEFAULTS`. Entries override only what differs.
@@ -915,7 +918,7 @@ Phase 9: Multiplayer and final verification.
       Underwater state stays local.
 - [ ] 9.3 Production build and Playground export.
       Full diff review.
-- [ ] 9.4 Commit and push `dec26`.
+- [ ] 9.4 Commit and push the working branch.
 
 ### Carried over, already done
 
@@ -1128,7 +1131,7 @@ only TS imports, and the loader must not use dynamic imports or
 
 ## Working rules
 
-- Work only in GitHub Codespaces, branch `dec26`.
+- Work only in GitHub Codespaces, on the branch named in Status.
 - One paste-ready command block at a time.
   Wait for output before advancing.
   A whole document is not one block.
