@@ -99,20 +99,20 @@ function formatChatHttpError(status: number, body: string, config: ResolvedChatC
   }
 
   if (isHtmlErrorBody(trimmedBody)) {
-    return 'Chat API unreachable at /chat-api. Configure a host proxy (Netlify redirect or Render nginx). See CHAT.md.';
+    return 'Chat API unreachable at /chat-api. Configure a host proxy (Netlify redirect or Render nginx). See docs/features/CHAT.md.';
   }
 
   if (status === 403 && serverMessage.toLowerCase().includes('unknown or missing client id')) {
     return (
       `Chat client id "${config.clientId}" is not registered on Chat Slayer. ` +
-      'Set clientId in chat/config.json to a known ALLOWED_CLIENTS id (e.g. "web-demo"). See CHAT.md.'
+      'Set clientId in chat/config.json to a known ALLOWED_CLIENTS id (e.g. "web-demo"). See docs/features/CHAT.md.'
     );
   }
 
   if (status === 400 && serverMessage.toLowerCase().includes('invalid datastar signals')) {
     return (
       'Chat stream auth failed. GET /demo/stream requires accessToken in the Datastar ' +
-      '`datastar` query param (not Authorization Bearer). Update the game client or purge cached assets. See CHAT.md.'
+      '`datastar` query param (not Authorization Bearer). Update the game client or purge cached assets. See docs/features/CHAT.md.'
     );
   }
 
@@ -148,18 +148,18 @@ function formatChatFetchError(
   const origin = typeof window !== 'undefined' ? window.location.origin : 'this origin';
   const usingProxy = config.serviceUrl.startsWith('/');
   if (usingProxy) {
-    return `Chat request failed (${requestUrl}). Check that the /chat-api proxy is configured on your host and Chat Slayer is reachable. See CHAT.md.`;
+    return `Chat request failed (${requestUrl}). Check that the /chat-api proxy is configured on your host and Chat Slayer is reachable. See docs/features/CHAT.md.`;
   }
   if (origin.endsWith('.github.io')) {
     return (
       `Chat request to ${requestUrl} failed from ${origin}. ` +
       'If DevTools shows a CORS error, add this origin (host only — no repo path) to Chat Slayer ALLOWED_CLIENTS for your clientId. ' +
-      'Otherwise the server may be waking up (Render free tier), rate-limited (429), or temporarily unreachable. See CHAT.md.'
+      'Otherwise the server may be waking up (Render free tier), rate-limited (429), or temporarily unreachable. See docs/features/CHAT.md.'
     );
   }
   return (
     `Chat server blocked or unreachable from ${origin}. Add ${origin} to Chat Slayer ALLOWED_CLIENTS ` +
-    `for clientId "${config.clientId}", or set serviceUrl to "/chat-api" for same-origin proxy. See CHAT.md.`
+    `for clientId "${config.clientId}", or set serviceUrl to "/chat-api" for same-origin proxy. See docs/features/CHAT.md.`
   );
 }
 

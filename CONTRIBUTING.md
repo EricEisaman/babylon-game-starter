@@ -30,8 +30,8 @@ Because this is a starter / framework, the public surface that SemVer rules appl
 
 - The shape and field names of typed config under `src/client/config/` (`assets.ts`, `game_config.ts`, `input_keys.ts`, `mobile_controls.ts`, `character_states.ts`).
 - Exports from `src/client/index.ts` (the playground entry) and the `src/client/managers/` public methods consumed by application code.
-- The multiplayer wire contract documented in [MULTIPLAYER_SYNCH.md](MULTIPLAYER_SYNCH.md).
-- The serialization formats documented in [SERIALIZATION_GUIDE.md](SERIALIZATION_GUIDE.md).
+- The multiplayer wire contract documented in [MULTIPLAYER_SYNCH.md](docs/multiplayer/MULTIPLAYER_SYNCH.md).
+- The serialization formats documented in [SERIALIZATION_GUIDE.md](docs/multiplayer/SERIALIZATION_GUIDE.md).
 - The deployment settings schema under `src/deployment/`.
 - The shape of the generated `playground.json`.
 
@@ -72,17 +72,17 @@ npm run dev:wgpu          # Same as dev with VITE_ENGINE=webgpu (Chromium + WebG
 npm run dev:fullstack     # Vite client + Go multiplayer server (auto-restarts)
 ```
 
-See [README.md](README.md#quick-start) for the full script reference and [MULTIPLAYER.md](MULTIPLAYER.md) for multiplayer-specific configuration.
+See [README.md](README.md#quick-start) for the full script reference and [MULTIPLAYER.md](docs/multiplayer/MULTIPLAYER.md) for multiplayer-specific configuration.
 
 ### GitHub Actions and Pages (forks)
 
-If you fork the repository and use GitHub Pages or the **`feature/**`** sync workflow, complete the one-time checklist in **[FORK_GITHUB_SETUP.md](FORK_GITHUB_SETUP.md)**. That aligns **Pages → Source** (GitHub Actions), the **`github-pages`** environment (**`gh-deploy`** only), and **`settings.mjs`** (`basePath`, optional `githubPages`) with upstream so you do not get failed **`pages build and deployment`** runs on **`main`**.
+If you fork the repository and use GitHub Pages or the **`feature/**`** sync workflow, complete the one-time checklist in **[FORK_GITHUB_SETUP.md](docs/deployment/FORK_GITHUB_SETUP.md)**. That aligns **Pages → Source** (GitHub Actions), the **`github-pages`** environment (**`gh-deploy`** only), and **`settings.mjs`** (`basePath`, optional `githubPages`) with upstream so you do not get failed **`pages build and deployment`** runs on **`main`**.
 
 ---
 
 ## Coding standards
 
-The full TypeScript style policy is in [STYLE.md](STYLE.md). The short version:
+The full TypeScript style policy is in [STYLE.md](docs/development/STYLE.md). The short version:
 
 - Source files **MUST** be UTF-8.
 - First-party `*.ts` modules under `src/` **MUST** use **`snake_case`** filenames (e.g. `scene_manager.ts`, `game_config.ts`).
@@ -117,7 +117,7 @@ If your change touches code that ships inside `playground.json`, run:
 npm run export:playground
 ```
 
-The export pipeline is smoke-checked by `scripts/check-playground-export.mjs`. See [PLAYGROUND.md](PLAYGROUND.md) for the static-imports-only rule and the ambient `BABYLON` global guardrails.
+The export pipeline is smoke-checked by `scripts/check-playground-export.mjs`. See [PLAYGROUND.md](docs/development/PLAYGROUND.md) for the static-imports-only rule and the ambient `BABYLON` global guardrails.
 
 ---
 
@@ -159,7 +159,7 @@ refactor(scene_manager)!: rename loadEnvironment → switchEnvironment
 
 ## Reporting bugs and requesting features
 
-- **Bugs:** open a GitHub issue with reproduction steps, expected vs. actual behavior, browser/OS, and any console output. Multiplayer reports **SHOULD** include whether the host is local or hosted, and the relevant section of [MULTIPLAYER_SYNCH.md](MULTIPLAYER_SYNCH.md) if you suspect a contract violation.
+- **Bugs:** open a GitHub issue with reproduction steps, expected vs. actual behavior, browser/OS, and any console output. Multiplayer reports **SHOULD** include whether the host is local or hosted, and the relevant section of [MULTIPLAYER_SYNCH.md](docs/multiplayer/MULTIPLAYER_SYNCH.md) if you suspect a contract violation.
 - **Feature requests:** open an issue describing the use case before sending a PR. For larger changes, this avoids wasted effort on an approach the maintainers cannot accept.
 - **Security issues** (e.g. multiplayer authority bypasses, credential exposure): do **not** file a public issue. Email the maintainer listed in the repository profile.
 

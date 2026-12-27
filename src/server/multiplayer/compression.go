@@ -31,7 +31,7 @@ func compressionMode() string {
 }
 
 // withCompression wraps the multiplayer HTTP handler with a content-encoding
-// adapter tuned for SSE streaming. Key properties (see MULTIPLAYER_SYNCH.md §9.1):
+// adapter tuned for SSE streaming. Key properties (see docs/multiplayer/MULTIPLAYER_SYNCH.md §9.1):
 //
 //   - The wrapped response writer preserves http.Flusher. datastar-go calls
 //     Flush() after every MarshalAndPatchSignals; the httpcompression library

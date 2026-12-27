@@ -303,7 +303,7 @@ export class PhysicsManager {
       }
       const aggregate = this.track(new BABYLON.PhysicsAggregate(mesh, shapeType, options));
 
-      // ANIMATED-default-then-promote (MULTIPLAYER_SYNCH.md §6.2 rule 4): env physics
+      // ANIMATED-default-then-promote (docs/multiplayer/MULTIPLAYER_SYNCH.md §6.2 rule 4): env physics
       // objects like the RV Life cake must spawn kinematic on every client until env
       // authority is established. `seedMotionTypesForEnv` promotes to DYNAMIC on the
       // resolved owner. Mass=0 bodies are genuinely static and left untouched.

@@ -1,5 +1,5 @@
 // Ported verbatim from sigma-water @ 833ee57
-// packages/sigma-water-core/src/models/LakeKayak.ts (PLAN.md phase D1).
+// packages/sigma-water-core/src/models/LakeKayak.ts (docs/project/PLAN.md phase D1).
 
 import {
   Color3,
