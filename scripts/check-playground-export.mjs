@@ -242,7 +242,7 @@ function check(manifest) {
       if (PWA_IMPORT_PATH_RE.test(resolved)) {
         errors.push(
           `${current}: import "${rel}" resolves to "${resolved}" which is PWA-only (Vite build). ` +
-            `Playground export must use utils/pwa_runtime.ts instead — see BRANDING.md / PLAYGROUND.md.`
+            `Playground export must use utils/pwa_runtime.ts instead — see docs/development/BRANDING.md / docs/development/PLAYGROUND.md.`
         );
         continue;
       }
@@ -273,7 +273,7 @@ function check(manifest) {
         `${current}: dynamic relative import "${dyn[1]}" is forbidden in playground-bundled code. ` +
           `The Babylon playground rewrites the specifier to a bare token without quotes, producing ` +
           `\`SyntaxError: Unexpected token ','\` when the blob is imported. Use a static \`import\` ` +
-          `at the top of the file instead. See PLAYGROUND.md ("Static imports only, no dynamic ` +
+          `at the top of the file instead. See docs/development/PLAYGROUND.md ("Static imports only, no dynamic ` +
           `relative \`import()\`").`
       );
     }
@@ -286,7 +286,7 @@ function check(manifest) {
           `concrete classes (Light, PointLight, Color3, ...). Remove the import and use ` +
           `bare \`BABYLON.*\` references — the ambient global is populated at runtime by ` +
           `Babylon's UMD legacy bundle locally and by the playground loader in the browser. ` +
-          `See PLAYGROUND.md ("The ambient \`BABYLON\` global: never \`import * as BABYLON\`").`
+          `See docs/development/PLAYGROUND.md ("The ambient \`BABYLON\` global: never \`import * as BABYLON\`").`
       );
     }
 

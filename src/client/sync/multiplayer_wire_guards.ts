@@ -37,7 +37,7 @@ function coerceWorldVector3(raw: unknown): [number, number, number] | null {
 /**
  * Wire rotation for **character sync** and **item sync**: unit quaternion [x, y, z, w].
  * Items carry a `pos` + `rot` pose pair on the wire — Invariant P in
- * [MULTIPLAYER_SYNCH.md §5.2](../../../MULTIPLAYER_SYNCH.md#52-item-state). `rot` is
+ * [docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2](../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#52-item-state). `rot` is
  * validated and normalized via this function.
  */
 function coerceQuaternion(raw: unknown): QuaternionSerializable | null {

@@ -2,16 +2,16 @@
 // ITEM STATE SYNC MODULE
 // ============================================================================
 //
-// Item replication under the hybrid authority model. See MULTIPLAYER_SYNCH.md:
+// Item replication under the hybrid authority model. See docs/multiplayer/MULTIPLAYER_SYNCH.md:
 //   - §4.7 Item authority lifecycle
-//     (../../../MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle)
+//     (../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle)
 //   - §5.2 Item state (per-row filter)
-//     (../../../MULTIPLAYER_SYNCH.md#52-item-state)
+//     (../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#52-item-state)
 //   - §7.5 Item authority authorization
-//     (../../../MULTIPLAYER_SYNCH.md#75-item-authority-authorization)
+//     (../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#75-item-authority-authorization)
 //
 // This module is the low-level abstraction that tracks per-instance snapshots and applies
-// remote snapshots onto local meshes. Per MULTIPLAYER_SYNCH.md §B.9 (mesh-direct kinematic
+// remote snapshots onto local meshes. Per docs/multiplayer/MULTIPLAYER_SYNCH.md §B.9 (mesh-direct kinematic
 // apply), the apply path writes `mesh.position` + `mesh.rotationQuaternion` directly;
 // Havok's pre-step sync then propagates the pose onto the ANIMATED physics body before
 // the next physics tick. It is intentionally authority-agnostic: callers (e.g.
@@ -27,7 +27,7 @@ import type { ItemInstanceState, ItemStateUpdate, ItemCollectionEvent } from '..
  *
  * Authority-agnostic: this class does not gate sends on the base-synchronizer role. The caller
  * is responsible for only publishing rows for `instanceId`s the local client currently owns,
- * per [MULTIPLAYER_SYNCH.md §4.7](../../../MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle).
+ * per [docs/multiplayer/MULTIPLAYER_SYNCH.md §4.7](../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle).
  * Rows published without authority are silently dropped server-side (§7.5) rather than
  * rejected.
  */
@@ -88,13 +88,13 @@ export class ItemSync {
   /**
    * Applies a remote item snapshot to a mesh (and its kinematic physics body if present).
    *
-   * Wire contract (Invariants P and E, MULTIPLAYER_SYNCH.md §5.2): `state.pos` is the
+   * Wire contract (Invariants P and E, docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2): `state.pos` is the
    * world-space position and `state.rot` is the pre-scale unit quaternion, both read
    * from the owner's local mesh channels and written verbatim onto the replica's local
    * channels. No matrix decomposition on either side; `mesh.scaling` is never touched
    * because it is a static per-client config value (see §5.2 pose-only transport).
    *
-   * Apply strategy (MULTIPLAYER_SYNCH.md §B.9 — kinematic apply pattern):
+   * Apply strategy (docs/multiplayer/MULTIPLAYER_SYNCH.md §B.9 — kinematic apply pattern):
    *   - **Never** call `setTargetTransform` on the physics body. `setTargetTransform`
    *     is designed for authored kinematic animation (moving platforms etc.); when
    *     fed with a new replica target every tick it produces the "whizzing demon"

@@ -1,7 +1,7 @@
 // ============================================================================
-// VEHICLES MANAGER (PLAN.md phases D + E)
+// VEHICLES MANAGER (docs/project/PLAN.md phases D + E)
 // Static initialize-once / apply-per-environment / clear-on-switch pattern,
-// same lifecycle contract as WaterManager (PLAN.md §13).
+// same lifecycle contract as WaterManager (docs/project/PLAN.md §13).
 //
 // D1: spawn procedural lakeLaunch/lakeKayak from the environment vehicles
 //     section (section 18). D2: LakeBoatDrive throttle/steering plus hull

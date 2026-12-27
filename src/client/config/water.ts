@@ -1,6 +1,6 @@
 // ============================================================================
 // WATER CONFIGURATION
-// Sigma-water lake parameters per PLAN.md sections 4, 5, and 9 (A9 matrix).
+// Sigma-water lake parameters per docs/project/PLAN.md sections 4, 5, and 9 (A9 matrix).
 // Values are exact WaterControls defaults, ranges, steps, labels, URL keys.
 // ============================================================================
 
@@ -19,7 +19,7 @@ export interface WaterSelectParameter<T extends string> {
   readonly urlKey: string;
 }
 
-/** Pinned sigma-water asset root recorded in PLAN.md section 4 (B1). */
+/** Pinned sigma-water asset root recorded in docs/project/PLAN.md section 4 (B1). */
 export const WATER_ASSET_BASE_URL =
   'https://raw.githubusercontent.com/EricEisaman/sigma-water/' +
   '833ee574a4a68d1f1ee8380aaec42204384fde54/client/public/assets/';
