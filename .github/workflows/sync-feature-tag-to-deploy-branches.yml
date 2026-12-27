@@ -53,6 +53,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
       - name: Configure git author
         run: |
           git config user.name "github-actions[bot]"
@@ -87,11 +93,12 @@ jobs:
 
           git switch --force-create "${{ steps.source.outputs.sync_branch }}" "origin/${TARGET_BRANCH}"
 
-          # Workflow files are canonical from the feature ref on every branch.
-          # Deployment branches may carry older workflow variants, so a merge
-          # conflict limited to workflow files resolves to the feature version.
-          # Any other conflict still fails the job for manual resolution.
-          resolve_canonical_workflow_conflicts() {
+          # Canonical files come from the feature ref on every branch. Only
+          # src/deployment/settings/settings.mjs is branch-owned; its type
+          # declarations are regenerated from it after the merge. A merge
+          # conflict limited to canonical files resolves to the feature
+          # version. Any other conflict still fails for manual resolution.
+          resolve_canonical_conflicts() {
             local conflicts file
             conflicts="$(git diff --name-only --diff-filter=U)"
             if [ -z "${conflicts}" ]; then
@@ -100,10 +107,14 @@ jobs:
             fi
             while IFS= read -r file; do
               case "${file}" in
-                .github/workflows/*.yml|.github/workflows/*.yaml)
+                .github/workflows/*.yml|.github/workflows/*.yaml|package.json|package-lock.json|.gitignore|netlify.toml|render.yaml|deploy/chat-proxy.env.defaults|scripts/check-workflows.mjs|src/deployment/scripts/prepare-deployment.mjs|src/deployment/settings/settings.mjs.d.ts|src/deployment/settings/settings.d.mts)
                   git checkout --theirs -- "${file}"
                   git add -- "${file}"
-                  echo "Auto-resolved canonical workflow conflict from feature ref: ${file}"
+                  echo "Auto-resolved canonical conflict from feature ref: ${file}"
+                  ;;
+                dist/*)
+                  git rm -f --ignore-unmatch --cached -- "${file}"
+                  echo "Auto-resolved tracked build output conflict by untracking: ${file}"
                   ;;
                 *)
                   echo "Unresolved merge conflict: ${file}" >&2
@@ -116,7 +127,7 @@ jobs:
 
           merge_source_ref() {
             if ! git merge --no-ff --no-commit "${{ steps.source.outputs.source_sha }}"; then
-              resolve_canonical_workflow_conflicts
+              resolve_canonical_conflicts
             fi
           }
 
@@ -124,8 +135,6 @@ jobs:
             settings_dir="$(mktemp -d)"
             settings_files=(
               "src/deployment/settings/settings.mjs"
-              "src/deployment/settings/settings.mjs.d.ts"
-              "src/deployment/settings/settings.d.mts"
             )
 
             for file in "${settings_files[@]}"; do
@@ -133,11 +142,7 @@ jobs:
               cp "${file}" "${settings_dir}/${file}"
             done
 
-            {
-              echo "src/deployment/settings/settings.mjs merge=ours"
-              echo "src/deployment/settings/settings.mjs.d.ts merge=ours"
-              echo "src/deployment/settings/settings.d.mts merge=ours"
-            } >> .git/info/attributes
+            echo "src/deployment/settings/settings.mjs merge=ours" >> .git/info/attributes
             git config merge.ours.driver true
 
             merge_source_ref
@@ -150,6 +155,42 @@ jobs:
             merge_source_ref
           fi
 
+          # Canonicalize files that must never drift per deployment branch.
+          # A target-side change survives a merge when the feature side did
+          # not touch the file, so restore these from the source commit even
+          # when the merge itself was clean.
+          canonical_files=(
+            package.json
+            package-lock.json
+            .gitignore
+            netlify.toml
+            render.yaml
+            deploy/chat-proxy.env.defaults
+            scripts/check-workflows.mjs
+            src/deployment/scripts/prepare-deployment.mjs
+          )
+          git checkout "${{ steps.source.outputs.source_sha }}" -- .github/workflows "${canonical_files[@]}"
+          git add -- .github/workflows "${canonical_files[@]}"
+
+          # Remove workflow files that exist only on the target branch.
+          while IFS= read -r file; do
+            if [ -n "${file}" ]; then
+              git rm -q -- "${file}"
+              echo "Removed target-only workflow file: ${file}"
+            fi
+          done <<< "$(comm -23 <(git ls-files .github/workflows | sort) <(git ls-tree -r --name-only "${{ steps.source.outputs.source_sha }}" -- .github/workflows | sort))"
+
+          # Build output is never tracked. Once tracked, .gitignore no
+          # longer applies, so untrack it explicitly on every sync.
+          if [ -n "$(git ls-files -- dist)" ]; then
+            git rm -r --cached --quiet -- dist
+            echo "Untracked build output under dist/"
+          fi
+
+          # Declarations are derived from the preserved settings.mjs.
+          node src/deployment/scripts/prepare-deployment.mjs --declarations-only
+          git add -- src/deployment/settings/settings.mjs src/deployment/settings/settings.mjs.d.ts src/deployment/settings/settings.d.mts
+
           if git diff --cached --quiet && git diff --quiet; then
             git merge --abort || true
             echo "has_changes=false" >> "$GITHUB_OUTPUT"
@@ -159,12 +200,9 @@ jobs:
 
           echo "has_changes=true" >> "$GITHUB_OUTPUT"
 
-      - name: Setup Node
+      - name: Workflow and deployment config gate
         if: steps.prepare.outputs.has_changes == 'true'
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
+        run: npm run check:workflows
 
       - name: Install dependencies
         if: steps.prepare.outputs.has_changes == 'true'
@@ -207,7 +245,7 @@ jobs:
             body="$(cat <<EOF
           ## Summary
           - Merges feature ref \`${FEATURE_LABEL}\` into \`main\` (full tree, including deployment settings if present in the feature).
-          - Runs export, typecheck, lint, and format validation before opening this PR.
+          - Runs workflow gate, export, typecheck, lint, and format validation before opening this PR.
 
           Source commit: \`${{ steps.source.outputs.source_sha }}\`
           EOF
@@ -217,13 +255,12 @@ jobs:
             body="$(cat <<EOF
           ## Summary
           - Syncs feature ref \`${FEATURE_LABEL}\` into \`${TARGET_BRANCH}\`.
-          - Preserves branch-owned deployment settings files from \`${TARGET_BRANCH}\`.
-          - Runs export, typecheck, lint, and format validation before opening this PR.
+          - Preserves branch-owned \`src/deployment/settings/settings.mjs\` from \`${TARGET_BRANCH}\` and regenerates its type declarations from it.
+          - Restores canonical workflow, lockfile, and deployment generator files from the feature ref, and untracks build output under \`dist/\`.
+          - Runs workflow gate, export, typecheck, lint, and format validation before opening this PR.
 
-          ## Preserved files
+          ## Preserved file
           - \`src/deployment/settings/settings.mjs\`
-          - \`src/deployment/settings/settings.mjs.d.ts\`
-          - \`src/deployment/settings/settings.d.mts\`
 
           Source commit: \`${{ steps.source.outputs.source_sha }}\`
           EOF
