@@ -5,7 +5,8 @@
 Skills are vendored, editable copies in `.agents/skills/`, taken from
 `mattpocock/skills` at commit `688f28b1fffc493a91d0d92f4a41ec1a8a853194`,
 plus the local `codespaces-safe-command-blocks`,
-`babylon-environment-systems`, and `docs-maintenance` skills.
+`babylon-environment-systems`, `docs-maintenance`, and
+`feature-release` skills.
 
 ### Issue tracker
 
