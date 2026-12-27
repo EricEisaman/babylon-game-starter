@@ -1,7 +1,7 @@
 # Babylon Game Starter - Multiplayer Quick Start
 
 > [!NOTE]
-> **Historical onboarding doc.** Superseded by [`MULTIPLAYER.md`](../../MULTIPLAYER.md). This page still contains the legacy "Step 2: integrate with `SceneManager`" instructions — integration is now via [`src/client/managers/multiplayer_bootstrap.ts`](../../src/client/managers/multiplayer_bootstrap.ts) and the old steps do not apply.
+> **Historical onboarding doc.** Superseded by [`docs/multiplayer/MULTIPLAYER.md`](../multiplayer/MULTIPLAYER.md). This page still contains the legacy "Step 2: integrate with `SceneManager`" instructions — integration is now via [`src/client/managers/multiplayer_bootstrap.ts`](../../src/client/managers/multiplayer_bootstrap.ts) and the old steps do not apply.
 
 ## 30-Second Overview
 
@@ -14,7 +14,7 @@ babylon-game-starter supports **multiplayer** with a **three-tier authority mode
 5. **Server broadcasts** updates to all clients every 50-100 ms, with a **server-side dirty filter** that drops unchanged item rows so bandwidth stays proportional to actual motion.
 6. **On disconnect**: the next client in join order becomes base synchronizer; the next remaining arrival in each env becomes that env's new env-authority; items the leaver explicitly owned fall back to env-authority.
 
-> **Authority model**: See [MULTIPLAYER_SYNCH.md §4.7](MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle) for explicit per-item authority and [§4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle) for the environment-scope default. Tunables: `claimRadiusMeters`, `claimGraceMs`, `claimIdleTimeoutMs`; per-field dirty-filter epsilons live in [§5.2](MULTIPLAYER_SYNCH.md#52-item-state).
+> **Authority model**: See [MULTIPLAYER_SYNCH.md §4.7](../multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle) for explicit per-item authority and [§4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle) for the environment-scope default. Tunables: `claimRadiusMeters`, `claimGraceMs`, `claimIdleTimeoutMs`; per-field dirty-filter epsilons live in [§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state).
 
 ---
 
@@ -51,7 +51,7 @@ babylon-game-starter supports **multiplayer** with a **three-tier authority mode
 ## What's Synchronized
 
 ✅ **Characters**: Position, rotation, animation, boost status  
-✅ **Items**: World pose as a pair `{ pos: [3], rot: [4] }` (7 floats total — Invariant P in [MULTIPLAYER_SYNCH.md §5.2](MULTIPLAYER_SYNCH.md#52-item-state); scale is never on the wire), collection state, collection credits  
+✅ **Items**: World pose as a pair `{ pos: [3], rot: [4] }` (7 floats total — Invariant P in [MULTIPLAYER_SYNCH.md §5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state); scale is never on the wire), collection state, collection credits  
 ✅ **Particle Effects**: Position, active state  
 ✅ **Lights**: Position, color, intensity  
 ✅ **Sky Effects**: Heat lightning, color blends  
@@ -258,7 +258,7 @@ mp.on('item-state-update', (update: ItemStateUpdate) => {
 
 ### Server-side freshness matrix (at a glance)
 
-The Go server maintains a per-client freshness matrix `freshness[env][instanceId][clientId] → fresh | stale` so that every client receives exactly the item-state rows they are missing — no more, no less. Under this design the **resolved owner of an item never receives rows for that item** (owner-pin invariant), which is the protocol-level fix for self-echo loops and the reason the cheat-sheet rule 1 is defense-in-depth rather than the primary guard. On environment entry, the matrix seeds all cells for the arriving client to `stale` so one natural broadcast window rehydrates the full env; on environment leave it evicts the column; on ownership change it re-pins the new owner's cell and marks the previous owner's cell stale. Full normative definition: [MULTIPLAYER_SYNCH.md §5.2.2](MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix).
+The Go server maintains a per-client freshness matrix `freshness[env][instanceId][clientId] → fresh | stale` so that every client receives exactly the item-state rows they are missing — no more, no less. Under this design the **resolved owner of an item never receives rows for that item** (owner-pin invariant), which is the protocol-level fix for self-echo loops and the reason the cheat-sheet rule 1 is defense-in-depth rather than the primary guard. On environment entry, the matrix seeds all cells for the arriving client to `stale` so one natural broadcast window rehydrates the full env; on environment leave it evicts the column; on ownership change it re-pins the new owner's cell and marks the previous owner's cell stale. Full normative definition: [MULTIPLAYER_SYNCH.md §5.2.2](../multiplayer/MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix).
 
 ### Tracking Synchronizer Changes
 
@@ -322,9 +322,9 @@ The three item-related tiers are independent of each other, independent of the b
 
 | Tier | Scope | Signal | Spec |
 |------|-------|--------|------|
-| Base synchronizer | Global (one per server) | `synchronizer-changed` | [§4.6](MULTIPLAYER_SYNCH.md#46-base-synchronizer-changes) |
-| Environment item authority | Per environment (one per env) | `env-item-authority-changed` | [§4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle) |
-| Explicit item owner | Per `instanceId` | `item-authority-changed` | [§4.7](MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle) |
+| Base synchronizer | Global (one per server) | `synchronizer-changed` | [§4.6](../multiplayer/MULTIPLAYER_SYNCH.md#46-base-synchronizer-changes) |
+| Environment item authority | Per environment (one per env) | `env-item-authority-changed` | [§4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle) |
+| Explicit item owner | Per `instanceId` | `item-authority-changed` | [§4.7](../multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle) |
 
 The **resolved owner** of any item row is: explicit owner if present, else env-authority of the item's environment, else none.
 
@@ -332,7 +332,7 @@ The **resolved owner** of any item row is: explicit owner if present, else env-a
 - **First connected client** automatically becomes base synchronizer.
 - **Responsibilities**: Detect changes in lights / sky / env particles, throttle, broadcast.
 - **Scope**: Global world state only; base synchronizer has **no** special item write privilege.
-- **Authority**: Server enforces `X-Client-ID == baseSynchronizerId` for global-world-state routes ([§7.2](MULTIPLAYER_SYNCH.md#72-global-world-state-authorization)).
+- **Authority**: Server enforces `X-Client-ID == baseSynchronizerId` for global-world-state routes ([§7.2](../multiplayer/MULTIPLAYER_SYNCH.md#72-global-world-state-authorization)).
 - **Elected**: On base-synchronizer disconnect, next client promoted automatically via `synchronizer-changed`.
 
 ### Environment Item Authority Role (Tier 2)
@@ -344,9 +344,9 @@ The **resolved owner** of any item row is: explicit owner if present, else env-a
 
 ### Explicit Item Owner Role (Tier 3)
 - **Any client** can become the explicit owner of a specific dynamic item by entering its proximity bubble.
-- **Claim**: `PATCH /api/multiplayer/item-authority-claim` fires before collision so the body is already `DYNAMIC` at contact ([§5.6](MULTIPLAYER_SYNCH.md#56-item-authority-claim)).
+- **Claim**: `PATCH /api/multiplayer/item-authority-claim` fires before collision so the body is already `DYNAMIC` at contact ([§5.6](../multiplayer/MULTIPLAYER_SYNCH.md#56-item-authority-claim)).
 - **While owning**: the client overrides env-authority for that one `instanceId` and publishes rows for it. Other clients run the body as kinematic regardless of who holds env-authority for its env.
-- **Release**: after `claimGraceMs` of non-proximity-at-rest, on env switch, or on disconnect ([§5.7](MULTIPLAYER_SYNCH.md#57-item-authority-release)). After release, the item falls back to the env-authority default.
+- **Release**: after `claimGraceMs` of non-proximity-at-rest, on env switch, or on disconnect ([§5.7](../multiplayer/MULTIPLAYER_SYNCH.md#57-item-authority-release)). After release, the item falls back to the env-authority default.
 - **Failover**: explicit item ownership does **not** follow the base-synchronizer role, does **not** follow env-authority changes, and is not transferred on disconnect — it simply lapses back to Tier 2.
 
 ### Throttling (Performance)
@@ -365,8 +365,8 @@ Only significant changes broadcast:
 
 ### Security
 - **Global world state is base-synchronizer-only** (lights / sky / env particles); other senders get `403 Forbidden`.
-- **Item state is row-filtered by resolved owner** — explicit `itemOwners` entry takes precedence; otherwise env-authority for the item's env; otherwise the row is dropped silently ([§7.5](MULTIPLAYER_SYNCH.md#75-item-authority-authorization)).
-- **Dirty filter**: accepted rows are compared to a server-side `itemTransformCache`; unchanged repeats are dropped from the broadcast to save bandwidth. Late-joiners receive the cache on SSE open ([§5.2](MULTIPLAYER_SYNCH.md#52-item-state)).
+- **Item state is row-filtered by resolved owner** — explicit `itemOwners` entry takes precedence; otherwise env-authority for the item's env; otherwise the row is dropped silently ([§7.5](../multiplayer/MULTIPLAYER_SYNCH.md#75-item-authority-authorization)).
+- **Dirty filter**: accepted rows are compared to a server-side `itemTransformCache`; unchanged repeats are dropped from the broadcast to save bandwidth. Late-joiners receive the cache on SSE open ([§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state)).
 - **Timestamp Check**: Reject updates >30 seconds old.
 - **Position Bounds**: Validate positions within ±10000 units.
 - **Animation Validation**: Only accept known animation states.
@@ -459,7 +459,7 @@ if (distToClient > VISIBILITY_RANGE) {
 
 The multiplayer SSE stream is Brotli-compressed by default. You do not need to do anything on the client side — `EventSource` and `fetch` streaming transparently decode `Content-Encoding: br`. Verify it's active in devtools: `GET /api/multiplayer/stream` should show `Content-Encoding: br` in the response headers. On item-heavy scenes the per-client fan-out compresses 70–85%; the compression middleware flushes on every event so frame-to-frame latency is unchanged.
 
-If a reverse proxy sits between the server and the browser, it MUST pass `Content-Encoding` through unchanged and MUST NOT buffer chunks. If events arrive in bursts rather than continuously, disable compression on the server with `MULTIPLAYER_SSE_COMPRESSION=off` (also accepts `gzip`) and investigate the proxy. See [MULTIPLAYER_SYNCH.md §9.1](MULTIPLAYER_SYNCH.md#91-sse-transport-compression-non-normative) for the full invariants.
+If a reverse proxy sits between the server and the browser, it MUST pass `Content-Encoding` through unchanged and MUST NOT buffer chunks. If events arrive in bursts rather than continuously, disable compression on the server with `MULTIPLAYER_SSE_COMPRESSION=off` (also accepts `gzip`) and investigate the proxy. See [MULTIPLAYER_SYNCH.md §9.1](../multiplayer/MULTIPLAYER_SYNCH.md#91-sse-transport-compression-non-normative) for the full invariants.
 
 ---
 

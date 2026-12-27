@@ -1,17 +1,17 @@
 # Multiplayer Implementation - Complete Summary
 
 > [!NOTE]
-> **Historical narrative.** This was the "press release" summary written at multiplayer launch. Superseded by [`MULTIPLAYER_SYNCH.md`](../../MULTIPLAYER_SYNCH.md) (normative spec) and [`MULTIPLAYER.md`](../../MULTIPLAYER.md) (onboarding). File inventories below have drifted from the current source tree.
+> **Historical narrative.** This was the "press release" summary written at multiplayer launch. Superseded by [`docs/multiplayer/MULTIPLAYER_SYNCH.md`](../multiplayer/MULTIPLAYER_SYNCH.md) (normative spec) and [`docs/multiplayer/MULTIPLAYER.md`](../multiplayer/MULTIPLAYER.md) (onboarding). File inventories below have drifted from the current source tree.
 
 ## Objective
 
 Transform babylon-game-starter into a **multiplayer-capable game** using Datastar for real-time state synchronization, with a **three-tier authority model**:
 
-- **Tier 1 — Base synchronizer** (one client, global scope): broadcasts global world state (lights, sky effects, environment particles) to all other clients. See [MULTIPLAYER_SYNCH.md §4.6](MULTIPLAYER_SYNCH.md#46-base-synchronizer-changes).
-- **Tier 2 — Environment item authority** (one client per environment): the first client to enter an environment becomes the default owner of every item in that environment and runs its dynamic physics locally. Handed off in arrival order if the current authority leaves. This tier guarantees that every dynamic item always has exactly one client simulating gravity / contacts. See [§4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle).
-- **Tier 3 — Explicit item owner** (any client, per `instanceId`): a proximity claim lets a client override env-authority for one specific item until release. See [§4.7](MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle).
+- **Tier 1 — Base synchronizer** (one client, global scope): broadcasts global world state (lights, sky effects, environment particles) to all other clients. See [MULTIPLAYER_SYNCH.md §4.6](../multiplayer/MULTIPLAYER_SYNCH.md#46-base-synchronizer-changes).
+- **Tier 2 — Environment item authority** (one client per environment): the first client to enter an environment becomes the default owner of every item in that environment and runs its dynamic physics locally. Handed off in arrival order if the current authority leaves. This tier guarantees that every dynamic item always has exactly one client simulating gravity / contacts. See [§4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle).
+- **Tier 3 — Explicit item owner** (any client, per `instanceId`): a proximity claim lets a client override env-authority for one specific item until release. See [§4.7](../multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle).
 
-Complementing the authority model, the server runs a **dirty filter** on item-state broadcasts: accepted rows are compared field-by-field (with epsilons) to a server-side `itemTransformCache`, and unchanged repeats are silently dropped so bandwidth tracks real motion rather than sampling rate. Late-joiners receive the cache on SSE open. See [§5.2](MULTIPLAYER_SYNCH.md#52-item-state).
+Complementing the authority model, the server runs a **dirty filter** on item-state broadcasts: accepted rows are compared field-by-field (with epsilons) to a server-side `itemTransformCache`, and unchanged repeats are silently dropped so bandwidth tracks real motion rather than sampling rate. Late-joiners receive the cache on SSE open. See [§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state).
 
 ---
 
@@ -183,7 +183,7 @@ Server dirty filter (after row acceptance):
    If DIRTY → update cache, include in broadcast
 ```
 
-See [MULTIPLAYER_SYNCH.md §4.7](MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle), [§4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle), and [§5.2](MULTIPLAYER_SYNCH.md#52-item-state) for the normative rules.
+See [MULTIPLAYER_SYNCH.md §4.7](../multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle), [§4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle), and [§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state) for the normative rules.
 
 ### Update Flow
 
@@ -386,8 +386,8 @@ private updateStatus(): void {
 
 ## 🔐 Security Features
 
-- ✅ **Role-scoped per-row authority**: Global world state (lights / sky / env particles) is base-synchronizer-only; item rows are filtered per `instanceId` by resolved owner — explicit owner for claimed items, env-authority for unclaimed items in its env, drop otherwise ([§7.5](MULTIPLAYER_SYNCH.md#75-item-authority-authorization)). Base synchronizer has **no** item write privilege.
-- ✅ **Server-side dirty filter**: unchanged item-state rows are dropped from the broadcast to reduce bandwidth; late-joiners receive the cache on SSE open ([§5.2](MULTIPLAYER_SYNCH.md#52-item-state)).
+- ✅ **Role-scoped per-row authority**: Global world state (lights / sky / env particles) is base-synchronizer-only; item rows are filtered per `instanceId` by resolved owner — explicit owner for claimed items, env-authority for unclaimed items in its env, drop otherwise ([§7.5](../multiplayer/MULTIPLAYER_SYNCH.md#75-item-authority-authorization)). Base synchronizer has **no** item write privilege.
+- ✅ **Server-side dirty filter**: unchanged item-state rows are dropped from the broadcast to reduce bandwidth; late-joiners receive the cache on SSE open ([§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state)).
 - ✅ **Timestamp Validation**: Rejects updates older than 30 seconds
 - ✅ **Position Bounds**: Validates positions within ±10000 units
 - ✅ **Animation Validation**: Only accepts known animation states
@@ -497,12 +497,12 @@ With 4 players, each moving:
 ✅ Datastar-based SSE communication  
 ✅ Automatic base-synchronizer role assignment  
 ✅ Base-synchronizer failover on disconnect (global world state)  
-✅ Per-item explicit authority model (claim / release / `item-authority-changed`) — see [MULTIPLAYER_SYNCH.md §4.7](MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle)  
-⏳ Environment item authority (first-in-env + ordered failover + `env-item-authority-changed`) — see [§4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle); implementation pending  
-⏳ Server-side item-transform dirty filter (`itemTransformCache`) — see [§5.2.1](MULTIPLAYER_SYNCH.md#521-global-dirty-filter-server-side-transform-cache); implementation pending  
-⏳ Per-client freshness matrix with owner-pin, AOI enter/leave rehydrate, ownership-transition re-pin, orphan reassignment, and per-recipient fan-out — see [§5.2.2](MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix); implementation pending  
-⏳ Receiver contract: self-owner drop, non-owner kinematic apply, collections-applied-independently (with VFX + spatialized sound parity per §6.2 rule 1), env-entry seed-before-tick under ANIMATED-default-then-promote discipline with motion-type re-evaluation on every authority signal (§6.2 rules 4 and 5) — see [§6.2](MULTIPLAYER_SYNCH.md#62-item-state-update) Receiver rules; collections-parity and ANIMATED-default-with-reeval clauses in progress this milestone, remaining clauses pending  
-✅ SSE transport compression (Brotli by default, flush-aware, `MULTIPLAYER_SSE_COMPRESSION=brotli|gzip|off`) — see [MULTIPLAYER_SYNCH.md §9.1](MULTIPLAYER_SYNCH.md#91-sse-transport-compression-non-normative)  
+✅ Per-item explicit authority model (claim / release / `item-authority-changed`) — see [MULTIPLAYER_SYNCH.md §4.7](../multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle)  
+⏳ Environment item authority (first-in-env + ordered failover + `env-item-authority-changed`) — see [§4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle); implementation pending  
+⏳ Server-side item-transform dirty filter (`itemTransformCache`) — see [§5.2.1](../multiplayer/MULTIPLAYER_SYNCH.md#521-global-dirty-filter-server-side-transform-cache); implementation pending  
+⏳ Per-client freshness matrix with owner-pin, AOI enter/leave rehydrate, ownership-transition re-pin, orphan reassignment, and per-recipient fan-out — see [§5.2.2](../multiplayer/MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix); implementation pending  
+⏳ Receiver contract: self-owner drop, non-owner kinematic apply, collections-applied-independently (with VFX + spatialized sound parity per §6.2 rule 1), env-entry seed-before-tick under ANIMATED-default-then-promote discipline with motion-type re-evaluation on every authority signal (§6.2 rules 4 and 5) — see [§6.2](../multiplayer/MULTIPLAYER_SYNCH.md#62-item-state-update) Receiver rules; collections-parity and ANIMATED-default-with-reeval clauses in progress this milestone, remaining clauses pending  
+✅ SSE transport compression (Brotli by default, flush-aware, `MULTIPLAYER_SSE_COMPRESSION=brotli|gzip|off`) — see [MULTIPLAYER_SYNCH.md §9.1](../multiplayer/MULTIPLAYER_SYNCH.md#91-sse-transport-compression-non-normative)  
 ✅ Throttled updates (50-100ms) for performance  
 ✅ Significant-change detection to reduce bandwidth  
 ✅ Security validation on server  
@@ -554,17 +554,17 @@ Your multiplayer implementation is **complete** when:
 ✅ Items collected sync to all clients, independent of paired `ItemInstanceState` rows (receiver rule 1)  
 ✅ First client is marked as base synchronizer  
 ✅ On disconnect, next client becomes base synchronizer (global world state); item owners are released independently  
-✅ **First client to enter an environment automatically owns its items; ordered failover on leave** (env-item-authority, [§4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle))  
+✅ **First client to enter an environment automatically owns its items; ordered failover on leave** (env-item-authority, [§4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle))  
 ✅ **Free-falling items settle correctly without bouncing / disappearing** on first env load (P1-alone-smooth-fall), and late joiners see them already settled without a blur phase (P2-joins-no-blur, env-entry seed-before-tick)  
-✅ **Resolved owners never receive `updates[]` rows for their own items** (owner-pin invariant, [§5.2.2](MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix) rule 2)  
-✅ **Orphaned items are reassigned within one server tick on env-authority departure** (leaver-orphan-reassignment-preserves-physics, [§4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle) rule 8)  
+✅ **Resolved owners never receive `updates[]` rows for their own items** (owner-pin invariant, [§5.2.2](../multiplayer/MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix) rule 2)  
+✅ **Orphaned items are reassigned within one server tick on env-authority departure** (leaver-orphan-reassignment-preserves-physics, [§4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle) rule 8)  
 ✅ **Stationary items produce no item-state traffic** (server-side dirty filter suppresses clean repeats)  
 ✅ No console errors  
 ✅ Network requests show PATCH updates  
 
 ### Deferred follow-ups
 
-- **Versioned freshness cells.** The per-client freshness matrix currently uses a boolean cell, which is sufficient under TCP-reliable SSE + reconnect-equals-full-rehydrate. Upgrade to a monotonic per-cell version integer (the full Wuu-Bernstein 2DTT form) unlocks client-side acks, partial rehydrate on reconnect, message-loss tolerance without connection reset, and multi-region replication. Full rationale and upgrade sketch in [MULTIPLAYER_SYNCH.md §10 *Future evolution of the freshness cell*](MULTIPLAYER_SYNCH.md#future-evolution-of-the-freshness-cell-non-normative) and [MULTIPLAYER_PLAN.md *Future: versioned freshness cells*](MULTIPLAYER_PLAN.md#future-versioned-freshness-cells).
+- **Versioned freshness cells.** The per-client freshness matrix currently uses a boolean cell, which is sufficient under TCP-reliable SSE + reconnect-equals-full-rehydrate. Upgrade to a monotonic per-cell version integer (the full Wuu-Bernstein 2DTT form) unlocks client-side acks, partial rehydrate on reconnect, message-loss tolerance without connection reset, and multi-region replication. Full rationale and upgrade sketch in [MULTIPLAYER_SYNCH.md §10 *Future evolution of the freshness cell*](../multiplayer/MULTIPLAYER_SYNCH.md#future-evolution-of-the-freshness-cell-non-normative) and [MULTIPLAYER_PLAN.md *Future: versioned freshness cells*](MULTIPLAYER_PLAN.md#future-versioned-freshness-cells).
 
 ---
 
