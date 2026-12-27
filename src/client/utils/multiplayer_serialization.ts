@@ -4,7 +4,7 @@
 //
 // Character rotation on the wire is **quaternion [x,y,z,w] only**. Item / physics-object
 // transforms on the wire are **pose-only**: `{ pos: [x,y,z], rot: [x,y,z,w] }`
-// (Invariant P) — see MULTIPLAYER_SYNCH.md §5.2 and the `sampleMeshPose` /
+// (Invariant P) — see docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2 and the `sampleMeshPose` /
 // `applyPoseToMesh` helpers below. Scale is never replicated: every client spawns the
 // mesh with identical local `scaling` from its config, and that static scale factor is
 // the same on all clients (negative-sign flips for GLB re-orientation included).
@@ -16,9 +16,9 @@
 //    That was ~2× the bandwidth and forced an expensive decomposition on both ends;
 //    it also reintroduced the negative-scale decomposition trap whenever the sender's
 //    world matrix contained a mirrored scale (collectibles with `-x`, `-z` sign flips).
-//    See MULTIPLAYER_SYNCH.md §5.2 for the rationale behind pose-only transport.
+//    See docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2 for the rationale behind pose-only transport.
 //  - Earlier revisions provided an `applyMatrixToBody` helper that drove
-//    `PhysicsBody.setTargetTransform`. Per MULTIPLAYER_SYNCH.md §B.9 (mesh-direct
+//    `PhysicsBody.setTargetTransform`. Per docs/multiplayer/MULTIPLAYER_SYNCH.md §B.9 (mesh-direct
 //    kinematic apply), replicas now always write the mesh transform and let Havok's
 //    pre-step sync propagate to the body. `applyMatrixToBody` has been removed to
 //    prevent regressions.
@@ -69,7 +69,7 @@ function clampPoseComponent(n: number): number {
   return Math.max(-POSE_COORD_CLAMP, Math.min(POSE_COORD_CLAMP, n));
 }
 
-/** Wire pose — position + unit quaternion, no scale. See Invariant P in MULTIPLAYER_SYNCH.md §5.2. */
+/** Wire pose — position + unit quaternion, no scale. See Invariant P in docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2. */
 export interface WirePose {
   readonly pos: Vector3Serializable;
   readonly rot: QuaternionSerializable;
@@ -111,7 +111,7 @@ export function sampleMeshPose(mesh: BABYLON.AbstractMesh): WirePose {
 
 /**
  * Write a wire `{ pos, rot }` pair onto a mesh's local channels (Invariant P). This is
- * the canonical replica-apply primitive — see MULTIPLAYER_SYNCH.md §B.9 for why we do
+ * the canonical replica-apply primitive — see docs/multiplayer/MULTIPLAYER_SYNCH.md §B.9 for why we do
  * NOT drive `body.setTargetTransform` here.
  *
  * The sender and receiver both assume the mesh is unparented and has the same local
@@ -119,7 +119,7 @@ export function sampleMeshPose(mesh: BABYLON.AbstractMesh): WirePose {
  * `rotationQuaternion` verbatim therefore reproduces the sender's world transform
  * exactly, without any matrix decomposition on either end and without clobbering the
  * local scale. This side-steps the negative-scale decomposition trap (see
- * MULTIPLAYER_SYNCH.md §5.2) that the 16-float-matrix wire format was vulnerable to:
+ * docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2) that the 16-float-matrix wire format was vulnerable to:
  * the receiver's scale is its own authored value, and the rotation quaternion is the
  * sender's *pre-scale* local rotation, so no mirrored-axis ambiguity ever arises.
  *

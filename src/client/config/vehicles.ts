@@ -1,6 +1,6 @@
 // ============================================================================
 // VEHICLES CONFIGURATION
-// Boat first vehicle type per PLAN.md sections 6, 9, 10, and 18.
+// Boat first vehicle type per docs/project/PLAN.md sections 6, 9, 10, and 18.
 // Exact A8 values for A9 vehicle rows; source constants from LakeBoatDrive
 // and SigmaWater flotation at the locked sigma-water commit. Values PLAN
 // defers to later phases stay null here instead of being invented.

@@ -110,7 +110,7 @@ export class SceneManager {
     SkyManager.initialize(this.scene);
     TerrainManager.initialize(this.scene);
     ScatterManager.initialize(this.scene);
-    // WaterManager observes once per scene (initialize-once pattern, PLAN.md §13);
+    // WaterManager observes once per scene (initialize-once pattern, docs/project/PLAN.md §13);
     // apply/clear happen per environment inside loadEnvironment.
     WaterManager.initialize(this.scene, this.camera);
     VehiclesManager.initialize(this.scene);

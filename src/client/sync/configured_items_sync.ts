@@ -5,14 +5,14 @@
 // Mirrors `environment_physics_sync.ts` but for items spawned by the
 // `CollectiblesManager` (both collectibles such as Presents and non-collectible
 // physics items such as Cake). Replication splits along the hybrid authority model
-// defined in MULTIPLAYER_SYNCH.md:
+// defined in docs/multiplayer/MULTIPLAYER_SYNCH.md:
 //
 //   - Non-collectible dynamic items (e.g. Cake) use **per-item authority**
 //     (§4.7 / §7.5). Only the current item owner publishes transform rows.
-//     (../../../MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle)
+//     (../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle)
 //   - Collectibles (e.g. Presents) use **first-write-wins collection events**
 //     (§5.2). Transform is bootstrap-only and MAY be emitted by the base
-//     synchronizer. (../../../MULTIPLAYER_SYNCH.md#52-item-state)
+//     synchronizer. (../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#52-item-state)
 //
 // Today's implementation still samples from whichever client is the base
 // synchronizer; the per-item-authority implementation plan layers the
@@ -50,7 +50,7 @@ export function parseEnvScopedInstanceId(
 /**
  * Builds `ItemInstanceState` rows for every collectible + non-collectible physics item
  * tracked by the CollectiblesManager. Each row carries the mesh's pose as `{ pos, rot }`
- * per Invariants P and E in MULTIPLAYER_SYNCH.md §5.2; no separate rotation-Euler or
+ * per Invariants P and E in docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2; no separate rotation-Euler or
  * velocity fields, and no matrix decomposition on the sample path. Env-scoped instance
  * ids let peers filter by their current environment.
  */
@@ -105,12 +105,12 @@ export function applyRemoteConfiguredItemState(
   if (!parsed || parsed.envName !== currentEnvironmentName) {
     // Silently drop rows for other environments. The snapshot is still retained in
     // the caller's `knownItemStates` map so it can be re-applied when the local
-    // client switches into this env (MULTIPLAYER_SYNCH.md §B.2).
+    // client switches into this env (docs/multiplayer/MULTIPLAYER_SYNCH.md §B.2).
     return;
   }
 
   if (state.isCollected) {
-    // Silent reconciliation branch. Per MULTIPLAYER_SYNCH.md §6.2 rule 1, the canonical
+    // Silent reconciliation branch. Per docs/multiplayer/MULTIPLAYER_SYNCH.md §6.2 rule 1, the canonical
     // feedback channel for remote collections is `collections[]` (see
     // `applyRemoteConfiguredCollections` below, which routes through the feedback variant).
     // If an `updates[]` row with `isCollected: true` arrives alongside or after that
@@ -146,7 +146,7 @@ export function applyRemoteConfiguredCollections(
     if (CollectiblesManager.isCollectedInstance(parsed.localId)) {
       continue;
     }
-    // MULTIPLAYER_SYNCH.md §6.2 rule 1 "Remote-collect feedback parity": observers
+    // docs/multiplayer/MULTIPLAYER_SYNCH.md §6.2 rule 1 "Remote-collect feedback parity": observers
     // play the same particle burst + spatialized collection sound as the collector.
     // No credits / inventory / scoring side-effects — those stay on the collector.
     CollectiblesManager.applyRemoteCollectedWithFeedback(parsed.localId);

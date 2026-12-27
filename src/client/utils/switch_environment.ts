@@ -9,7 +9,7 @@ import { SettingsUI } from '../ui/settings_ui';
 /**
  * Switches to the specified environment by name.
  *
- * Multiplayer env-switch propagation (MULTIPLAYER_SYNCH.md §4.8) is handled inside
+ * Multiplayer env-switch propagation (docs/multiplayer/MULTIPLAYER_SYNCH.md §4.8) is handled inside
  * {@link SettingsUI.changeEnvironment} — the single chokepoint every env-change path
  * funnels through (portal triggers, the in-game settings dropdown, and the
  * `environment_lock` fallback). Keeping the PATCH emission there guarantees any future

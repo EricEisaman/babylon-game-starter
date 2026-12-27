@@ -9,7 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 /**
  * Third-party / engine typings: keep strict-type-checked on, but silence `any`-driven
- * noise from Babylon globals until upstream types improve (documented in STYLE.md).
+ * noise from Babylon globals until upstream types improve (documented in docs/development/STYLE.md).
  */
 const relaxedForBabylon = {
   '@typescript-eslint/no-unsafe-assignment': 'off',
@@ -97,12 +97,12 @@ export default tseslint.config(
         }
       ],
       'import/no-duplicates': 'error',
-      // Static-only service classes and Babylon runtime checks are intentional; see STYLE.md.
+      // Static-only service classes and Babylon runtime checks are intentional; see docs/development/STYLE.md.
       '@typescript-eslint/no-extraneous-class': 'off',
       '@typescript-eslint/no-unnecessary-condition': 'off',
       '@typescript-eslint/prefer-optional-chain': 'off',
       '@typescript-eslint/prefer-for-of': 'off',
-      // Enabled so Babylon @deprecated APIs surface; navigator.platform uses line allowlists (STYLE.md).
+      // Enabled so Babylon @deprecated APIs surface; navigator.platform uses line allowlists (docs/development/STYLE.md).
       '@typescript-eslint/no-deprecated': 'error',
       '@typescript-eslint/no-non-null-assertion': 'off'
     }
