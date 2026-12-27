@@ -56,23 +56,25 @@ function validateSettings(settings) {
     }
   }
 
-  if (
-    settings.host === 'github.io' &&
-    settings.type === 'static' &&
-    settings.static?.githubPages
-  ) {
-    const gp = settings.static.githubPages;
-    if (gp.deployBranch !== undefined) {
-      assert(
-        typeof gp.deployBranch === 'string' && gp.deployBranch.length > 0,
-        'static.githubPages.deployBranch must be a non-empty string when set.'
-      );
-    }
-    if (gp.environmentName !== undefined) {
-      assert(
-        typeof gp.environmentName === 'string' && gp.environmentName.length > 0,
-        'static.githubPages.environmentName must be a non-empty string when set.'
-      );
+  if (settings.host === 'github.io' && settings.type === 'static') {
+    const gp = settings.static?.githubPages;
+    if (gp && typeof gp === 'object') {
+      if (gp.deployBranch !== undefined) {
+        assert(typeof gp.deployBranch === 'string', 'static.githubPages.deployBranch must be a string.');
+        assert(gp.deployBranch.length > 0, 'static.githubPages.deployBranch must be non-empty.');
+        assert(
+          /^[A-Za-z0-9._/-]+$/.test(gp.deployBranch),
+          'static.githubPages.deployBranch contains unsupported characters (use letters, digits, ._-/).'
+        );
+      }
+      if (gp.environmentName !== undefined) {
+        assert(typeof gp.environmentName === 'string', 'static.githubPages.environmentName must be a string.');
+        assert(gp.environmentName.length > 0, 'static.githubPages.environmentName must be non-empty.');
+        assert(
+          /^[A-Za-z0-9._-]+$/.test(gp.environmentName),
+          'static.githubPages.environmentName contains unsupported characters (use letters, digits, ._-).'
+        );
+      }
     }
   }
 }
@@ -178,7 +180,7 @@ async function scaffoldService(service) {
 
 function createRenderYaml(settings) {
   if (settings.type === 'static') {
-    return `services:\n  - type: static_site\n    name: babylon-game-starter\n    buildCommand: npm ci && npm run build\n    staticPublishPath: ./dist\n    pullRequestPreviewsEnabled: false\n    envVars:\n      - key: NODE_VERSION\n        value: 22\n`;
+    return `services:\n  - type: static_site\n    name: babylon-game-starter\n    buildCommand: npm ci && npm run build\n    staticPublishPath: ./dist\n    pullRequestPreviewsEnabled: false\n    envVars:\n      - key: NODE_VERSION\n        value: 24\n`;
   }
 
   return `services:\n  - type: web\n    name: babylon-game-starter\n    env: docker\n    plan: free\n    region: oregon\n    dockerfilePath: ./Dockerfile\n    dockerContext: .\n    healthCheckPath: /\n    autoDeploy: true\n    envVars:\n      - key: NODE_ENV\n        value: production\n      - key: PORT\n        value: 10000\n      # Optional: override Chat Slayer upstream (https origin). Defaults from deploy/chat-proxy.env.defaults.\n      # - key: CHAT_UPSTREAM_URL\n      #   value: https://chat-slayer.onrender.com\n`;
@@ -201,7 +203,7 @@ command = "npm ci && npm run deploy:prepare && npm run build"
 publish = "dist"
 
 [build.environment]
-NODE_VERSION = "22"
+NODE_VERSION = "24"
 NODE_OPTIONS = "--max-old-space-size=4096"
 ${chatRedirect}
 [[redirects]]
@@ -231,7 +233,60 @@ function createGithubPagesWorkflow(settings) {
   const environmentName = settings.static?.githubPages?.environmentName ?? 'github-pages';
   const branchesYaml = JSON.stringify(deployBranch);
   const environmentYaml = JSON.stringify(environmentName);
-  return `name: Deploy GitHub Pages\n\non:\n  push:\n    branches: [${branchesYaml}]\n  # Push to ${deployBranch}, or workflow_dispatch with Use workflow from = ${deployBranch}.\n  workflow_dispatch:\n\npermissions:\n  contents: read\n  pages: write\n  id-token: write\n\nconcurrency:\n  group: "pages"\n  cancel-in-progress: true\n\njobs:\n  assert_deploy_branch:\n    runs-on: ubuntu-latest\n    steps:\n      - name: Only deploy branch may reach the github-pages environment\n        run: |\n          if [ "\${GITHUB_REF}" != "refs/heads/${deployBranch}" ]; then\n            echo "::error::Pages deploy must use ref refs/heads/${deployBranch} (push to that branch, or Run workflow with Use workflow from = ${deployBranch}). Current: \${GITHUB_REF}"\n            exit 1\n          fi\n\n  build:\n    runs-on: ubuntu-latest\n    needs: assert_deploy_branch\n    steps:\n      - uses: actions/checkout@v4\n      - uses: actions/setup-node@v4\n        with:\n          node-version: 22\n          cache: npm\n      - run: npm ci\n      - run: npm run build\n      - uses: actions/upload-pages-artifact@v3\n        with:\n          path: dist\n\n  deploy:\n    if: \${{ github.ref == 'refs/heads/${deployBranch}' }}\n    environment:\n      name: ${environmentYaml}\n      url: \${{ steps.deployment.outputs.page_url }}\n    runs-on: ubuntu-latest\n    needs: build\n    steps:\n      - id: deployment\n        uses: actions/deploy-pages@v4\n`;
+  return `name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [${branchesYaml}]
+  # Push to ${deployBranch}, or workflow_dispatch with Use workflow from = ${deployBranch}.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+jobs:
+  assert_deploy_branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only deploy branch may reach the ${environmentName} environment
+        run: |
+          if [ "\${GITHUB_REF}" != "refs/heads/${deployBranch}" ]; then
+            echo "::error::Pages deploy must use ref refs/heads/${deployBranch} (push to that branch, or Run workflow with Use workflow from = ${deployBranch}). Current: \${GITHUB_REF}"
+            exit 1
+          fi
+
+  build:
+    runs-on: ubuntu-latest
+    needs: assert_deploy_branch
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  deploy:
+    if: \${{ github.ref == 'refs/heads/${deployBranch}' }}
+    environment:
+      name: ${environmentYaml}
+      url: \${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
+`;
 }
 
 async function writeHostArtifacts(settings, resolved) {
@@ -251,8 +306,37 @@ async function writeHostArtifacts(settings, resolved) {
   }
 }
 
+async function writeSettingsDeclarations(settings) {
+  const settingsDir = path.join(repoRoot, 'src', 'deployment', 'settings');
+  const declaration = `declare const deploymentSettings: import('../types/settings').DeploymentSettings<'${settings.host}'>;\n\nexport default deploymentSettings;\n`;
+
+  await writeFile(path.join(settingsDir, 'settings.mjs.d.ts'), declaration);
+  await writeFile(path.join(settingsDir, 'settings.d.mts'), declaration);
+
+  const settingsPath = path.join(settingsDir, 'settings.mjs');
+  const source = await fs.readFile(settingsPath, 'utf8');
+  const pattern = /DeploymentSettings<'[^']+'>/;
+  assert(pattern.test(source), 'settings.mjs must declare DeploymentSettings<host> in its JSDoc type.');
+  const updated = source.replace(pattern, `DeploymentSettings<'${settings.host}'>`);
+  if (updated !== source) {
+    await fs.writeFile(settingsPath, updated, 'utf8');
+  }
+}
+
 async function main() {
+  const args = process.argv.slice(2);
+  assert(
+    args.every((arg) => arg === '--declarations-only'),
+    `Unsupported argument: ${args.find((arg) => arg !== '--declarations-only')}`
+  );
+
   validateSettings(deploymentSettings);
+  await writeSettingsDeclarations(deploymentSettings);
+
+  if (args.includes('--declarations-only')) {
+    console.log(`Wrote settings declarations for host=${deploymentSettings.host}`);
+    return;
+  }
 
   const resolved = await validateChatProxyConfig(repoRoot, deploymentSettings);
 
