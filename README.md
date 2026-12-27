@@ -22,6 +22,23 @@ Babylon Game Starter provides a complete, ready-to-run foundation for building i
 
 ---
 
+## Maintain your own fork
+
+<p align="center">
+  <img src="resources/wizard.png" alt="New Maintainer Wizard" width="420" />
+</p>
+
+Forking is a first-class path, not an afterthought. Clone your fork, install dependencies, and run the **New Maintainer Wizard**:
+
+    npm install
+    npm run setup:maintainer
+
+The wizard inspects the clone, detects existing deployment configuration, walks you through the GitHub Pages, Netlify, and Render targets, validates branches, URLs, and workflows, previews every change, and writes configuration only after your review. When a step belongs in a provider dashboard or another place automation should not reach, it pauses at a clear manual checkpoint, tells you exactly what to do, waits while you do it, and rechecks the result before continuing. You can retry, skip for now, or quit and resume without losing completed work.
+
+See [New Maintainer Wizard](docs/deployment/NEW_MAINTAINER_WIZARD.md).
+
+---
+
 ## Features
 
 - **Modular manager architecture** — Scene, camera, audio, HUD, collectibles, inventory, behaviors, visual effects, sky, cutscenes, character loading, and more
@@ -43,15 +60,23 @@ Babylon Game Starter provides a complete, ready-to-run foundation for building i
 
 ## Tech stack
 
-| Package             | Version |
-| ------------------- | ------- |
-| `@babylonjs/core`   | ^9.18.0 |
-| `@babylonjs/gui`    | ^9.18.0 |
-| `@babylonjs/havok`  | ^1.3.13 |
-| `@babylonjs/loaders`| ^9.18.0 |
-| `@babylonjs/materials` | ^9.18.0 |
-| `vite`              | 8.1.5   |
-| `typescript`        | ^5.9.3  |
+Babylon.js is the 3D runtime, not the whole platform. The repository also includes a Go multiplayer service, deployment tooling for three hosts, a PWA pipeline, Playground export, release orchestration, and the checks that keep those pieces honest.
+
+| Layer | Technology | Role |
+| --- | --- | --- |
+| 3D runtime | Babylon.js 9.18 (`@babylonjs/core`, `gui`, `loaders`, `materials`), WebGL and WebGPU | Rendering, scene graph, GUI, asset loading, materials, AudioV2 |
+| Physics and navigation | Havok (`@babylonjs/havok` ^1.3.13), Recast Navigation ^0.43.1 | Character physics, collision, navmesh pathfinding |
+| Language and build | TypeScript ^5.9.3, Vite 8.1.5, Node >=20.19 or >=22.12 | Typed client, dev server, production bundle, proxy configuration |
+| PWA | `vite-plugin-pwa` ^1.3.0, Workbox Window ^7.4.1, Sharp ^0.34.5 | Installable app, offline caching, icons, screenshots, update flow |
+| Multiplayer | Go 1.24, Datastar Go v1.2.1, Server-Sent Events, `httpcompression` v0.0.9 | Authoritative multiplayer service, signal patches, compression, CORS |
+| API and deployment services | TypeScript API entrypoint under `src/server/api/`, deployment settings and proxy generators under `src/deployment/` | Host-specific service routing, chat proxy, generated deployment artifacts |
+| Hosting | GitHub Pages, Netlify, Render | Static and full-stack deployment targets with separate deploy branches |
+| Container runtime | Docker multi-stage build, Node 22 Alpine, Go 1.24 Alpine, Nginx Alpine | Render image with built client, static Go binary, and reverse proxy |
+| Automation | GitHub Actions, Node built-in test runner, tracked Git hooks | Typecheck CI, Pages deployment, feature-tag sync, release orchestration tests, pre-push test predicate |
+| Maintainer tooling | New Maintainer Wizard, feature-release orchestrator, deployment-target config | Fork onboarding, manual checkpoints, resumable setup, verified multi-host releases |
+| Quality checks | ESLint ^9.39.4, typescript-eslint ^8.58.2, Prettier ^3.8.3, Playwright ^1.52.0, Lighthouse ^13.3.0, chrome-launcher ^1.2.1 | Lint, formatting, browser checks, PWA and social metadata validation |
+| Developer workflow | Concurrently ^9.1.2, Nodemon ^3.1.9, Babylon.js Inspector ^9.18.0 | Full-stack dev process, Go restart on change, in-scene inspection |
+| Playground export | Babylon.js UMD packages ^9.18.0 (`babylonjs`, `babylonjs-loaders`, `babylonjs-materials`) | Self-contained WebGL2 and WebGPU Playground bundles |
 
 ---
 
@@ -114,6 +139,14 @@ See [docs/features/SYNAPTIC_LAB.md](docs/features/SYNAPTIC_LAB.md), [docs/guides
 | `npm run social:test` | Build and validate social metadata |
 | `npm run pwa:test`          | Build and validate full PWA installability (manifest + Lighthouse audits) |
 | `npm run deploy:prepare`    | Validate deployment settings and scaffold host artifacts / `src/server/*`   |
+| `npm run setup:maintainer`  | New Maintainer Wizard for fork onboarding and deployment-target setup |
+| `npm run release:feature`   | Orchestrate a verified feature release across configured deployment targets |
+| `npm run test:release`      | Run release orchestration and wizard tests with the Node test runner |
+| `npm run test:release:coverage` | Run the same tests with coverage floors |
+| `npm run hooks:install`     | Point Git at the tracked `.githooks/` directory |
+| `npm run check:workflows`   | Validate GitHub Actions workflow structure and references |
+| `npm run docs:links`        | Validate documentation links |
+| `npm run predeploy`         | Run workflow, docs, Playground, typecheck, lint, and format gates |
 
 CI (`.github/workflows/typecheck.yml`) runs **`format:check` → `lint` → `typecheck`**.
 
