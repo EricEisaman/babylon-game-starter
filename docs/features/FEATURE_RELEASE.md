@@ -113,7 +113,9 @@ The workflow runs **four** matrix jobs in parallel (one target each):
 3. Runs **`npm run export:playground`**, **`npm run typecheck`**, **`npm run lint`**, and **`npm run format:check`**.
 4. Force-pushes `sync/<deploy-branch>/<label>` and **opens or updates a pull request** titled along the lines of *Sync `feature/...` into &lt;Host&gt; deployment*.
 
-Merge those PRs when ready. For **GitHub Pages**, merge into **`gh-deploy`** so a **push** (or **Deploy GitHub Pages** from **`gh-deploy`**) publishes the site. Merge the **`main`** PR when you want the default branch updated without a manual fast-forward.
+Before pushing the tag, run **`npm run predeploy`** in the Codespace. It is the local pre-deploy gate: workflow action pins and Node version, docs links, Playground export, typecheck, lint, and format. Do not tag on a red gate.
+
+Merge each PR only after its **Typecheck** pull request run has completed with success. No checks reported means the run is still queued and has not started; merging while queued fails the run as a startup failure with no jobs. For **GitHub Pages**, merge into **`gh-deploy`** so a **push** (or **Deploy GitHub Pages** from **`gh-deploy`**) publishes the site. Merge the **`main`** PR when you want the default branch updated without a manual fast-forward.
 
 ## Manual dispatch (without a new tag)
 
