@@ -313,8 +313,8 @@ babylon-game-starter/
 │       └── scripts/
 │           ├── runtime-install-plan.mjs # Detects NEED_GO=1
 │           └── prepare-deployment.mjs
-├── MULTIPLAYER.md                      # Onboarding + operations
-├── MULTIPLAYER_SYNCH.md                # Normative protocol spec
+├── docs/multiplayer/MULTIPLAYER.md       # Onboarding + operations
+├── docs/multiplayer/MULTIPLAYER_SYNCH.md # Normative protocol spec
 └── docs/deployment/RENDER_DEPLOYMENT.md  # This file
 ```
 

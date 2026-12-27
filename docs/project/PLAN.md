@@ -558,7 +558,7 @@ export interface ScatterConfig {
   terrain seed rebuilds rocks. Rock or boulder collision off removes
   its registry entries and boat obstacles.
   Multiplayer registration: dynamic boulders use the environment
-  physics item model in MULTIPLAYER_SYNCH.md, not CollectiblesManager
+  physics item model in docs/multiplayer/MULTIPLAYER_SYNCH.md, not CollectiblesManager
   and not a parallel scatter sync path. ScatterManager maintains a
   live descriptor registry for applied dynamic boulders. Each
   descriptor has a deterministic mesh name, `scatter-boulder-<index>`,

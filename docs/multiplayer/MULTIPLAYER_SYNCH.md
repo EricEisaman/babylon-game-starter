@@ -8,7 +8,7 @@
 | **Primary transport** | HTTPS + Server-Sent Events (SSE) |
 
 > [!IMPORTANT]
-> This is the **normative** multiplayer specification — the source of truth for wire shapes, authority rules, and server/client obligations. For an onboarding walkthrough and debugging playbook, see [`MULTIPLAYER.md`](MULTIPLAYER.md). Where the two disagree, this document wins.
+> This is the **normative** multiplayer specification — the source of truth for wire shapes, authority rules, and server/client obligations. For an onboarding walkthrough and debugging playbook, see [`docs/multiplayer/MULTIPLAYER.md`](MULTIPLAYER.md). Where the two disagree, this document wins.
 
 This specification defines the **application-level contract** between the Babylon Game Starter multiplayer client and the Go multiplayer service. Deployment, build tooling, and editor setup are **non-normative** and appear only in [§10 Informative references](#10-informative-references-non-normative).
 
@@ -233,7 +233,7 @@ stateDiagram-v2
 4. **Disconnect failover.** On `client-left` or session disposal for `client_id = X`, the server MUST transition every `instanceId` with an explicit owner of `X` to `Unowned` and MUST emit `item-authority-changed` with `reason = "disconnect"` and `newOwnerId = null` for each. Items fall back to env-authority; env-authority failover itself is handled separately per [§4.8](#48-environment-item-authority-lifecycle).
 5. **Environment boundary.** When the server observes the explicit owner changing environment (character-state `environmentName` differs from the one in which the `instanceId` lives), the server MAY transition `I` to `Unowned` with `reason = "env_switch"`. Clients MUST tolerate this signal arriving at any time; the item again falls back to env-authority.
 6. **Activity tracking.** An accepted `item-state-update` row referencing `instanceId = I` MUST refresh `lastUpdatedAt` on the server-side `itemOwners` entry for `I`. A claim refresh from the current owner ([§5.6](#56-item-authority-claim)) likewise refreshes `lastUpdatedAt`.
-7. **Proximity claim emission.** Clients SHOULD emit claims when their character display capsule enters the item's configured `claimRadiusMeters` bubble, to ensure the body is already `DYNAMIC` locally before collision. Clients SHOULD emit a release after `claimGraceMs` of continuous non-proximity with body at rest. Both thresholds are implementation-defined tunables. The canonical values for the reference client live in [`src/client/config/game_config.ts`](src/client/config/game_config.ts) under `MULTIPLAYER.CLAIM_RADIUS_METERS`, `MULTIPLAYER.CLAIM_GRACE_MS`, and `MULTIPLAYER.CLAIM_IDLE_TIMEOUT_MS`. Any numeric example in this document that disagrees with `game_config.ts` is stale; the config file is authoritative. Clients MUST NOT emit proximity claims for vehicle-class instanceIds ([§4.8](#48-environment-item-authority-lifecycle) rule 9); a vehicle claim is emitted only by an explicit player possess action.
+7. **Proximity claim emission.** Clients SHOULD emit claims when their character display capsule enters the item's configured `claimRadiusMeters` bubble, to ensure the body is already `DYNAMIC` locally before collision. Clients SHOULD emit a release after `claimGraceMs` of continuous non-proximity with body at rest. Both thresholds are implementation-defined tunables. The canonical values for the reference client live in [`src/client/config/game_config.ts`](../../src/client/config/game_config.ts) under `MULTIPLAYER.CLAIM_RADIUS_METERS`, `MULTIPLAYER.CLAIM_GRACE_MS`, and `MULTIPLAYER.CLAIM_IDLE_TIMEOUT_MS`. Any numeric example in this document that disagrees with `game_config.ts` is stale; the config file is authoritative. Clients MUST NOT emit proximity claims for vehicle-class instanceIds ([§4.8](#48-environment-item-authority-lifecycle) rule 9); a vehicle claim is emitted only by an explicit player possess action.
 8. **Scope.** Per-item authority applies to:
    - `environment.physicsObjects` entries with `mass > 0`,
    - `environment.items` entries with `collectible: false`, and
@@ -761,7 +761,7 @@ This row-level filter is deliberately soft: a partially-valid payload from a wel
 
 ## 8. Data shapes (TypeScript reference alignment)
 
-Normative semantics are defined by this document. The project maintains parallel interfaces in [`src/client/types/multiplayer.ts`](src/client/types/multiplayer.ts); conforming implementations MUST keep field meanings identical.
+Normative semantics are defined by this document. The project maintains parallel interfaces in [`src/client/types/multiplayer.ts`](../../src/client/types/multiplayer.ts); conforming implementations MUST keep field meanings identical.
 
 ### 8.1 `Vector3Serializable` / `ColorSerializable`
 
@@ -770,7 +770,7 @@ Normative semantics are defined by this document. The project maintains parallel
 
 ### 8.2 `ItemInstanceState` and `ItemCollectionEvent`
 
-As defined in [`src/client/types/multiplayer.ts`](src/client/types/multiplayer.ts): instance identity (`instanceId`, `itemName`), pose fields `pos: [number, number, number]` (world-space position) and `rot: [number, number, number, number]` (unit quaternion) — Invariant P — collection flags (`isCollected`, `collectedByClientId`), optional `ownerClientId`, and `timestamp`. The schema MUST NOT carry `matrix`, `velocity`, `scale`, or Euler rotation as separate fields (Invariants P and E).
+As defined in [`src/client/types/multiplayer.ts`](../../src/client/types/multiplayer.ts): instance identity (`instanceId`, `itemName`), pose fields `pos: [number, number, number]` (world-space position) and `rot: [number, number, number, number]` (unit quaternion) — Invariant P — collection flags (`isCollected`, `collectedByClientId`), optional `ownerClientId`, and `timestamp`. The schema MUST NOT carry `matrix`, `velocity`, `scale`, or Euler rotation as separate fields (Invariants P and E).
 
 `ItemInstanceState` additionally carries an OPTIONAL `ownerClientId?: string` field. When present it MUST equal the `ownerClientId` that the server has recorded for `instanceId` in its `itemOwners` map ([§4.7](#47-item-authority-lifecycle)). The server MUST populate this field on outbound `item-state-update` rows for dynamic items when it has a known owner; it MUST omit it (or set to `null`) for collectible rows and for dynamic rows that are momentarily unowned (e.g., after a disconnect release that is about to be reclaimed).
 
@@ -790,7 +790,7 @@ Includes `effectType` (`base` \| `heatLightning` \| `colorBlend` \| `colorTint`)
 
 ### 8.6 Authority messages
 
-Normative JSON shapes for the per-item authority protocol. Implementations SHOULD mirror these interfaces in [`src/client/types/multiplayer.ts`](src/client/types/multiplayer.ts) when the corresponding code is added.
+Normative JSON shapes for the per-item authority protocol. Implementations SHOULD mirror these interfaces in [`src/client/types/multiplayer.ts`](../../src/client/types/multiplayer.ts) when the corresponding code is added.
 
 **`ItemAuthorityClaim`** — request body for [§5.6](#56-item-authority-claim).
 
@@ -897,14 +897,14 @@ These are non-normative because an uncompressed SSE stream is a conforming imple
 
 | Topic | Location |
 |-------|-----------|
-| Onboarding / operations / troubleshooting | [`MULTIPLAYER.md`](MULTIPLAYER.md) |
-| Serialization rules and mesh-apply helpers | [`SERIALIZATION_GUIDE.md`](SERIALIZATION_GUIDE.md) |
-| Historical design notes (pre-consolidation) | [`docs/archive/`](docs/archive/) |
-| Go server entry | [`src/server/multiplayer/main.go`](src/server/multiplayer/main.go) |
-| Go handlers | [`src/server/multiplayer/handlers.go`](src/server/multiplayer/handlers.go) |
-| Go authority state | [`src/server/multiplayer/item_authority.go`](src/server/multiplayer/item_authority.go) |
-| Client bootstrap / wiring | [`src/client/managers/multiplayer_bootstrap.ts`](src/client/managers/multiplayer_bootstrap.ts) |
-| Client orchestration | [`src/client/managers/multiplayer_manager.ts`](src/client/managers/multiplayer_manager.ts) |
+| Onboarding / operations / troubleshooting | [`docs/multiplayer/MULTIPLAYER.md`](MULTIPLAYER.md) |
+| Serialization rules and mesh-apply helpers | [`docs/multiplayer/SERIALIZATION_GUIDE.md`](SERIALIZATION_GUIDE.md) |
+| Historical design notes (pre-consolidation) | [`docs/archive/`](../archive) |
+| Go server entry | [`src/server/multiplayer/main.go`](../../src/server/multiplayer/main.go) |
+| Go handlers | [`src/server/multiplayer/handlers.go`](../../src/server/multiplayer/handlers.go) |
+| Go authority state | [`src/server/multiplayer/item_authority.go`](../../src/server/multiplayer/item_authority.go) |
+| Client bootstrap / wiring | [`src/client/managers/multiplayer_bootstrap.ts`](../../src/client/managers/multiplayer_bootstrap.ts) |
+| Client orchestration | [`src/client/managers/multiplayer_manager.ts`](../../src/client/managers/multiplayer_manager.ts) |
 
 **Academic and industrial lineage of the per-client freshness matrix ([§5.2.2](#522-per-client-freshness-matrix))**
 
@@ -953,30 +953,30 @@ This appendix is informative; normative text is in sections [§1](#conformance)�
 
 | Requirement | Status |
 |-------------|--------|
-| `PATCH` for state endpoints | Satisfied ([`datastar_client.ts`](src/client/datastar/datastar_client.ts)) |
-| SSE stream on `GET /api/multiplayer/stream` with Brotli transport compression and per-event flush ([§4.4](#44-server-sent-event-stream), [§9.1](#91-sse-transport-compression-non-normative)) | Satisfied ([`compression.go`](src/server/multiplayer/compression.go), [`handlers.go`](src/server/multiplayer/handlers.go) `handleSSE`) |
-| `characterModelId` on every `CharacterState` | Satisfied ([`multiplayer.ts`](src/client/types/multiplayer.ts), sampling in [`multiplayer_bootstrap.ts`](src/client/managers/multiplayer_bootstrap.ts); server rejects empty in [`handlers.go`](src/server/multiplayer/handlers.go)) |
-| Peer avatars load GLB by `characterModelId` | Satisfied ([`remote_peer_proxy.ts`](src/client/managers/remote_peer_proxy.ts) — imports the asset named in `characterModelId`, falls back to a box if unknown/failed) |
+| `PATCH` for state endpoints | Satisfied ([`datastar_client.ts`](../../src/client/datastar/datastar_client.ts)) |
+| SSE stream on `GET /api/multiplayer/stream` with Brotli transport compression and per-event flush ([§4.4](#44-server-sent-event-stream), [§9.1](#91-sse-transport-compression-non-normative)) | Satisfied ([`compression.go`](../../src/server/multiplayer/compression.go), [`handlers.go`](../../src/server/multiplayer/handlers.go) `handleSSE`) |
+| `characterModelId` on every `CharacterState` | Satisfied ([`multiplayer.ts`](../../src/client/types/multiplayer.ts), sampling in [`multiplayer_bootstrap.ts`](../../src/client/managers/multiplayer_bootstrap.ts); server rejects empty in [`handlers.go`](../../src/server/multiplayer/handlers.go)) |
+| Peer avatars load GLB by `characterModelId` | Satisfied ([`remote_peer_proxy.ts`](../../src/client/managers/remote_peer_proxy.ts) — imports the asset named in `characterModelId`, falls back to a box if unknown/failed) |
 
 ### Authority and security
 
 | Requirement | Status |
 |-------------|--------|
 | Global world state only from base synchronizer ([§7.2](#72-global-world-state-authorization)) | Satisfied (client guard + server check) for effects / lights / sky effects |
-| Per-row authorization by resolved owner: explicit tier, then env-authority tier, else drop ([§7.5](#75-item-authority-authorization)) | Satisfied ([`handlers.go`](src/server/multiplayer/handlers.go) `handleItemStateUpdate` resolves `itemOwners[iid]` → `envAuthority[env]` → reject) |
-| `item-authority-changed` signal emission on every explicit-ownership transition ([§6.8](#68-item-authority-changed)) | Satisfied — emitted on claim / release / disconnect / idle timeout; SSE bootstrap replay of `itemOwners` in [`pushAuthoritySnapshotToSession`](src/server/multiplayer/item_authority.go) |
-| Server assigns env-authority on first-in-env with FIFO arrival order ([§4.8](#48-environment-item-authority-lifecycle)) | Satisfied (`envAuthority` + `envClientOrder` maps in [`main.go`](src/server/multiplayer/main.go); arrival-ordered failover in [`handlers.go`](src/server/multiplayer/handlers.go) `handleLeave` and `handleEnvSwitch`) |
+| Per-row authorization by resolved owner: explicit tier, then env-authority tier, else drop ([§7.5](#75-item-authority-authorization)) | Satisfied ([`handlers.go`](../../src/server/multiplayer/handlers.go) `handleItemStateUpdate` resolves `itemOwners[iid]` → `envAuthority[env]` → reject) |
+| `item-authority-changed` signal emission on every explicit-ownership transition ([§6.8](#68-item-authority-changed)) | Satisfied — emitted on claim / release / disconnect / idle timeout; SSE bootstrap replay of `itemOwners` in [`pushAuthoritySnapshotToSession`](../../src/server/multiplayer/item_authority.go) |
+| Server assigns env-authority on first-in-env with FIFO arrival order ([§4.8](#48-environment-item-authority-lifecycle)) | Satisfied (`envAuthority` + `envClientOrder` maps in [`main.go`](../../src/server/multiplayer/main.go); arrival-ordered failover in [`handlers.go`](../../src/server/multiplayer/handlers.go) `handleLeave` and `handleEnvSwitch`) |
 | Server fails env-authority over to next-earliest arrival on leave / disconnect / env-switch ([§4.8](#48-environment-item-authority-lifecycle)) | Satisfied (same as above; emits `env-item-authority-changed` with `reason` = `"failover"` / `"disconnect"` / `"env_switch"`) |
-| `env-item-authority-changed` signal emission and SSE bootstrap replay ([§6.9](#69-env-item-authority-changed)) | Satisfied ([`pushAuthoritySnapshotToSession`](src/server/multiplayer/item_authority.go) replays one event per active env on SSE open) |
-| Client emits proximity claim before collision ([§4.7](#47-item-authority-lifecycle)) | Satisfied ([`proximity_claim_observer.ts`](src/client/sync/proximity_claim_observer.ts)) |
-| Client runs dynamic physics for every item whose resolved owner is self (explicit OR env-authority) | Satisfied ([`item_authority_tracker.ts`](src/client/sync/item_authority_tracker.ts) + [`collectibles_manager.ts`](src/client/managers/collectibles_manager.ts) `setItemKinematic`) |
-| Orphan reassignment on explicit owner leave: explicit entry cleared, resolved owner falls back to env-authority ([§4.7](#47-item-authority-lifecycle) *Orphan reassignment on leave*) | Satisfied ([`item_authority.go`](src/server/multiplayer/item_authority.go) `releaseItemsOwnedBy`; `env-item-authority-changed` follow-up if env-authority also transferred) |
+| `env-item-authority-changed` signal emission and SSE bootstrap replay ([§6.9](#69-env-item-authority-changed)) | Satisfied ([`pushAuthoritySnapshotToSession`](../../src/server/multiplayer/item_authority.go) replays one event per active env on SSE open) |
+| Client emits proximity claim before collision ([§4.7](#47-item-authority-lifecycle)) | Satisfied ([`proximity_claim_observer.ts`](../../src/client/sync/proximity_claim_observer.ts)) |
+| Client runs dynamic physics for every item whose resolved owner is self (explicit OR env-authority) | Satisfied ([`item_authority_tracker.ts`](../../src/client/sync/item_authority_tracker.ts) + [`collectibles_manager.ts`](../../src/client/managers/collectibles_manager.ts) `setItemKinematic`) |
+| Orphan reassignment on explicit owner leave: explicit entry cleared, resolved owner falls back to env-authority ([§4.7](#47-item-authority-lifecycle) *Orphan reassignment on leave*) | Satisfied ([`item_authority.go`](../../src/server/multiplayer/item_authority.go) `releaseItemsOwnedBy`; `env-item-authority-changed` follow-up if env-authority also transferred) |
 
 ### Dirty filter and broadcast
 
 | Requirement | Status |
 |-------------|--------|
-| Server-side `itemTransformCache` dirty filter — broadcast only rows whose fields changed beyond epsilon ([§5.2.1](#521-global-dirty-filter-server-side-transform-cache)) | Satisfied ([`handlers.go`](src/server/multiplayer/handlers.go) `isDirtyRow` using `posEpsilon` and absolute quaternion dot product; `updateTransformCache` refreshes the cache) |
+| Server-side `itemTransformCache` dirty filter — broadcast only rows whose fields changed beyond epsilon ([§5.2.1](#521-global-dirty-filter-server-side-transform-cache)) | Satisfied ([`handlers.go`](../../src/server/multiplayer/handlers.go) `isDirtyRow` using `posEpsilon` and absolute quaternion dot product; `updateTransformCache` refreshes the cache) |
 | Activity tracking (`itemOwners.lastUpdatedAt`) refreshed even for CLEAN rows that are dropped from broadcast ([§5.2.1](#521-global-dirty-filter-server-side-transform-cache)) | Satisfied (`handleItemStateUpdate` refreshes `LastUpdatedAt` for explicit-owner rows regardless of dirty state) |
 | Server never echoes a resolved owner's own rows back to them | Partially satisfied via `broadcastExcept(senderSessionID, …)` — works when the resolved owner is the sender. The full owner-pin invariant for multi-hop scenarios (reconnect races, multi-session clients) requires the per-client freshness matrix below. Defense-in-depth drop lives on the client ([§6.2](#62-item-state-update) Receiver rule 1). |
 
@@ -989,7 +989,7 @@ The reference server currently broadcasts accepted dirty rows to every session e
 | Server maintains `freshness[E][I][X]` boolean matrix per environment ([§5.2.2](#522-per-client-freshness-matrix) rule 1) | Pending |
 | Owner-pin invariant enforced via freshness cells (not just `broadcastExcept`) ([§5.2.2](#522-per-client-freshness-matrix) rule 2) | Pending — see *Partially satisfied* row above |
 | Dirty-broadcast projection flips non-owner cells `stale`, then `fresh` after enqueue ([§5.2.2](#522-per-client-freshness-matrix) rule 3) | Pending |
-| AOI enter rehydrates via freshness-seeded bootstrap ([§5.2.2](#522-per-client-freshness-matrix) rule 4) | Partially satisfied — separate bootstrap path in [`pushAuthoritySnapshotToSession`](src/server/multiplayer/item_authority.go) replays `itemTransformCache` on SSE open; normative target is the freshness-seeded per-window bootstrap |
+| AOI enter rehydrates via freshness-seeded bootstrap ([§5.2.2](#522-per-client-freshness-matrix) rule 4) | Partially satisfied — separate bootstrap path in [`pushAuthoritySnapshotToSession`](../../src/server/multiplayer/item_authority.go) replays `itemTransformCache` on SSE open; normative target is the freshness-seeded per-window bootstrap |
 | AOI leave evicts `freshness[E][*][leaver]` ([§5.2.2](#522-per-client-freshness-matrix) rule 5) | Pending |
 | Ownership transition re-seats owner pin and marks previous owner's cell `stale` ([§5.2.2](#522-per-client-freshness-matrix) rule 6) | Pending |
 | Collection events delivered to every in-env non-sender regardless of freshness state, terminally and idempotently ([§5.2.2](#522-per-client-freshness-matrix) rule 7) | Partially satisfied — `handleItemStateUpdate` forwards `collections[]` to every other client via `broadcastExcept`; normative target ties this into the freshness-matrix fan-out producer |
@@ -999,12 +999,12 @@ The reference server currently broadcasts accepted dirty rows to every session e
 
 | Requirement | Status |
 |-------------|--------|
-| Receiver: `collections[]` processed independently of `updates[]`; collection hides the item even if no `ItemInstanceState` row is present ([§6.2](#62-item-state-update) Receiver rule 1) | Satisfied ([`multiplayer_bootstrap.ts`](src/client/managers/multiplayer_bootstrap.ts) item-state-update handler iterates `collections[]` before `updates[]`) |
-| Receiver: remote-collect feedback parity — particle burst + spatialized sound on `collections[]` for still-present local representation; no scoring side-effects ([§6.2](#62-item-state-update) Receiver rule 1 *Remote-collect feedback parity*) | Satisfied ([`collectibles_manager.ts`](src/client/managers/collectibles_manager.ts) `applyRemoteCollectedWithFeedback`) |
+| Receiver: `collections[]` processed independently of `updates[]`; collection hides the item even if no `ItemInstanceState` row is present ([§6.2](#62-item-state-update) Receiver rule 1) | Satisfied ([`multiplayer_bootstrap.ts`](../../src/client/managers/multiplayer_bootstrap.ts) item-state-update handler iterates `collections[]` before `updates[]`) |
+| Receiver: remote-collect feedback parity — particle burst + spatialized sound on `collections[]` for still-present local representation; no scoring side-effects ([§6.2](#62-item-state-update) Receiver rule 1 *Remote-collect feedback parity*) | Satisfied ([`collectibles_manager.ts`](../../src/client/managers/collectibles_manager.ts) `applyRemoteCollectedWithFeedback`) |
 | Receiver: drops `updates[]` rows for self-owned items as defense-in-depth ([§6.2](#62-item-state-update) Receiver rule 2) | Satisfied (`isOwnedBySelf` check before apply) |
-| Receiver: non-owned rows applied via mesh-direct write (`applyPoseToMesh`); no velocity / impulse / force on non-owned bodies ([§4.7](#47-item-authority-lifecycle) *Timing invariants*, [§6.2](#62-item-state-update) Receiver rule 3, [§B.9](#b9-kinematic-apply-pattern-mesh-direct-writes-vs-settargettransform)) | Satisfied ([`item_sync.ts`](src/client/sync/item_sync.ts) `applyRemoteItemState` short-circuits on `DYNAMIC` bodies and writes `mesh.position` / `mesh.rotationQuaternion` on `ANIMATED` bodies; `collectibles_manager.ts` `setItemKinematic` keeps `disablePreStep = false` for kinematic replicas) |
-| Receiver: env-entry seed-before-tick holds local physics kinematic until the bootstrap `item-state-update` has been applied ([§4.8](#48-environment-item-authority-lifecycle) *Env-entry seed-before-tick*, [§6.2](#62-item-state-update) Receiver rule 4) | Satisfied ([`multiplayer_bootstrap.ts`](src/client/managers/multiplayer_bootstrap.ts) env-switch and render-loop latch; [`configured_items_sync.ts`](src/client/sync/configured_items_sync.ts) defers apply until the env matches) |
-| Receiver: newcomer-ANIMATED-default-with-reeval — promotion to `DYNAMIC` only after an applied authority signal names self as resolved owner; motion type re-derived on `item-authority-changed`, `env-item-authority-changed`, and authority-snapshot application ([§6.2](#62-item-state-update) Receiver rules 4 and 5, [§4.8](#48-environment-item-authority-lifecycle) *No-authority-means-non-owner*) | Satisfied (`applyMotionTypeForInstance` wired to all three triggers in [`multiplayer_bootstrap.ts`](src/client/managers/multiplayer_bootstrap.ts); pre-scene authority application per [§4.8](#48-environment-item-authority-lifecycle) Invariant P in `MultiplayerManager.switchEnvironment`) |
+| Receiver: non-owned rows applied via mesh-direct write (`applyPoseToMesh`); no velocity / impulse / force on non-owned bodies ([§4.7](#47-item-authority-lifecycle) *Timing invariants*, [§6.2](#62-item-state-update) Receiver rule 3, [§B.9](#b9-kinematic-apply-pattern-mesh-direct-writes-vs-settargettransform)) | Satisfied ([`item_sync.ts`](../../src/client/sync/item_sync.ts) `applyRemoteItemState` short-circuits on `DYNAMIC` bodies and writes `mesh.position` / `mesh.rotationQuaternion` on `ANIMATED` bodies; `collectibles_manager.ts` `setItemKinematic` keeps `disablePreStep = false` for kinematic replicas) |
+| Receiver: env-entry seed-before-tick holds local physics kinematic until the bootstrap `item-state-update` has been applied ([§4.8](#48-environment-item-authority-lifecycle) *Env-entry seed-before-tick*, [§6.2](#62-item-state-update) Receiver rule 4) | Satisfied ([`multiplayer_bootstrap.ts`](../../src/client/managers/multiplayer_bootstrap.ts) env-switch and render-loop latch; [`configured_items_sync.ts`](../../src/client/sync/configured_items_sync.ts) defers apply until the env matches) |
+| Receiver: newcomer-ANIMATED-default-with-reeval — promotion to `DYNAMIC` only after an applied authority signal names self as resolved owner; motion type re-derived on `item-authority-changed`, `env-item-authority-changed`, and authority-snapshot application ([§6.2](#62-item-state-update) Receiver rules 4 and 5, [§4.8](#48-environment-item-authority-lifecycle) *No-authority-means-non-owner*) | Satisfied (`applyMotionTypeForInstance` wired to all three triggers in [`multiplayer_bootstrap.ts`](../../src/client/managers/multiplayer_bootstrap.ts); pre-scene authority application per [§4.8](#48-environment-item-authority-lifecycle) Invariant P in `MultiplayerManager.switchEnvironment`) |
 
 ---
 
@@ -1419,6 +1419,6 @@ flowchart LR
 
 **Why scale can legitimately be dropped.** Every client spawns each item via the same `CollectiblesManager` code path driven by the same `environment.items[*].instances[*].scale` config. The GLB re-orientation flip (`_x, _z → ×(-1)` for presents) is deterministic and identical on all clients. Therefore the local `mesh.scaling` is already the same everywhere and never needs to cross the wire. Since the rotation quaternion the sender reads is the *pre-scale* local rotation (`mesh.rotationQuaternion`, not the rotation block of the post-scale world matrix), the decomposition ambiguity of Problem 1 never arises: the sender simply never runs `decompose`, and the receiver's local mesh scaling composes with the sender's local rotation to give the correct world transform automatically.
 
-**Invariant P (normative restatement).** Senders MUST read `pos` from `mesh.position` and `rot` from `mesh.rotationQuaternion`; they MUST NOT sample `mesh.computeWorldMatrix()` nor decompose on send. Receivers MUST write `pos` onto `mesh.position` and `rot` onto `mesh.rotationQuaternion`; they MUST NOT touch `mesh.scaling`, write `mesh.rotation` (Euler), or call `setTargetTransform` / matrix APIs on the physics body. The sanctioned producer is `sampleMeshPose(mesh)`; the sanctioned consumer is `applyPoseToMesh(mesh, pose)` — both in [`src/client/utils/multiplayer_serialization.ts`](src/client/utils/multiplayer_serialization.ts).
+**Invariant P (normative restatement).** Senders MUST read `pos` from `mesh.position` and `rot` from `mesh.rotationQuaternion`; they MUST NOT sample `mesh.computeWorldMatrix()` nor decompose on send. Receivers MUST write `pos` onto `mesh.position` and `rot` onto `mesh.rotationQuaternion`; they MUST NOT touch `mesh.scaling`, write `mesh.rotation` (Euler), or call `setTargetTransform` / matrix APIs on the physics body. The sanctioned producer is `sampleMeshPose(mesh)`; the sanctioned consumer is `applyPoseToMesh(mesh, pose)` — both in [`src/client/utils/multiplayer_serialization.ts`](../../src/client/utils/multiplayer_serialization.ts).
 
 **Lesson 6 (extending §B.10).** *"The wire carries the minimal state that cannot be reproduced locally."* Mesh scale is authored per-asset and reproduced identically by every client at spawn; it does not belong on the wire. Any replicated quantity that both sides can derive from static data is a **liability**, not a feature — it introduces decomposition ambiguity, dirty-filter noise, bandwidth waste, and subtle sign bugs exactly like the present-rotation regression that motivated this section.

@@ -1,6 +1,6 @@
 # Babylon.js Playground Contributor Guide
 
-This document is the authoritative reference for anyone editing code that ends up inside `src/client/public/playground.json` (the snippet students paste into <https://playground.babylonjs.com/>). If you are a student just trying to *run* the snippet, you want the classroom-facing walkthrough in [`MULTIPLAYER.md` → Running in the Babylon playground](../../MULTIPLAYER.md#running-in-the-babylon-playground) instead.
+This document is the authoritative reference for anyone editing code that ends up inside `src/client/public/playground.json` (the snippet students paste into <https://playground.babylonjs.com/>). If you are a student just trying to *run* the snippet, you want the classroom-facing walkthrough in [`docs/multiplayer/MULTIPLAYER.md` → Running in the Babylon playground](../multiplayer/MULTIPLAYER.md#running-in-the-babylon-playground) instead.
 
 ## Contents
 
@@ -157,4 +157,4 @@ Symptoms map to layers as follows:
 | **`Cannot find name '__…__'`** in Monaco | Vite `define` global leaked into bundled code | Use runtime defaults — see [`config/chat_proxy.ts`](../../src/client/config/chat_proxy.ts) |
 | **`Property 'env' does not exist on type 'ImportMeta'`** in Monaco | Playground has no `vite/client` types (`vite-env.d.ts` is not exported) | Keep the `declare global` `ImportMeta` / `ImportMetaEnv` augmentation in [`utils/vite_env.ts`](../../src/client/utils/vite_env.ts) (`env` required as `ImportMetaEnv`; do not redeclare Vite’s required `BASE_URL`/`DEV`); never read `import.meta.env.*` outside `readViteEnv()` |
 
-If you get past all of these and the scene still misbehaves, the multiplayer-specific runtime concerns (server selection, cold starts, URL override, verification checklist) live in [`MULTIPLAYER.md` → Running in the Babylon playground](../../MULTIPLAYER.md#running-in-the-babylon-playground).
+If you get past all of these and the scene still misbehaves, the multiplayer-specific runtime concerns (server selection, cold starts, URL override, verification checklist) live in [`docs/multiplayer/MULTIPLAYER.md` → Running in the Babylon playground](../multiplayer/MULTIPLAYER.md#running-in-the-babylon-playground).

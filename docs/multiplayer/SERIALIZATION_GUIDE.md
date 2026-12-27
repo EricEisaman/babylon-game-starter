@@ -607,7 +607,7 @@ if (Math.abs(lengthSq - 1) >= 0.01) {
 
 ## Integration
 
-Multiplayer integration is wired in [`src/client/managers/multiplayer_bootstrap.ts`](src/client/managers/multiplayer_bootstrap.ts), which subscribes to SSE signals and routes remote state into active sync/apply helpers. Extending multiplayer state typically means adding a focused `src/client/sync/` module with its own `sampleState` / `applyRemoteState` pair, or extending an existing module and adding a listener inside the bootstrap. See [`MULTIPLAYER.md`](MULTIPLAYER.md#how-the-client-is-wired) for the end-to-end picture.
+Multiplayer integration is wired in [`src/client/managers/multiplayer_bootstrap.ts`](../../src/client/managers/multiplayer_bootstrap.ts), which subscribes to SSE signals and routes remote state into active sync/apply helpers. Extending multiplayer state typically means adding a focused `src/client/sync/` module with its own `sampleState` / `applyRemoteState` pair, or extending an existing module and adding a listener inside the bootstrap. See [`docs/multiplayer/MULTIPLAYER.md`](MULTIPLAYER.md#how-the-client-is-wired) for the end-to-end picture.
 
 ## References
 
@@ -621,7 +621,7 @@ Multiplayer integration is wired in [`src/client/managers/multiplayer_bootstrap.
 
 For issues with serialization or deserialization:
 
-1. Check server logs for validation failures ([`src/server/multiplayer/utils.go`](src/server/multiplayer/utils.go)).
+1. Check server logs for validation failures ([`src/server/multiplayer/utils.go`](../../src/server/multiplayer/utils.go)).
 2. Check the browser console for application failures: the `[ItemSync]`, `[RemotePeerProxy]`, and multiplayer manager prefixes are the relevant ones.
 3. Confirm timestamps are not in the future and are less than 30 seconds old; the server rejects both future and older payloads.
 4. Confirm wire rotations are quaternions `[x, y, z, w]`. Euler radians appear only in authoring/local control.

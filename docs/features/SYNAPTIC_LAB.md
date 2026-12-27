@@ -87,7 +87,7 @@ Simulation query override (`?sim=1`) stays active for the session until reload w
 
 With a current export you should see two glowing **Dopamine Proxy** crystals (near `(3, 1.2, -2)` and `(-2, 1.2, 6)`) and the **PFC Exercise** crate at `(7, 1, 0)`. Collectibles spawn even if collection audio is blocked by autoplay or CORS.
 
-See [PLAYGROUND.md](../development/PLAYGROUND.md) and [MULTIPLAYER.md](../../MULTIPLAYER.md) for the full classroom flow.
+See [PLAYGROUND.md](../development/PLAYGROUND.md) and [MULTIPLAYER.md](../multiplayer/MULTIPLAYER.md) for the full classroom flow.
 
 ---
 

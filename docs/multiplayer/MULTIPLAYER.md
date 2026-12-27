@@ -1,7 +1,7 @@
 # Multiplayer
 
 > [!NOTE]
-> This is the **onboarding + operations** guide: how the multiplayer stack is wired, how to run it, and how to debug it. The **normative wire contract and authority rules** live in [`MULTIPLAYER_SYNCH.md`](MULTIPLAYER_SYNCH.md) — whenever this page and the spec disagree, the spec wins.
+> This is the **onboarding + operations** guide: how the multiplayer stack is wired, how to run it, and how to debug it. The **normative wire contract and authority rules** live in [`docs/multiplayer/MULTIPLAYER_SYNCH.md`](MULTIPLAYER_SYNCH.md) — whenever this page and the spec disagree, the spec wins.
 
 ## Contents
 
@@ -124,7 +124,7 @@ The HTTP endpoints are:
 
 ## Configuration
 
-All client-side multiplayer tunables live in [`src/client/config/game_config.ts`](src/client/config/game_config.ts). That file is the single source of truth:
+All client-side multiplayer tunables live in [`src/client/config/game_config.ts`](../../src/client/config/game_config.ts). That file is the single source of truth:
 
 ```typescript
 MULTIPLAYER: {
@@ -184,10 +184,10 @@ Vite still proxies `/api/multiplayer/*` → `:5000` for convenience; the browser
 The exported `playground.json` is a self-contained copy of the client that students can paste into <https://playground.babylonjs.com/> and run — including the multiplayer stack. This is the fastest on-ramp for a classroom: no `npm install`, no local server, no build step.
 
 > [!TIP]
-> When in doubt, re-run `npm run export:playground` on the host repo before distributing. That script regenerates the snippet **and** runs [`scripts/check-playground-export.mjs`](scripts/check-playground-export.mjs), which walks every relative import and fails if the manifest is missing a file.
+> When in doubt, re-run `npm run export:playground` on the host repo before distributing. That script regenerates the snippet **and** runs [`scripts/check-playground-export.mjs`](../../scripts/check-playground-export.mjs), which walks every relative import and fails if the manifest is missing a file.
 
 > [!NOTE]
-> If you're **editing** code that ships to the playground (as opposed to running the snippet), read [`docs/development/PLAYGROUND.md`](docs/development/PLAYGROUND.md) first. It documents the two non-obvious constraints the Babylon playground imposes on bundled TypeScript — the ambient `BABYLON` global (never `import * as BABYLON from '@babylonjs/core'` in bundled files) and the static-imports-only rule — both of which the export smoke checker enforces.
+> If you're **editing** code that ships to the playground (as opposed to running the snippet), read [`docs/development/PLAYGROUND.md`](../development/PLAYGROUND.md) first. It documents the two non-obvious constraints the Babylon playground imposes on bundled TypeScript — the ambient `BABYLON` global (never `import * as BABYLON from '@babylonjs/core'` in bundled files) and the static-imports-only rule — both of which the export smoke checker enforces.
 
 ### Step-by-step (student-facing)
 
@@ -213,26 +213,26 @@ Two zero-code routes to override the default host, in priority order:
    ```
 
    `datastar_client.ts` reads the override first, normalizes off the scheme (it is assumed to match the playground's scheme — HTTPS in practice), runs a health probe, and only connects if the probe succeeds. If the probe fails a clear error is surfaced in the console; the client does **not** silently fall back to the shared default, because in a classroom that would mean a misconfigured class silently lands on the wrong server.
-2. **Edit the constant.** Before running `npm run export:playground`, edit `CONFIG.MULTIPLAYER.PRODUCTION_SERVER` in [`src/client/config/game_config.ts`](src/client/config/game_config.ts). Use this for a permanent class deployment.
+2. **Edit the constant.** Before running `npm run export:playground`, edit `CONFIG.MULTIPLAYER.PRODUCTION_SERVER` in [`src/client/config/game_config.ts`](../../src/client/config/game_config.ts). Use this for a permanent class deployment.
 
 > [!IMPORTANT]
-> An instructor-hosted server must accept cross-origin requests from `https://playground.babylonjs.com`. The default `MULTIPLAYER_CORS_ALLOW_ORIGIN` behavior (echoes the request `Origin`) already does this. If you pin the variable, **include** `https://playground.babylonjs.com` in your allowed origins, or students will see `CORS blocked` in the browser console and no data will flow. See also [`src/server/multiplayer/cors.go`](src/server/multiplayer/cors.go).
+> An instructor-hosted server must accept cross-origin requests from `https://playground.babylonjs.com`. The default `MULTIPLAYER_CORS_ALLOW_ORIGIN` behavior (echoes the request `Origin`) already does this. If you pin the variable, **include** `https://playground.babylonjs.com` in your allowed origins, or students will see `CORS blocked` in the browser console and no data will flow. See also [`src/server/multiplayer/cors.go`](../../src/server/multiplayer/cors.go).
 
 ### Verification checklist
 
 Use this as a classroom-ready smoke test right after pasting:
 
 - [ ] Page loads and Havok is active (no `HavokPhysics is not defined` in console).
-- [ ] Console has no `No audio engine` (AudioV2 uses explicit engine imports in bundled code; see [`docs/development/PLAYGROUND.md`](docs/development/PLAYGROUND.md)).
-- [ ] Particle effects load without `Unable to load the snippet` 404s (catalog `snippetId` values in [`game_config.ts`](src/client/config/game_config.ts) must be real Babylon snippet ids).
+- [ ] Console has no `No audio engine` (AudioV2 uses explicit engine imports in bundled code; see [`docs/development/PLAYGROUND.md`](../development/PLAYGROUND.md)).
+- [ ] Particle effects load without `Unable to load the snippet` 404s (catalog `snippetId` values in [`game_config.ts`](../../src/client/config/game_config.ts) must be real Babylon snippet ids).
 - [ ] Browser console shows `[Datastar] Checking server at <host>...` and, within a few seconds or up to ~30 s on a cold start, `[Datastar] ✓ Server available at <host>`.
 - [ ] If a cold start is in progress, console shows the warming-up notice.
 - [ ] `GET /api/multiplayer/stream` in the Network tab has `Content-Encoding: br` (or `gzip`) and no `Content-Length`.
 - [ ] Open a second playground tab in the same env; each tab sees the other's character move. Both tabs converge on the same inventory / scoreboard state.
-- [ ] Chat button is visible; register or log in works. Network tab shows requests to `chat-slayer.onrender.com` (not `/chat/config.json` 404). See [`docs/features/CHAT.md`](docs/features/CHAT.md#babylon-playground).
+- [ ] Chat button is visible; register or log in works. Network tab shows requests to `chat-slayer.onrender.com` (not `/chat/config.json` 404). See [`docs/features/CHAT.md`](../features/CHAT.md#babylon-playground).
 
 > [!NOTE]
-> The shared default server is best-effort. It is adequate for classroom demos but is **not** suitable for graded assessments or large cohorts. For either of those, stand up a per-class server (see [`docs/deployment/RENDER_DEPLOYMENT.md`](docs/deployment/RENDER_DEPLOYMENT.md)) and use the `?mp=` override.
+> The shared default server is best-effort. It is adequate for classroom demos but is **not** suitable for graded assessments or large cohorts. For either of those, stand up a per-class server (see [`docs/deployment/RENDER_DEPLOYMENT.md`](../deployment/RENDER_DEPLOYMENT.md)) and use the `?mp=` override.
 
 ## Data compression in the stack
 
@@ -260,7 +260,7 @@ Every item row carries `{ pos: [3 floats], rot: [4 floats] }` — 7 numbers — 
 
 #### 2. Server-side dirty filter (`isDirtyRow`)
 
-Every incoming row is compared against a cached copy of the previous broadcast (`itemTransformCache`); rows whose position moved less than `posEpsilon` **and** whose rotation quaternion moved less than a quaternion-dot tolerance are dropped before fan-out. See [`src/server/multiplayer/handlers.go`](src/server/multiplayer/handlers.go) `isDirtyRow` and [`MULTIPLAYER_SYNCH.md §5.2.1`](MULTIPLAYER_SYNCH.md#521-global-dirty-filter-server-side-transform-cache).
+Every incoming row is compared against a cached copy of the previous broadcast (`itemTransformCache`); rows whose position moved less than `posEpsilon` **and** whose rotation quaternion moved less than a quaternion-dot tolerance are dropped before fan-out. See [`src/server/multiplayer/handlers.go`](../../src/server/multiplayer/handlers.go) `isDirtyRow` and [`MULTIPLAYER_SYNCH.md §5.2.1`](MULTIPLAYER_SYNCH.md#521-global-dirty-filter-server-side-transform-cache).
 
 - **Ratio**: entirely scene-dependent. When every item is asleep, **every** row is dropped — so bandwidth per unmoved item is essentially zero. During active play in a typical scene most items are stationary at any given tick, so observed ratios sit around **5–20×** reduction in broadcast volume versus a naive "echo every row" server.
 - **Cost**: one `sqrt` of a squared-distance (or two vector subtracts + one dot product) per accepted row. Measured on a mid-range laptop at ~0.2 µs per row; fully negligible next to JSON serialization.
@@ -268,7 +268,7 @@ Every incoming row is compared against a cached copy of the previous broadcast (
 
 #### 3. HTTP content encoding (Brotli, gzip, or off)
 
-SSE responses on `/api/multiplayer/stream` pass through [`src/server/multiplayer/compression.go`](src/server/multiplayer/compression.go). Controlled by `MULTIPLAYER_SSE_COMPRESSION` (default `brotli`, with `gzip` fallback for clients that don't advertise `br`). Brotli runs at **quality 4** with **LGWin 18** (256 KiB window), tuned so the encoder flushes promptly after every event rather than buffering several events together — flush preservation is the part that makes this safe for SSE.
+SSE responses on `/api/multiplayer/stream` pass through [`src/server/multiplayer/compression.go`](../../src/server/multiplayer/compression.go). Controlled by `MULTIPLAYER_SSE_COMPRESSION` (default `brotli`, with `gzip` fallback for clients that don't advertise `br`). Brotli runs at **quality 4** with **LGWin 18** (256 KiB window), tuned so the encoder flushes promptly after every event rather than buffering several events together — flush preservation is the part that makes this safe for SSE.
 
 - **Ratio on our payloads**: SSE event streams are *extremely* compressible — the event names (`character-state-update`, `item-state-update`, `item-authority-changed`, …) and JSON field names repeat on every event, which is exactly what Brotli's static dictionary and sliding window exploit.
   - **Brotli q4** on our traffic: typically **6–12×** smaller. Small payloads (single-character update) see the low end; busy ticks with many items and repeated field names push toward the high end.
@@ -296,7 +296,7 @@ That is a **~60–180× reduction** over the naive baseline from three independe
 
 ## How the client is wired
 
-Integration is centralized in [`src/client/managers/multiplayer_bootstrap.ts`](src/client/managers/multiplayer_bootstrap.ts). It is called from the top-level entry point and handles:
+Integration is centralized in [`src/client/managers/multiplayer_bootstrap.ts`](../../src/client/managers/multiplayer_bootstrap.ts). It is called from the top-level entry point and handles:
 
 - `MultiplayerManager.join` / `leave` and SSE subscription.
 - Character sampling + publishing each frame.
@@ -480,8 +480,8 @@ Symptom: P1 (env-authority) leaves the env; P2 (no prior claim) is still present
 
 ## References
 
-- [`MULTIPLAYER_SYNCH.md`](MULTIPLAYER_SYNCH.md) — normative spec (wire contract, authority rules, freshness matrix, appendices)
-- [`SERIALIZATION_GUIDE.md`](SERIALIZATION_GUIDE.md) — character / item serialization helpers
+- [`docs/multiplayer/MULTIPLAYER_SYNCH.md`](MULTIPLAYER_SYNCH.md) — normative spec (wire contract, authority rules, freshness matrix, appendices)
+- [`docs/multiplayer/SERIALIZATION_GUIDE.md`](SERIALIZATION_GUIDE.md) — character / item serialization helpers
 - [Datastar Go SDK](https://github.com/starfederation/datastar-go)
 - [Babylon.js v9 documentation](https://doc.babylonjs.com/)
 - [Havok physics integration](https://www.babylonjs-playground.com/?version=9#NBVTQG)

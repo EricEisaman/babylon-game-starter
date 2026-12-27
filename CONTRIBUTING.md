@@ -30,8 +30,8 @@ Because this is a starter / framework, the public surface that SemVer rules appl
 
 - The shape and field names of typed config under `src/client/config/` (`assets.ts`, `game_config.ts`, `input_keys.ts`, `mobile_controls.ts`, `character_states.ts`).
 - Exports from `src/client/index.ts` (the playground entry) and the `src/client/managers/` public methods consumed by application code.
-- The multiplayer wire contract documented in [MULTIPLAYER_SYNCH.md](MULTIPLAYER_SYNCH.md).
-- The serialization formats documented in [SERIALIZATION_GUIDE.md](SERIALIZATION_GUIDE.md).
+- The multiplayer wire contract documented in [MULTIPLAYER_SYNCH.md](docs/multiplayer/MULTIPLAYER_SYNCH.md).
+- The serialization formats documented in [SERIALIZATION_GUIDE.md](docs/multiplayer/SERIALIZATION_GUIDE.md).
 - The deployment settings schema under `src/deployment/`.
 - The shape of the generated `playground.json`.
 
@@ -72,7 +72,7 @@ npm run dev:wgpu          # Same as dev with VITE_ENGINE=webgpu (Chromium + WebG
 npm run dev:fullstack     # Vite client + Go multiplayer server (auto-restarts)
 ```
 
-See [README.md](README.md#quick-start) for the full script reference and [MULTIPLAYER.md](MULTIPLAYER.md) for multiplayer-specific configuration.
+See [README.md](README.md#quick-start) for the full script reference and [MULTIPLAYER.md](docs/multiplayer/MULTIPLAYER.md) for multiplayer-specific configuration.
 
 ### GitHub Actions and Pages (forks)
 
@@ -159,7 +159,7 @@ refactor(scene_manager)!: rename loadEnvironment → switchEnvironment
 
 ## Reporting bugs and requesting features
 
-- **Bugs:** open a GitHub issue with reproduction steps, expected vs. actual behavior, browser/OS, and any console output. Multiplayer reports **SHOULD** include whether the host is local or hosted, and the relevant section of [MULTIPLAYER_SYNCH.md](MULTIPLAYER_SYNCH.md) if you suspect a contract violation.
+- **Bugs:** open a GitHub issue with reproduction steps, expected vs. actual behavior, browser/OS, and any console output. Multiplayer reports **SHOULD** include whether the host is local or hosted, and the relevant section of [MULTIPLAYER_SYNCH.md](docs/multiplayer/MULTIPLAYER_SYNCH.md) if you suspect a contract violation.
 - **Feature requests:** open an issue describing the use case before sending a PR. For larger changes, this avoids wasted effort on an approach the maintainers cannot accept.
 - **Security issues** (e.g. multiplayer authority bypasses, credential exposure): do **not** file a public issue. Email the maintainer listed in the repository profile.
 

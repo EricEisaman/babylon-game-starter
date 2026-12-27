@@ -20,14 +20,14 @@ type ClientConnection struct {
 	CharacterName   string
 }
 
-// ItemOwner is the server-side record of per-item authority (MULTIPLAYER_SYNCH.md §4.7).
+// ItemOwner is the server-side record of per-item authority (docs/multiplayer/MULTIPLAYER_SYNCH.md §4.7).
 type ItemOwner struct {
 	OwnerClientID string
 	LastUpdatedAt int64 // wall-clock ms
 }
 
 // CachedItemTransform is the server-side per-item transform cache entry
-// (MULTIPLAYER_SYNCH.md §5.2.1 global dirty filter). Stores the last accepted
+// (docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2.1 global dirty filter). Stores the last accepted
 // field values so the dirty-filter comparator can suppress unchanged repeats.
 //
 // Transforms are stored as pose: Pos (world-space position, 3 floats) and Rot
@@ -54,7 +54,7 @@ type MultiplayerServer struct {
 	sseSessions         map[string]*datastar.ServerSentEventGenerator // Track active SSE sessions
 	sseMu               sync.RWMutex
 	// Per-item transform cache — stores the latest accepted ItemInstanceState fields per
-	// instanceId (MULTIPLAYER_SYNCH.md §5.2.1). Used for the dirty filter (suppress
+	// instanceId (docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2.1). Used for the dirty filter (suppress
 	// unchanged repeats from broadcast) and as the authoritative source for late-joiner
 	// bootstrap snapshots (replaces the former single lastItemState blob).
 	itemTransformCache map[string]CachedItemTransform

@@ -595,7 +595,7 @@ async function attemptServerConnection(server: string, timeoutMs: number): Promi
     console.log(
       `[Datastar] Server at ${server} unavailable (${errorMsg}). ` +
         `If this looks like CORS, confirm the host is deployed and MULTIPLAYER_CORS_ALLOW_ORIGIN is unset ` +
-        `(echo Origin) — see docs/deployment/RENDER_DEPLOYMENT.md / MULTIPLAYER.md.`
+        `(echo Origin) — see docs/deployment/RENDER_DEPLOYMENT.md / docs/multiplayer/MULTIPLAYER.md.`
     );
   } finally {
     clearTimeout(warmingUpTimer);

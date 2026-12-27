@@ -175,7 +175,7 @@ export async function initMultiplayerAfterCharacterReady(
 
   // ---- Per-item motion-type flip (hoisted pre-join for listener use) ----
   //
-  // MULTIPLAYER_SYNCH.md §4 invariant "DYNAMIC only on current owner's client, kinematic
+  // docs/multiplayer/MULTIPLAYER_SYNCH.md §4 invariant "DYNAMIC only on current owner's client, kinematic
   // everywhere else". This helper is used by (1) the ItemAuthorityTracker.onChange subscriber
   // post-join to flip motion types on explicit-owner transitions, (2) the `env-item-authority-
   // changed` listener registered BEFORE join to re-seed motion types for an env-authority
@@ -197,7 +197,7 @@ export async function initMultiplayerAfterCharacterReady(
   // Defense-in-depth: primary motion-type assignment happens at spawn time in
   // `CollectiblesManager.createCollectibleInstance` / `createPhysicsInstance` via the
   // `resolveInitialOwnership` callback registered below (Invariant P —
-  // MULTIPLAYER_SYNCH.md §4.8). This helper still runs on SSE-open authority snapshot,
+  // docs/multiplayer/MULTIPLAYER_SYNCH.md §4.8). This helper still runs on SSE-open authority snapshot,
   // env load/switch, and right after `setSelfClientId` to catch items whose authority
   // could not be resolved at spawn (late-arriving snapshots, items created before the
   // tracker was ready, env re-entries).
@@ -210,7 +210,7 @@ export async function initMultiplayerAfterCharacterReady(
       const dyn = authorityTracker.isOwnedBySelf(instanceId);
       CollectiblesManager.setItemKinematic(localId, !dyn);
     }
-    // Fix 8 (seed collectibles). MULTIPLAYER_SYNCH.md §6.2 rule 4 "ANIMATED-default-
+    // Fix 8 (seed collectibles). docs/multiplayer/MULTIPLAYER_SYNCH.md §6.2 rule 4 "ANIMATED-default-
     // then-promote" applies to EVERY massful physics item in the env, including
     // collectibles (presents). `CollectiblesManager` tracks collectibles and
     // non-collectible physics items in two separate maps; the loop above only walks
@@ -319,7 +319,7 @@ export async function initMultiplayerAfterCharacterReady(
       }
     }
     applyItemSnapshot(msg);
-    // MULTIPLAYER_SYNCH.md §5.2.2 rule 4 AOI-enter bootstrap: once the first
+    // docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2.2 rule 4 AOI-enter bootstrap: once the first
     // item-state-update for the current env has been absorbed, treat the env's
     // authority snapshot as applied for the purposes of the publish gate. This
     // future-proofs the client for the freshness-matrix implementation and also
@@ -375,7 +375,7 @@ export async function initMultiplayerAfterCharacterReady(
     }
   });
 
-  // Fix 2 (pre-join env-auth listener). MULTIPLAYER_SYNCH.md §6.2 rule 5 trigger b:
+  // Fix 2 (pre-join env-auth listener). docs/multiplayer/MULTIPLAYER_SYNCH.md §6.2 rule 5 trigger b:
   // `env-item-authority-changed` must be captured on SSE open. The server emits it
   // via `pushAuthoritySnapshotToSession` during the `mp.join()` handshake, so this
   // listener MUST be attached before `await mp.join()` below — the previous post-join
@@ -436,7 +436,7 @@ export async function initMultiplayerAfterCharacterReady(
 
   authorityTracker.setSelfClientId(clientId);
 
-  // Invariant P (MULTIPLAYER_SYNCH.md §4.8 "pre-scene ownership"): register the
+  // Invariant P (docs/multiplayer/MULTIPLAYER_SYNCH.md §4.8 "pre-scene ownership"): register the
   // tracker lookup that `CollectiblesManager.createCollectibleInstance` /
   // `createPhysicsInstance` consult at spawn time so each massful item is born in its
   // final motion type. `seedMotionTypesForEnv` + `onEnvironmentItemsReady` remain as
@@ -455,7 +455,7 @@ export async function initMultiplayerAfterCharacterReady(
     return authorityTracker.isOwnedBySelf(envScopedInstanceId);
   };
 
-  // MULTIPLAYER_SYNCH.md §4.5 SSE-open ordering: `datastarClient.connect()` resolves
+  // docs/multiplayer/MULTIPLAYER_SYNCH.md §4.5 SSE-open ordering: `datastarClient.connect()` resolves
   // on the SSE `onopen` callback — i.e. the moment the HTTP connection is established,
   // which is BEFORE any SSE message events are delivered. The browser's event loop
   // processes `onopen` synchronously (as a Promise microtask chain), and SSE message
@@ -502,7 +502,7 @@ export async function initMultiplayerAfterCharacterReady(
     // (spawn physics). The `env-item-authority-changed` listener handles the seed
     // correctly once the SSE event arrives, guaranteeing the env-authority's items
     // stay DYNAMIC and non-owner items are correctly kinematised before any
-    // mesh-direct apply lands (MULTIPLAYER_SYNCH.md Appendix B.2 invariant 1
+    // mesh-direct apply lands (docs/multiplayer/MULTIPLAYER_SYNCH.md Appendix B.2 invariant 1
     // "seed-before-apply" and §B.9 for the apply primitive itself).
   }
 
@@ -660,7 +660,7 @@ export async function initMultiplayerAfterCharacterReady(
       return true;
     }
     // "Unowned + base-synchronizer" fallback gates the default publisher for items
-    // whose explicit owner is unset. Per MULTIPLAYER_SYNCH.md §4.8
+    // whose explicit owner is unset. Per docs/multiplayer/MULTIPLAYER_SYNCH.md §4.8
     // *No-authority-means-non-owner*, the client MUST NOT exercise this fallback
     // until it has observed at least one authority signal for the env — otherwise
     // a racing newcomer could establish a false claim on the server side in the
@@ -700,7 +700,7 @@ export async function initMultiplayerAfterCharacterReady(
     const envNow = sceneManager.getCurrentEnvironment();
     const envLoadedNow = sceneManager.isEnvironmentLoaded();
     if (envNow !== lastTrackedEnvironment) {
-      // Env-switch: MULTIPLAYER_SYNCH.md §6.2 rule 4 requires the new env to
+      // Env-switch: docs/multiplayer/MULTIPLAYER_SYNCH.md §6.2 rule 4 requires the new env to
       // start in ANIMATED-default and wait for its own authority snapshot.
       // Clear snapshot-applied for BOTH the outgoing env (so revisits re-absorb
       // cleanly) and preserve/establish it lazily for the new env via

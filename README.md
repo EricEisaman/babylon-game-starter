@@ -36,7 +36,7 @@ Babylon Game Starter provides a complete, ready-to-run foundation for building i
 - **Behavior system** — Proximity triggers, fall-out-of-world respawn, glow, `adjustCredits`, and environment `portal` actions
 - **HUD** — Device-adaptive layout (desktop / mobile / iPad + keyboard) from `game_config.ts`
 - **Mobile controls** — Virtual joystick, jump, and boost
-- **Playground export** — `npm run export:playground` produces `playground.json` for the Babylon.js web editor, **including multiplayer**. The export is smoke-checked by `scripts/check-playground-export.mjs` before it is written. See [*Running in the Babylon playground*](MULTIPLAYER.md#running-in-the-babylon-playground) for the classroom walkthrough, including the `?mp=host` runtime override.
+- **Playground export** — `npm run export:playground` produces `playground.json` for the Babylon.js web editor, **including multiplayer**. The export is smoke-checked by `scripts/check-playground-export.mjs` before it is written. See [*Running in the Babylon playground*](docs/multiplayer/MULTIPLAYER.md#running-in-the-babylon-playground) for the classroom walkthrough, including the `?mp=host` runtime override.
 - **Installable PWA** — Offline-first asset caching, unified branding config, and install screenshots; see [BRANDING.md](docs/development/BRANDING.md). Validate with `npm run pwa:test`.
 
 ---
@@ -166,12 +166,12 @@ resources/             # Banner art and RESOURCES.md
 - **[USERS_GUIDE.md](docs/guides/USERS_GUIDE.md)** — Architecture, configuration, splat vs mesh environments, behaviors, fall respawn
 - **[MILESTONES.md](docs/project/MILESTONES.md)** — Splat navmesh / click-to-move / NPC roadmap (Tropical Compound showcase)
 - **[PLAN.md](docs/project/PLAN.md)** — Environment systems plan and implementation status
-- **[MULTIPLAYER.md](MULTIPLAYER.md)** — Multiplayer onboarding, configuration, testing, and troubleshooting
-- **[MULTIPLAYER_SYNCH.md](MULTIPLAYER_SYNCH.md)** — Normative wire contract, authority rules, and item-sync spec
+- **[MULTIPLAYER.md](docs/multiplayer/MULTIPLAYER.md)** — Multiplayer onboarding, configuration, testing, and troubleshooting
+- **[MULTIPLAYER_SYNCH.md](docs/multiplayer/MULTIPLAYER_SYNCH.md)** — Normative wire contract, authority rules, and item-sync spec
 - **[CHAT.md](docs/features/CHAT.md)** — Chat Slayer integration and configuration
 - **[PLAYGROUND.md](docs/development/PLAYGROUND.md)** — Contributor guide for code that ships inside `playground.json` (ambient `BABYLON` global, static-imports-only rule, smoke-checker guardrails, export pipeline)
-- **[SERIALIZATION_GUIDE.md](SERIALIZATION_GUIDE.md)** — State serialization, deserialization, and mesh application
-- **[SERIALIZATION_QUICK_REF.md](SERIALIZATION_QUICK_REF.md)** — Cheat-sheet for the serialization helpers
+- **[SERIALIZATION_GUIDE.md](docs/multiplayer/SERIALIZATION_GUIDE.md)** — State serialization, deserialization, and mesh application
+- **[SERIALIZATION_QUICK_REF.md](docs/multiplayer/SERIALIZATION_QUICK_REF.md)** — Cheat-sheet for the serialization helpers
 - **[src/deployment/DEPLOYMENT.md](src/deployment/DEPLOYMENT.md)** — Settings-driven deploy, Docker, host artifacts
 - **[NETLIFY_STATIC_SITE_DEPLOYMENT.md](docs/deployment/NETLIFY_STATIC_SITE_DEPLOYMENT.md)** — Static Netlify deployment and multiplayer configuration
 - **[GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](docs/deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)** — Static GitHub Pages deployment and multiplayer configuration

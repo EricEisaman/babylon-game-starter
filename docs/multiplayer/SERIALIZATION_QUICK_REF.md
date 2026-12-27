@@ -1,10 +1,10 @@
 # Serialization quick reference
 
 > [!TIP]
-> For the full reference (pipeline diagrams, server-side validation rules, rationale), see [`SERIALIZATION_GUIDE.md`](SERIALIZATION_GUIDE.md). This page is a cheat-sheet for the common import + call patterns.
+> For the full reference (pipeline diagrams, server-side validation rules, rationale), see [`docs/multiplayer/SERIALIZATION_GUIDE.md`](SERIALIZATION_GUIDE.md). This page is a cheat-sheet for the common import + call patterns.
 
 > [!IMPORTANT]
-> **Item paths are pose-only.** Per Invariants P and E in [`MULTIPLAYER_SYNCH.md §5.2`](MULTIPLAYER_SYNCH.md#52-item-state), every `ItemInstanceState` row carries exactly two transform fields, `pos: readonly [number, number, number]` (world-space position) and `rot: readonly [number, number, number, number]` (unit quaternion `[x,y,z,w]`). No `matrix`, no Euler `rotation`, no `velocity`, and no `scale` on item paths. Item sync uses `sampleMeshPose` and `applyPoseToMesh` in [`src/client/utils/multiplayer_serialization.ts`](src/client/utils/multiplayer_serialization.ts).
+> **Item paths are pose-only.** Per Invariants P and E in [`MULTIPLAYER_SYNCH.md §5.2`](MULTIPLAYER_SYNCH.md#52-item-state), every `ItemInstanceState` row carries exactly two transform fields, `pos: readonly [number, number, number]` (world-space position) and `rot: readonly [number, number, number, number]` (unit quaternion `[x,y,z,w]`). No `matrix`, no Euler `rotation`, no `velocity`, and no `scale` on item paths. Item sync uses `sampleMeshPose` and `applyPoseToMesh` in [`src/client/utils/multiplayer_serialization.ts`](../../src/client/utils/multiplayer_serialization.ts).
 
 ## Contents
 
@@ -119,7 +119,7 @@ Character publishing uses `SYNC_INTERVAL_MS = 80`. Item publishing uses the 120 
 |-------|-------|
 | Sampling (client) | Item pose components clamped to ±5e6, non-finite mapped to 0; character state not bounds-clamped before send |
 | Receipt guards (client) | Non-finite vectors rejected; coordinates clamped to ±5e6; quaternions normalized; `animationFrame` clamped to [0, 1] |
-| Server validation ([`src/server/multiplayer/utils.go`](src/server/multiplayer/utils.go)) | NaN / Infinity rejection; vector distance at most 10000; quaternion length near 1.0; enum validation; timestamp age in [0, 30 s), future rejected |
+| Server validation ([`src/server/multiplayer/utils.go`](../../src/server/multiplayer/utils.go)) | NaN / Infinity rejection; vector distance at most 10000; quaternion length near 1.0; enum validation; timestamp age in [0, 30 s), future rejected |
 | Mesh application | Direct pose write to `mesh.position` and `mesh.rotationQuaternion`, no interpolation and no Euler on item paths; collected items hidden and disabled; rows for locally owned DYNAMIC item bodies ignored and logged |
 
-See [`SERIALIZATION_GUIDE.md`](SERIALIZATION_GUIDE.md) for the full rules, including error-scenario handling and direct-apply behavior.
+See [`docs/multiplayer/SERIALIZATION_GUIDE.md`](SERIALIZATION_GUIDE.md) for the full rules, including error-scenario handling and direct-apply behavior.

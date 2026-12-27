@@ -1,7 +1,7 @@
 # Babylon Game Starter - Multiplayer Implementation Guide
 
 > [!NOTE]
-> **Historical integration guide.** Superseded by [`MULTIPLAYER.md`](../../MULTIPLAYER.md) for onboarding and [`MULTIPLAYER_SYNCH.md`](../../MULTIPLAYER_SYNCH.md) for the normative spec. The "Phase 3: Integrate into SceneManager" steps below do not reflect the current code — multiplayer is wired via [`src/client/managers/multiplayer_bootstrap.ts`](../../src/client/managers/multiplayer_bootstrap.ts).
+> **Historical integration guide.** Superseded by [`docs/multiplayer/MULTIPLAYER.md`](../multiplayer/MULTIPLAYER.md) for onboarding and [`docs/multiplayer/MULTIPLAYER_SYNCH.md`](../multiplayer/MULTIPLAYER_SYNCH.md) for the normative spec. The "Phase 3: Integrate into SceneManager" steps below do not reflect the current code — multiplayer is wired via [`src/client/managers/multiplayer_bootstrap.ts`](../../src/client/managers/multiplayer_bootstrap.ts).
 
 ## Overview
 
@@ -19,11 +19,11 @@ This guide walks through the multiplayer architecture implementation for babylon
 - **HTTP Handlers**: Join/leave endpoints, health check, authority claim/release
 - **State Update Handlers**: Receive, row-filter, dirty-filter, and broadcast state updates
 - **Client Registry**: Ordered map for base-synchronizer role management
-- **Explicit Item Authority Registry**: `itemOwners` map driving per-item authorization ([§4.7](MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle))
-- **Environment Authority Registry**: `envAuthority` + `envArrivalOrder` maps driving per-environment default item authorization ([§4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle))
-- **Item Transform Cache**: `itemTransformCache` of last-accepted field values per `instanceId`, backing the dirty filter ([§5.2](MULTIPLAYER_SYNCH.md#52-item-state))
+- **Explicit Item Authority Registry**: `itemOwners` map driving per-item authorization ([§4.7](../multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle))
+- **Environment Authority Registry**: `envAuthority` + `envArrivalOrder` maps driving per-environment default item authorization ([§4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle))
+- **Item Transform Cache**: `itemTransformCache` of last-accepted field values per `instanceId`, backing the dirty filter ([§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state))
 - **SSE + patch-signals**: Long-lived `EventSource` stream; server pushes `datastar-patch-signals` events (Datastar Go SDK `MarshalAndPatchSignals`)
-- **SSE transport compression**: Brotli by default on the multiplayer SSE route via [`github.com/CAFxX/httpcompression`](https://github.com/CAFxX/httpcompression); env-var override `MULTIPLAYER_SSE_COMPRESSION=brotli|gzip|off` ([MULTIPLAYER_SYNCH.md §9.1](MULTIPLAYER_SYNCH.md#91-sse-transport-compression-non-normative))
+- **SSE transport compression**: Brotli by default on the multiplayer SSE route via [`github.com/CAFxX/httpcompression`](https://github.com/CAFxX/httpcompression); env-var override `MULTIPLAYER_SSE_COMPRESSION=brotli|gzip|off` ([MULTIPLAYER_SYNCH.md §9.1](../multiplayer/MULTIPLAYER_SYNCH.md#91-sse-transport-compression-non-normative))
 
 #### SSE compression (pseudo-code)
 
@@ -153,7 +153,7 @@ Re-entry is a normal arrival: returning to an env you previously held authority 
 
 #### Item Transform Dirty Filter (pseudo-code)
 
-Item rows carry a pose pair — `Pos [3]float64` (world-space position, meters) and `Rot [4]float64` (unit quaternion `[x,y,z,w]`). See Invariant P in [MULTIPLAYER_SYNCH.md §5.2](MULTIPLAYER_SYNCH.md#52-item-state). No `Matrix`, no `Euler`, no `Velocity`, no `Scale`. The dirty filter therefore runs two independent comparators — an L∞ translation threshold on `Pos` and an absolute-quaternion-dot-product threshold on `Rot`.
+Item rows carry a pose pair — `Pos [3]float64` (world-space position, meters) and `Rot [4]float64` (unit quaternion `[x,y,z,w]`). See Invariant P in [MULTIPLAYER_SYNCH.md §5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state). No `Matrix`, no `Euler`, no `Velocity`, no `Scale`. The dirty filter therefore runs two independent comparators — an L∞ translation threshold on `Pos` and an absolute-quaternion-dot-product threshold on `Rot`.
 
 ```go
 type cachedItemTransform struct {
@@ -629,7 +629,7 @@ private updateCharacterState(): void {
 
 #### Item Sync Integration
 
-Items use a **three-tier authority model** — see [MULTIPLAYER_SYNCH.md §4.7](MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle) and [§4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle). Collection events are first-write-wins, so any client may emit them. Transform rows (each carrying `pos: [3]float64` and `rot: [4]float64` per Invariant P) must come from the item's **resolved owner**:
+Items use a **three-tier authority model** — see [MULTIPLAYER_SYNCH.md §4.7](../multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle) and [§4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle). Collection events are first-write-wins, so any client may emit them. Transform rows (each carrying `pos: [3]float64` and `rot: [4]float64` per Invariant P) must come from the item's **resolved owner**:
 
 1. The **explicit item owner** (an active `itemOwners` entry from proximity claims), if any.
 2. Otherwise, the **environment item authority** for the item's environment — the first-in-env client, with ordered failover.
@@ -673,7 +673,7 @@ private publishOwnedItemStates(): void {
 }
 ```
 
-Per-row authorization is enforced by the server ([§7.5](MULTIPLAYER_SYNCH.md#75-item-authority-authorization)) — unauthorized rows are silently dropped rather than failing the whole PATCH. The server additionally applies a **dirty filter** to the surviving rows ([§5.2](MULTIPLAYER_SYNCH.md#52-item-state)): rows whose `pos` (per-component within `posEpsilon`) AND `rot` (quaternion dot-product at or above `rotDotThreshold`) match the cached value, AND whose categorical fields match exactly, are dropped from the broadcast. Clients SHOULD still filter locally (send at most ~10 Hz, skip rows that haven't changed beyond a local threshold) to avoid wasted upstream bandwidth; the server-side filter is a safety net, not a substitute.
+Per-row authorization is enforced by the server ([§7.5](../multiplayer/MULTIPLAYER_SYNCH.md#75-item-authority-authorization)) — unauthorized rows are silently dropped rather than failing the whole PATCH. The server additionally applies a **dirty filter** to the surviving rows ([§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state)): rows whose `pos` (per-component within `posEpsilon`) AND `rot` (quaternion dot-product at or above `rotDotThreshold`) match the cached value, AND whose categorical fields match exactly, are dropped from the broadcast. Clients SHOULD still filter locally (send at most ~10 Hz, skip rows that haven't changed beyond a local threshold) to avoid wasted upstream bandwidth; the server-side filter is a safety net, not a substitute.
 
 #### Effects Sync Integration
 
@@ -781,7 +781,7 @@ mp.on('character-state-update', (update: CharacterStateUpdate) => {
 
 ## Roles
 
-Each client holds up to **three independent role buckets** at any moment (see [MULTIPLAYER_SYNCH.md §2](MULTIPLAYER_SYNCH.md#2-terms)). All three are optional and non-exclusive — one client may hold all of them, or none.
+Each client holds up to **three independent role buckets** at any moment (see [MULTIPLAYER_SYNCH.md §2](../multiplayer/MULTIPLAYER_SYNCH.md#2-terms)). All three are optional and non-exclusive — one client may hold all of them, or none.
 
 ### Base Synchronizer Role
 
@@ -797,7 +797,7 @@ Exactly one client at a time, global scope. Owns global world state: **lights, s
 
 - First connected client becomes base synchronizer.
 - On disconnect, the next client in join order is promoted.
-- Server emits `synchronizer-changed` ([§6.6](MULTIPLAYER_SYNCH.md#66-synchronizer-changed)). Item authority is **not** transferred by this signal.
+- Server emits `synchronizer-changed` ([§6.6](../multiplayer/MULTIPLAYER_SYNCH.md#66-synchronizer-changed)). Item authority is **not** transferred by this signal.
 
 `mp.isSynchronizer()` returns `true` when this client currently holds the base-synchronizer role. This flag is **irrelevant for item-state decisions**.
 
@@ -840,7 +840,7 @@ Scope:
 
 **Assignment**
 
-Last-claim-wins with the guardrails in [§4.7](MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle):
+Last-claim-wins with the guardrails in [§4.7](../multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle):
 - An existing owner is displaceable only when idle (`claimIdleTimeoutMs`), explicitly released, or disconnected.
 - Disconnects release every owned `instanceId` (`reason: "disconnect"`).
 - Environment switches release via `reason: "env_switch"`.
@@ -849,7 +849,7 @@ Use the `ItemAuthorityTracker` resolver — or the per-row `ownerClientId` in in
 
 ### Env-switch pre-scene flow (Invariant P)
 
-The client side honours [Invariant P](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle) by running env-switch as a strict sequence, with the authority map applied to `ItemAuthorityTracker` **before** any item body for the new environment is created. The chokepoint is `SettingsUI.changeEnvironment`:
+The client side honours [Invariant P](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle) by running env-switch as a strict sequence, with the authority map applied to `ItemAuthorityTracker` **before** any item body for the new environment is created. The chokepoint is `SettingsUI.changeEnvironment`:
 
 ```typescript
 // SettingsUI.changeEnvironment (simplified)
@@ -941,9 +941,9 @@ new SkySync(100);
 
 ## Security Considerations
 
-1. **Base-synchronizer-only global world state**: lights / sky / env particles require `X-Client-ID == baseSynchronizerId`; other senders get `403 Forbidden` ([§7.2](MULTIPLAYER_SYNCH.md#72-global-world-state-authorization)).
-2. **Three-tier item authorization**: item-state rows are filtered per `instanceId` by resolved owner — explicit `itemOwners` entry first, else `envAuthority` for the item's environment, else drop ([§7.5](MULTIPLAYER_SYNCH.md#75-item-authority-authorization)). Rows that fail the filter are dropped silently rather than failing the whole request. Base-synchronizer role alone confers **no** item write privilege.
-3. **Server-side dirty filter**: surviving rows are compared to the server's `itemTransformCache` via a per-component `posEpsilon` comparator on `pos` and a quaternion-dot-product comparator on `rot` (Invariant P), plus exact-match on categorical fields; unchanged repeats are silently dropped from the broadcast without affecting activity tracking ([§5.2](MULTIPLAYER_SYNCH.md#52-item-state)).
+1. **Base-synchronizer-only global world state**: lights / sky / env particles require `X-Client-ID == baseSynchronizerId`; other senders get `403 Forbidden` ([§7.2](../multiplayer/MULTIPLAYER_SYNCH.md#72-global-world-state-authorization)).
+2. **Three-tier item authorization**: item-state rows are filtered per `instanceId` by resolved owner — explicit `itemOwners` entry first, else `envAuthority` for the item's environment, else drop ([§7.5](../multiplayer/MULTIPLAYER_SYNCH.md#75-item-authority-authorization)). Rows that fail the filter are dropped silently rather than failing the whole request. Base-synchronizer role alone confers **no** item write privilege.
+3. **Server-side dirty filter**: surviving rows are compared to the server's `itemTransformCache` via a per-component `posEpsilon` comparator on `pos` and a quaternion-dot-product comparator on `rot` (Invariant P), plus exact-match on categorical fields; unchanged repeats are silently dropped from the broadcast without affecting activity tracking ([§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state)).
 4. **Timestamp Validation**: Rejects updates older than 30 seconds.
 5. **Position Bounds**: Validates positions within ±10000 units.
 6. **Animation State**: Only accepts valid animation states.
@@ -967,17 +967,17 @@ new SkySync(100);
 
 ### Server-Side Dirty Filter (Item Transforms)
 
-The server runs a second-stage filter after authority row filtering ([§5.2](MULTIPLAYER_SYNCH.md#52-item-state)): accepted `ItemInstanceState` rows are compared against the last-broadcast cached values for the same `instanceId`. Rows whose `pos` is within `posEpsilon` per component AND whose `rot` quaternion has `|dot| ≥ rotDotThreshold` AND whose categorical fields (`isCollected`, `collectedByClientId`, `ownerClientId`) are exactly equal are considered CLEAN and dropped from the outgoing broadcast.
+The server runs a second-stage filter after authority row filtering ([§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state)): accepted `ItemInstanceState` rows are compared against the last-broadcast cached values for the same `instanceId`. Rows whose `pos` is within `posEpsilon` per component AND whose `rot` quaternion has `|dot| ≥ rotDotThreshold` AND whose categorical fields (`isCollected`, `collectedByClientId`, `ownerClientId`) are exactly equal are considered CLEAN and dropped from the outgoing broadcast.
 
 Defaults:
 - `posEpsilon = 5e-3` (meters; must exceed Havok settled-body idle jitter, empirically O(10 mm)).
 - `rotDotThreshold = 0.99996` (≈ cos(0.5°); uses absolute dot product so the quaternion double-cover `q ≡ -q` is honored).
 
-Activity bookkeeping (`itemOwners.lastUpdatedAt`) is refreshed for CLEAN rows too — only the broadcast is suppressed. Late joiners are seeded by the **per-client freshness matrix AOI-enter** hook ([§5.2.2](MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix) rule 4): every item cell for the arriving client is initialized to `stale`, so the next broadcast window emits a per-recipient `item-state-update` containing the full `itemTransformCache` for the arrived env plus any undelivered collection events. There is no separate SSE-open replay code path.
+Activity bookkeeping (`itemOwners.lastUpdatedAt`) is refreshed for CLEAN rows too — only the broadcast is suppressed. Late joiners are seeded by the **per-client freshness matrix AOI-enter** hook ([§5.2.2](../multiplayer/MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix) rule 4): every item cell for the arriving client is initialized to `stale`, so the next broadcast window emits a per-recipient `item-state-update` containing the full `itemTransformCache` for the arrived env plus any undelivered collection events. There is no separate SSE-open replay code path.
 
 ### Per-Client Freshness Projection (Fan-out)
 
-After the dirty filter, accepted DIRTY rows are projected through the freshness matrix ([§5.2.2](MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix)): each (environment, item, client) cell is marked `stale` if the client is not the resolved owner, and the fan-out producer emits one `item-state-update` per client with stale cells. Consequences:
+After the dirty filter, accepted DIRTY rows are projected through the freshness matrix ([§5.2.2](../multiplayer/MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix)): each (environment, item, client) cell is marked `stale` if the client is not the resolved owner, and the fan-out producer emits one `item-state-update` per client with stale cells. Consequences:
 
 - **Owners receive zero rows for their own items** (owner-pin invariant). Self-echo is eliminated at the protocol level rather than on the client.
 - **Clients not in env `E` receive zero rows for items in `E`.** There are no cells for them in `freshness[E]`.
@@ -988,7 +988,7 @@ All state updates batched into single SIGNAL message per type, reducing network 
 
 ### SSE transport compression
 
-Brotli is enabled on the SSE route by default (see *SSE compression (pseudo-code)* above and [MULTIPLAYER_SYNCH.md §9.1](MULTIPLAYER_SYNCH.md#91-sse-transport-compression-non-normative)). On typical item-heavy workloads the per-client fan-out produces small, repetitive JSON payloads that compress 70–85% at Brotli quality 4 without measurably affecting frame-to-frame latency — the compression middleware emits a flush block on every `MarshalAndPatchSignals`, preserving the same event cadence as the uncompressed path. Set `MULTIPLAYER_SSE_COMPRESSION=off` at the server to disable it when debugging proxy interactions or measuring uncompressed baselines.
+Brotli is enabled on the SSE route by default (see *SSE compression (pseudo-code)* above and [MULTIPLAYER_SYNCH.md §9.1](../multiplayer/MULTIPLAYER_SYNCH.md#91-sse-transport-compression-non-normative)). On typical item-heavy workloads the per-client fan-out produces small, repetitive JSON payloads that compress 70–85% at Brotli quality 4 without measurably affecting frame-to-frame latency — the compression middleware emits a flush block on every `MarshalAndPatchSignals`, preserving the same event cadence as the uncompressed path. Set `MULTIPLAYER_SSE_COMPRESSION=off` at the server to disable it when debugging proxy interactions or measuring uncompressed baselines.
 
 ---
 
@@ -1077,7 +1077,7 @@ Diagnostic:
 - Inspect the response headers on `GET /api/multiplayer/stream` in devtools. You should see `Content-Encoding: br` (or `gzip`) and no `Content-Length`. If `Content-Length` is present the proxy is buffering the whole response; fix the proxy or set `MULTIPLAYER_SSE_COMPRESSION=off`.
 - If the server is direct-to-browser (no proxy) and you still see batching, the compression quality is too high. The reference implementation uses Brotli quality 4; confirm the middleware factory wasn't overridden with a higher quality.
 - Any intermediate proxy (nginx, Traefik, Cloudflare, corporate egress) MUST forward `Content-Encoding` unchanged on `/api/multiplayer/stream` and MUST NOT buffer chunks. For nginx: `proxy_buffering off;` on that location, and do not set `gzip on;` at that level.
-- As a last-resort workaround, restart the server with `MULTIPLAYER_SSE_COMPRESSION=off`. Latency will return to baseline but bandwidth will increase; see [MULTIPLAYER_SYNCH.md §9.1](MULTIPLAYER_SYNCH.md#91-sse-transport-compression-non-normative).
+- As a last-resort workaround, restart the server with `MULTIPLAYER_SSE_COMPRESSION=off`. Latency will return to baseline but bandwidth will increase; see [MULTIPLAYER_SYNCH.md §9.1](../multiplayer/MULTIPLAYER_SYNCH.md#91-sse-transport-compression-non-normative).
 
 ### Base synchronizer not broadcasting (lights / sky / env particles)
 - Verify client has `isSynchronizer: true` from join response.
@@ -1088,7 +1088,7 @@ Diagnostic:
 ### Item not updating on peers (item ownership)
 - Verify either (a) `item-authority-changed` for the affected `instanceId` shows `newOwnerId` equal to the sender's `clientId` (explicit tier), or (b) `env-item-authority-changed` for the sender's current environment shows `newAuthorityId: sender` AND the item is not in any explicit `itemOwners` entry (env tier).
 - If the sender is neither the explicit owner nor the env-authority for the item's env, their rows are silently dropped by the server. For env cases, ensure the client observed `env-item-authority-changed` before publishing rows; for explicit cases, ensure the client emitted `PATCH /api/multiplayer/item-authority-claim` before publishing transforms.
-- On receivers: check that `ownerClientId` on the incoming `ItemInstanceState` row matches what the client believes. A mismatch usually indicates a missed `item-authority-changed` or `env-item-authority-changed` signal — reopen the SSE stream to trigger the bootstrap replays described in [§6.8](MULTIPLAYER_SYNCH.md#68-item-authority-changed) and [§6.9](MULTIPLAYER_SYNCH.md#69-env-item-authority-changed).
+- On receivers: check that `ownerClientId` on the incoming `ItemInstanceState` row matches what the client believes. A mismatch usually indicates a missed `item-authority-changed` or `env-item-authority-changed` signal — reopen the SSE stream to trigger the bootstrap replays described in [§6.8](../multiplayer/MULTIPLAYER_SYNCH.md#68-item-authority-changed) and [§6.9](../multiplayer/MULTIPLAYER_SYNCH.md#69-env-item-authority-changed).
 - If two clients appear to both be "driving" the same item, confirm that the body's motion type is `ANIMATED` on every non-resolved-owner — local simulation there will produce exactly this symptom.
 
 ### Dynamic item bounces wildly or disappears on env load
@@ -1096,7 +1096,7 @@ Symptom: first client into an environment sees a free-falling item (e.g. RV Life
 
 Diagnostic:
 - Open devtools and inspect the `env-item-authority-changed` signal stream. After joining the env there MUST be one such signal with `environmentName` equal to the loaded env and `newAuthorityId` equal to this client.
-- If no such signal arrives, no client is env-authority and every client keeps the item kinematic; the item cannot simulate gravity and later `item-state-update` rows from stale senders will be dropped. This is the core failure mode fixed by [§4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle).
+- If no such signal arrives, no client is env-authority and every client keeps the item kinematic; the item cannot simulate gravity and later `item-state-update` rows from stale senders will be dropped. This is the core failure mode fixed by [§4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle).
 - Confirm `envAuthority` on the server shows this client as head of `envArrivalOrder[envName]`.
 - Confirm that on receiving env-authority the client flipped item bodies in that env to `DYNAMIC` (`PhysicsMotionType.DYNAMIC`) and resumed sampling.
 
@@ -1108,7 +1108,7 @@ Diagnostic:
 Symptom: P1 is the only client in an env; the cake hovers above the floor and oscillates; presents fall noticeably slower than gravity would predict. This is the classic resolved-owner self-echo loop.
 
 Diagnostic:
-- Capture the SSE stream for P1 and search for `item-state-update` payloads whose `updates[]` contains any `instanceId` that P1 is the resolved owner of. Under a conforming server, the count is zero. Any non-zero count indicates the **owner-pin invariant** ([§5.2.2](MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix) rule 2) is not being enforced; the server is echoing P1's own rows back and P1 is applying them via `setTargetTransform`, fighting its own dynamic body.
+- Capture the SSE stream for P1 and search for `item-state-update` payloads whose `updates[]` contains any `instanceId` that P1 is the resolved owner of. Under a conforming server, the count is zero. Any non-zero count indicates the **owner-pin invariant** ([§5.2.2](../multiplayer/MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix) rule 2) is not being enforced; the server is echoing P1's own rows back and P1 is applying them via `setTargetTransform`, fighting its own dynamic body.
 - As an interim mitigation, verify the client-side defense-in-depth drop in `applyItemSnapshot` is in place: `if (authorityTracker.isOwnedBySelf(row.instanceId)) continue;`.
 - Permanent fix: the server's fan-out producer MUST build per-recipient payloads filtered by the freshness matrix, not broadcast a single payload to every SSE session.
 
@@ -1156,7 +1156,7 @@ Diagnostic:
 
 ## Item Sync: The Stateful Multiplayer Dance
 
-Item synchronization is the most complex stateful interaction in the multiplayer system. The diagrams and explanations below summarize the key invariants that must hold simultaneously for items to appear correctly on all clients. Full normative detail and additional Mermaid diagrams are in [MULTIPLAYER_SYNCH.md Appendix B](MULTIPLAYER_SYNCH.md#appendix-b-item-sync-state-machines-and-interaction-diagrams-implementation-patterns).
+Item synchronization is the most complex stateful interaction in the multiplayer system. The diagrams and explanations below summarize the key invariants that must hold simultaneously for items to appear correctly on all clients. Full normative detail and additional Mermaid diagrams are in [MULTIPLAYER_SYNCH.md Appendix B](../multiplayer/MULTIPLAYER_SYNCH.md#appendix-b-item-sync-state-machines-and-interaction-diagrams-implementation-patterns).
 
 ### The five simultaneous invariants
 
@@ -1164,13 +1164,13 @@ For item state to be correct on every client, five conditions must hold simultan
 
 | # | Invariant | Violation symptom |
 |---|-----------|-------------------|
-| 1 | **Pose-only transport on the wire** — `sampleMeshPose` reads `mesh.position` + `mesh.rotationQuaternion` directly and ships them as `{ pos: [3], rot: [4] }`. Scale is never on the wire (it is a static per-client spawn value), and no matrix composition or decomposition runs on sender or receiver. See [MULTIPLAYER_SYNCH.md §5.2](MULTIPLAYER_SYNCH.md#52-item-state) Invariant P and [§B.11](MULTIPLAYER_SYNCH.md#b11-why-the-wire-ships-pos--rot-and-not-a-world-matrix). | Regressions to a 16-float world matrix reintroduce the negative-scale decomposition trap: Babylon's `Matrix.decompose` absorbs a `scaling._x/_z = -1` flip as a `Rot_Y(π)` factor, which then composes with the receiver's own local flip and produces a 180° visual mismatch on collectible presents while the cake (clean positive scale) appears correct. |
-| 2 | **Mesh-direct apply on replicas** — non-owner meshes receive their pose via `applyPoseToMesh` (writes `mesh.position` + `mesh.rotationQuaternion`), **not** via `body.setTargetTransform`. Pre-step sync copies mesh → body before the next physics tick. See [MULTIPLAYER_SYNCH.md §B.9](MULTIPLAYER_SYNCH.md#b9-kinematic-apply-pattern-mesh-direct-writes-vs-settargettransform). | "Whizzing demon" visual (target-transform interpolator retargeted every frame) or invisible replicas stuck at spawn height (interpolator never reaches target). |
+| 1 | **Pose-only transport on the wire** — `sampleMeshPose` reads `mesh.position` + `mesh.rotationQuaternion` directly and ships them as `{ pos: [3], rot: [4] }`. Scale is never on the wire (it is a static per-client spawn value), and no matrix composition or decomposition runs on sender or receiver. See [MULTIPLAYER_SYNCH.md §5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state) Invariant P and [§B.11](../multiplayer/MULTIPLAYER_SYNCH.md#b11-why-the-wire-ships-pos--rot-and-not-a-world-matrix). | Regressions to a 16-float world matrix reintroduce the negative-scale decomposition trap: Babylon's `Matrix.decompose` absorbs a `scaling._x/_z = -1` flip as a `Rot_Y(π)` factor, which then composes with the receiver's own local flip and produces a 180° visual mismatch on collectible presents while the cake (clean positive scale) appears correct. |
+| 2 | **Mesh-direct apply on replicas** — non-owner meshes receive their pose via `applyPoseToMesh` (writes `mesh.position` + `mesh.rotationQuaternion`), **not** via `body.setTargetTransform`. Pre-step sync copies mesh → body before the next physics tick. See [MULTIPLAYER_SYNCH.md §B.9](../multiplayer/MULTIPLAYER_SYNCH.md#b9-kinematic-apply-pattern-mesh-direct-writes-vs-settargettransform). | "Whizzing demon" visual (target-transform interpolator retargeted every frame) or invisible replicas stuck at spawn height (interpolator never reaches target). |
 | 3 | **Seed-before-apply** — `seedMotionTypesForEnv` runs before `applyItemSnapshot` | Items render at spawn-scatter height; Havok post-step on the still-`DYNAMIC` body overrides the mesh write with simulated falling position. |
 | 4 | **Auth-before-items** — server sends `env-item-authority-changed` before `item-state-update` in every bootstrap burst | Client cannot determine if it is the resolved owner before motion types are seeded; brief `DYNAMIC` window allows gravity to scatter items before first transform applies. |
 | 5 | **Buffer-not-discard** — `applyItemSnapshot` stores snapshots arriving for the wrong environment in a merged `knownItemStates` map | Late-joiner misses the only bootstrap snapshot; items never appear after environment transition, or only the subset present in the most recent dirty broadcast is positioned. |
 
-**Dirty-filter threshold caveat:** The server's `posEpsilon` / `rotDotThreshold` MUST exceed the Havok idle-jitter amplitude of settled bodies on the owner client (empirically ~5–20 mm translational). Thresholds below the jitter floor produce a continuous stream of dirty rows for an item that is visually at rest — the "whizzing demon" symptom on the replica. See [MULTIPLAYER_SYNCH.md §B.9.4](MULTIPLAYER_SYNCH.md#b94-dirty-filter-thresholds-must-exceed-physics-idle-jitter) for the chosen values and rationale.
+**Dirty-filter threshold caveat:** The server's `posEpsilon` / `rotDotThreshold` MUST exceed the Havok idle-jitter amplitude of settled bodies on the owner client (empirically ~5–20 mm translational). Thresholds below the jitter floor produce a continuous stream of dirty rows for an item that is visually at rest — the "whizzing demon" symptom on the replica. See [MULTIPLAYER_SYNCH.md §B.9.4](../multiplayer/MULTIPLAYER_SYNCH.md#b94-dirty-filter-thresholds-must-exceed-physics-idle-jitter) for the chosen values and rationale.
 
 ### Overview flow: two players, one shared environment
 
@@ -1255,7 +1255,7 @@ On recv item-state-update (owner):     silently ignored
                                         (owner-pin, no self-echo)
 ```
 
-See [Appendix B.4](MULTIPLAYER_SYNCH.md#b4-item-physics-motion-type-lifecycle-per-client) for the full state machine and [Appendix B.9](MULTIPLAYER_SYNCH.md#b9-kinematic-apply-pattern-mesh-direct-writes-vs-settargettransform) for the apply primitive itself.
+See [Appendix B.4](../multiplayer/MULTIPLAYER_SYNCH.md#b4-item-physics-motion-type-lifecycle-per-client) for the full state machine and [Appendix B.9](../multiplayer/MULTIPLAYER_SYNCH.md#b9-kinematic-apply-pattern-mesh-direct-writes-vs-settargettransform) for the apply primitive itself.
 
 ---
 
