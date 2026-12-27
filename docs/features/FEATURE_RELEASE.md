@@ -102,20 +102,20 @@ The workflow runs **four** matrix jobs in parallel (one target each):
 
 **`main`**
 
-1. Creates `sync/main/<label>` from `origin/main` and merges the feature commit with a **normal** merge (no special handling of deployment settings files).
-2. Runs **`npm run export:playground`**, **`npm run typecheck`**, **`npm run lint`**, and **`npm run format:check`**.
+1. Creates `sync/main/<label>` from `origin/main` and merges the feature commit with a **normal** merge (no preservation of deployment settings files; canonical files are restored from the feature ref and settings declarations are regenerated).
+2. Runs **`npm run check:workflows`**, **`npm run export:playground`**, **`npm run typecheck`**, **`npm run lint`**, and **`npm run format:check`**.
 3. Opens or updates a pull request **into `main`** (title like *Merge feature … into main*).
 
 **Each deployment branch** (`render-deploy`, `netlify-deployment`, `gh-deploy`)
 
 1. Merges your feature commit into a branch based off that deployment branch.
-2. **Restores** branch-specific deployment settings from files such as [`src/deployment/settings/settings.mjs`](../../src/deployment/settings/settings.mjs) so host-specific config is not overwritten by `main`-style defaults.
-3. Runs **`npm run export:playground`**, **`npm run typecheck`**, **`npm run lint`**, and **`npm run format:check`**.
+2. **Restores** only [`src/deployment/settings/settings.mjs`](../../src/deployment/settings/settings.mjs), the sole branch-owned deployment file, so host-specific config is not overwritten by `main`-style defaults. Settings type declarations are regenerated from its `host`, canonical workflow, lockfile, and deployment generator files are restored from the feature ref, and tracked build output under `dist/` is untracked.
+3. Runs **`npm run check:workflows`**, **`npm run export:playground`**, **`npm run typecheck`**, **`npm run lint`**, and **`npm run format:check`**.
 4. Force-pushes `sync/<deploy-branch>/<label>` and **opens or updates a pull request** titled along the lines of *Sync `feature/...` into &lt;Host&gt; deployment*.
 
-Before pushing the tag, run **`npm run predeploy`** in the Codespace. It is the local pre-deploy gate: workflow action pins and Node version, docs links, Playground export, typecheck, lint, and format. Do not tag on a red gate.
+Before pushing the tag, run **`npm run predeploy`** in the Codespace. It is the local pre-deploy gate: workflow and generator template action pins, Node version across CI and host templates, settings declaration consistency, tracked build output, docs links, Playground export, typecheck, lint, and format. Do not tag on a red gate.
 
-Merge the PRs after the sync workflow succeeds. There is no **Typecheck** pull request run by design: each sync job already ran export, typecheck, lint, and format on the merged sync tree, and **`npm run predeploy`** gated the feature tip locally. Bot sync PR runs queue behind merges or require approval when workflow files change, so do not re-add a `pull_request` trigger. Workflow files are canonical from the feature ref: a sync merge conflict limited to `.github/workflows/` auto-resolves to the feature version, and any other conflict still fails that job for manual resolution. For **GitHub Pages**, merge into **`gh-deploy`** so a **push** (or **Deploy GitHub Pages** from **`gh-deploy`**) publishes the site. Merge the **`main`** PR when you want the default branch updated without a manual fast-forward.
+Merge the PRs after the sync workflow succeeds. There is no **Typecheck** pull request run by design: each sync job already ran the workflow gate, export, typecheck, lint, and format on the merged sync tree, and **`npm run predeploy`** gated the feature tip locally. Bot sync PR runs queue behind merges or require approval when workflow files change, so do not re-add a `pull_request` trigger. Canonical files are restored from the feature ref on every branch: a sync merge conflict limited to canonical files auto-resolves to the feature version, and any other conflict still fails that job for manual resolution. Only `src/deployment/settings/settings.mjs` is branch-owned; its declarations are regenerated, never preserved. For **GitHub Pages**, merge into **`gh-deploy`** so a **push** (or **Deploy GitHub Pages** from **`gh-deploy`**) publishes the site. Merge the **`main`** PR when you want the default branch updated without a manual fast-forward.
 
 ## Manual dispatch (without a new tag)
 
