@@ -3,7 +3,7 @@ command = "npm ci && npm run deploy:prepare && npm run build"
 publish = "dist"
 
 [build.environment]
-NODE_VERSION = "22"
+NODE_VERSION = "24"
 NODE_OPTIONS = "--max-old-space-size=4096"
 
 [[redirects]]
