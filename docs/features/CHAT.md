@@ -1,6 +1,6 @@
 # Chat (Chat Slayer integration)
 
-Optional in-game chat powered by [Chat Slayer](../chat-slayer) (sibling repo). When disabled (default), no chat button appears and no network calls are made.
+Optional in-game chat powered by [Chat Slayer](../../../chat-slayer) (sibling repo). When disabled (default), no chat button appears and no network calls are made.
 
 ## UI preview (`?chatui=true`)
 
@@ -18,7 +18,7 @@ When `chat/config.json` is fully enabled with a `serviceUrl`, live chat is used 
 
 ## Enable chat in the game
 
-Edit [`src/client/public/chat/config.json`](src/client/public/chat/config.json):
+Edit [`src/client/public/chat/config.json`](../../src/client/public/chat/config.json):
 
 ```json
 {
@@ -67,7 +67,7 @@ The `/chat-api` proxy removes browser CORS errors; it does **not** bypass Chat S
 
 ### Babylon playground
 
-The exported snippet cannot fetch `/chat/config.json` from the playground host. [`config/playground_chat.ts`](src/client/config/playground_chat.ts) embeds the same defaults as [`public/chat/config.json`](src/client/public/chat/config.json); [`chat_config.ts`](src/client/utils/chat_config.ts) skips the fetch on `playground.babylonjs.com` and resolves `serviceUrl: "/chat-api"` to direct Chat Slayer upstream. Ensure `https://playground.babylonjs.com` is listed under your `clientId` in Chat Slayer `ALLOWED_CLIENTS`.
+The exported snippet cannot fetch `/chat/config.json` from the playground host. [`config/playground_chat.ts`](../../src/client/config/playground_chat.ts) embeds the same defaults as [`public/chat/config.json`](../../src/client/public/chat/config.json); [`chat_config.ts`](../../src/client/utils/chat_config.ts) skips the fetch on `playground.babylonjs.com` and resolves `serviceUrl: "/chat-api"` to direct Chat Slayer upstream. Ensure `https://playground.babylonjs.com` is listed under your `clientId` in Chat Slayer `ALLOWED_CLIENTS`.
 
 ### Registration vs preconfigured users
 
@@ -91,20 +91,20 @@ On Chat Slayer, set `BACKEND_INITIAL_USERS=alice:secret1;bob:secret2` (or create
 
 ## Allow the game origin on Chat Slayer
 
-When the browser calls Chat Slayer **cross-origin** (GitHub Pages, or a full `https://…` URL in `serviceUrl`), your **`Origin`** header (not the full page URL) must appear in the **`origins`** array for the same `clientId` in Chat Slayer `ALLOWED_CLIENTS`. See [chat-slayer/CLIENT_GUIDE.md](../chat-slayer/CLIENT_GUIDE.md) and [chat-slayer/RENDER_DEPLOYMENT.md](docs/deployment/RENDER_DEPLOYMENT.md).
+When the browser calls Chat Slayer **cross-origin** (GitHub Pages, or a full `https://…` URL in `serviceUrl`), your **`Origin`** header (not the full page URL) must appear in the **`origins`** array for the same `clientId` in Chat Slayer `ALLOWED_CLIENTS`. See [chat-slayer/CLIENT_GUIDE.md](../../../chat-slayer/CLIENT_GUIDE.md) and [chat-slayer/RENDER_DEPLOYMENT.md](../../../chat-slayer/RENDER_DEPLOYMENT.md).
 
-**Proxied hosts (Render Docker):** keep `"serviceUrl": "/chat-api"` in [`chat/config.json`](src/client/public/chat/config.json). Render nginx forwards `/chat-api/` to Chat Slayer same-origin, including long-lived SSE.
+**Proxied hosts (Render Docker):** keep `"serviceUrl": "/chat-api"` in [`chat/config.json`](../../src/client/public/chat/config.json). Render nginx forwards `/chat-api/` to Chat Slayer same-origin, including long-lived SSE.
 
-**Static hosts (Netlify, GitHub Pages):** keep `"serviceUrl": "/chat-api"` in config, but the client **automatically uses the direct Chat Slayer upstream** at runtime on `*.netlify.app` and `*.github.io` (see [`chat_config.ts`](src/client/utils/chat_config.ts)). Netlify’s HTTP/2 redirect proxy cannot forward chunked SSE (`ERR_HTTP2_PROTOCOL_ERROR` on `/chat-api/demo/stream`); short POST actions may work through the proxy, but the live stream must go direct — same idea as multiplayer connecting straight to `babylon-game-starter.onrender.com`. Add your host-only origin to Chat Slayer `ALLOWED_CLIENTS`. Vite dev still proxies `/chat-api` ([`vite.config.ts`](vite.config.ts)).
+**Static hosts (Netlify, GitHub Pages):** keep `"serviceUrl": "/chat-api"` in config, but the client **automatically uses the direct Chat Slayer upstream** at runtime on `*.netlify.app` and `*.github.io` (see [`chat_config.ts`](../../src/client/utils/chat_config.ts)). Netlify’s HTTP/2 redirect proxy cannot forward chunked SSE (`ERR_HTTP2_PROTOCOL_ERROR` on `/chat-api/demo/stream`); short POST actions may work through the proxy, but the live stream must go direct — same idea as multiplayer connecting straight to `babylon-game-starter.onrender.com`. Add your host-only origin to Chat Slayer `ALLOWED_CLIENTS`. Vite dev still proxies `/chat-api` ([`vite.config.ts`](../../vite.config.ts)).
 
 ### Proxy upstream override
 
-Default Chat Slayer upstream is defined once in [`src/deployment/chat-proxy.defaults.mjs`](src/deployment/chat-proxy.defaults.mjs). To point at a different server without editing repo files:
+Default Chat Slayer upstream is defined once in [`src/deployment/chat-proxy.defaults.mjs`](../../src/deployment/chat-proxy.defaults.mjs). To point at a different server without editing repo files:
 
 - **Render Docker:** set `CHAT_UPSTREAM_URL` (https origin only) in the Render service environment.
 - **Netlify / local prepare:** set `CHAT_UPSTREAM_URL` before `npm run deploy:prepare` (Netlify build runs prepare automatically).
 
-Then run `npm run deploy:prepare` on the deploy branch and redeploy. Details: [src/deployment/DEPLOYMENT.md — Chat proxy](src/deployment/DEPLOYMENT.md#chat-proxy-chat-slayer).
+Then run `npm run deploy:prepare` on the deploy branch and redeploy. Details: [src/deployment/DEPLOYMENT.md — Chat proxy](../../src/deployment/DEPLOYMENT.md#chat-proxy-chat-slayer).
 
 ## Production troubleshooting
 
@@ -115,10 +115,10 @@ Then run `npm run deploy:prepare` on the deploy branch and redeploy. Details: [s
 | CORS error on `GET /health` during warmup | Chat Slayer build without health CORS | Deploy latest **chat-slayer** (`/health` echoes `Origin`; game warmup uses a simple GET without client header). |
 | `403` on `/demo/actions/*` or `/demo/stream` (other messages) | Origin not listed for your `clientId` | Confirm `ALLOWED_CLIENTS` includes your deployed game origin under the same `id` as `clientId`. |
 | `400` + `Invalid datastar signals` on `GET /demo/stream` | Stream opened with Bearer auth instead of Datastar query param | Deploy a client that passes `{ "accessToken": "..." }` in the `datastar` query param on `GET /demo/stream`. POST actions use JSON body; only the stream uses the query param. |
-| `404` on `/chat-api/*` from Netlify (HTML error in chat status) | Static host has no `/chat-api` proxy | On **`netlify-deployment`**, run `npm run deploy:prepare`, commit `netlify.toml`, and redeploy. See [NETLIFY_STATIC_SITE_DEPLOYMENT.md](docs/deployment/NETLIFY_STATIC_SITE_DEPLOYMENT.md). Live chat SSE still uses direct Chat Slayer from the browser (not this redirect). |
+| `404` on `/chat-api/*` from Netlify (HTML error in chat status) | Static host has no `/chat-api` proxy | On **`netlify-deployment`**, run `npm run deploy:prepare`, commit `netlify.toml`, and redeploy. See [NETLIFY_STATIC_SITE_DEPLOYMENT.md](../deployment/NETLIFY_STATIC_SITE_DEPLOYMENT.md). Live chat SSE still uses direct Chat Slayer from the browser (not this redirect). |
 | Chat reconnect loop / `ERR_HTTP2_PROTOCOL_ERROR` on **`*.netlify.app`** | Netlify redirect proxy breaks chunked SSE | Deploy a client that resolves `/chat-api` → direct upstream on Netlify (built into `chat_config.ts`). Confirm `GET /demo/stream` hits `chat-slayer.onrender.com` in DevTools, not `/chat-api/…`. |
 | Chat blocked from **`*.github.io`** (CORS / “server blocked or unreachable”) | `ALLOWED_CLIENTS` lists the game URL with a path instead of the origin | Add `https://<user>.github.io` (**no path**) to `web-demo.origins` on Chat Slayer. Example: game at `/babylon-game-starter/` → origin is `https://ericeisaman.github.io`. |
-| Chat 404 / fails on **GitHub Pages** | Pages cannot proxy `/chat-api` | The client auto-uses the build-time default upstream on `*.github.io` when config has `/chat-api` (from [`chat-proxy.defaults.mjs`](src/deployment/chat-proxy.defaults.mjs)). Add the host-only origin above to `ALLOWED_CLIENTS`. See [GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](docs/deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md). |
+| Chat 404 / fails on **GitHub Pages** | Pages cannot proxy `/chat-api` | The client auto-uses the build-time default upstream on `*.github.io` when config has `/chat-api` (from [`chat-proxy.defaults.mjs`](../../src/deployment/chat-proxy.defaults.mjs)). Add the host-only origin above to `ALLOWED_CLIENTS`. See [GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](../deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md). |
 
 Deploy **chat-slayer** before relying on cross-origin warmup from a hosted game.
 

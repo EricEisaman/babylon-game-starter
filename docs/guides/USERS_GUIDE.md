@@ -24,7 +24,7 @@ The codebase uses **strict TypeScript** and ESLint; Babylon and DOM edges are ha
 | Overlays | `OverlayManager` — full-screen DOM overlays (cleared on every env switch) |
 | Materials | `NodeMaterialManager` for imported / scene meshes |
 | HUD / mobile | `HUDManager`, `MobileInputManager`, device classes from `game_config.ts` |
-| Optional simulation | SynapticLab + `?sim=1` — see [docs/SYNAPTIC_LAB.md](../SYNAPTIC_LAB.md) (off by default) |
+| Optional simulation | SynapticLab + `?sim=1` — see [docs/features/SYNAPTIC_LAB.md](../features/SYNAPTIC_LAB.md) (off by default) |
 
 ---
 

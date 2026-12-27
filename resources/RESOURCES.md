@@ -1,6 +1,6 @@
 # Resources
 
-Project documentation: [README.md](../README.md), [USERS_GUIDE.md](../docs/guides/USERS_GUIDE.md), [STYLE.md](../STYLE.md), [src/deployment/DEPLOYMENT.md](../src/deployment/DEPLOYMENT.md), [SynapticLab / ?sim=1](../docs/SYNAPTIC_LAB.md).
+Project documentation: [README.md](../README.md), [USERS_GUIDE.md](../docs/guides/USERS_GUIDE.md), [STYLE.md](../STYLE.md), [src/deployment/DEPLOYMENT.md](../src/deployment/DEPLOYMENT.md), [SynapticLab / ?sim=1](../docs/features/SYNAPTIC_LAB.md).
 
 ## Babylon.js
 

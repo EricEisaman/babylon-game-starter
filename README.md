@@ -78,13 +78,13 @@ The default game is unchanged. To try the optional **SynapticLab** simulation de
 
 | URL | Effect |
 |-----|--------|
-| [`http://localhost:3000/?sim=1`](http://localhost:3000/?sim=1) | Enables state simulation, loads **SynapticLab**, HUD meters, DOM hunger vignette — see [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md) |
-| [`http://localhost:3000/?chatui=true`](http://localhost:3000/?chatui=true) | Dev: chat overlay UI with mock data (no Chat Slayer service) — see [CHAT.md](CHAT.md) |
+| [`http://localhost:3000/?sim=1`](http://localhost:3000/?sim=1) | Enables state simulation, loads **SynapticLab**, HUD meters, DOM hunger vignette — see [docs/features/SYNAPTIC_LAB.md](docs/features/SYNAPTIC_LAB.md) |
+| [`http://localhost:3000/?chatui=true`](http://localhost:3000/?chatui=true) | Dev: chat overlay UI with mock data (no Chat Slayer service) — see [CHAT.md](docs/features/CHAT.md) |
 | `?overlay=Drug%20Hunger%20Vignette` | Dev: force an overlay catalog entry (use with `?sim=1`) |
 
 Or set `CONFIG.SIMULATION.ENABLED: true` in [`src/client/config/game_config.ts`](src/client/config/game_config.ts) and switch to **SynapticLab** in Settings.
 
-See [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md), [docs/guides/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md), and [docs/archive/evaluation/README.md](docs/archive/evaluation/README.md).
+See [docs/features/SYNAPTIC_LAB.md](docs/features/SYNAPTIC_LAB.md), [docs/guides/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md), and [docs/archive/evaluation/README.md](docs/archive/evaluation/README.md).
 
 **Multiplayer:** `npm run dev` alone joins the shared production backend (`CONFIG.MULTIPLAYER.PRODUCTION_SERVER`). To develop against local Go, set `VITE_MULTIPLAYER_HOST=localhost:5000` in `.env.local` and run `npm run dev:fullstack` (or `dev:multiplayer` + `dev`). See `.env.example`.
 
@@ -161,14 +161,14 @@ resources/             # Banner art and RESOURCES.md
 ## Documentation
 
 - **[BRANDING.md](BRANDING.md)** — Loading screen, favicon, PWA manifest, and [social link previews](BRANDING.md#social-link-previews) via `public/branding/config.json` and `static.publicUrl`
-- **[docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md)** — `?sim=1`, SynapticLab gameplay, overlays, and playground testing
+- **[docs/features/SYNAPTIC_LAB.md](docs/features/SYNAPTIC_LAB.md)** — `?sim=1`, SynapticLab gameplay, overlays, and playground testing
 - **[docs/guides/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md)** — Particle, NME, and overlay catalog authoring
 - **[USERS_GUIDE.md](docs/guides/USERS_GUIDE.md)** — Architecture, configuration, splat vs mesh environments, behaviors, fall respawn
 - **[MILESTONES.md](MILESTONES.md)** — Splat navmesh / click-to-move / NPC roadmap (Tropical Compound showcase)
 - **[PLAN.md](PLAN.md)** — Environment systems plan and implementation status
 - **[MULTIPLAYER.md](MULTIPLAYER.md)** — Multiplayer onboarding, configuration, testing, and troubleshooting
 - **[MULTIPLAYER_SYNCH.md](MULTIPLAYER_SYNCH.md)** — Normative wire contract, authority rules, and item-sync spec
-- **[CHAT.md](CHAT.md)** — Chat Slayer integration and configuration
+- **[CHAT.md](docs/features/CHAT.md)** — Chat Slayer integration and configuration
 - **[PLAYGROUND.md](PLAYGROUND.md)** — Contributor guide for code that ships inside `playground.json` (ambient `BABYLON` global, static-imports-only rule, smoke-checker guardrails, export pipeline)
 - **[SERIALIZATION_GUIDE.md](SERIALIZATION_GUIDE.md)** — State serialization, deserialization, and mesh application
 - **[SERIALIZATION_QUICK_REF.md](SERIALIZATION_QUICK_REF.md)** — Cheat-sheet for the serialization helpers
@@ -176,7 +176,7 @@ resources/             # Banner art and RESOURCES.md
 - **[NETLIFY_STATIC_SITE_DEPLOYMENT.md](docs/deployment/NETLIFY_STATIC_SITE_DEPLOYMENT.md)** — Static Netlify deployment and multiplayer configuration
 - **[GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](docs/deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)** — Static GitHub Pages deployment and multiplayer configuration
 - **[FORK_GITHUB_SETUP.md](docs/deployment/FORK_GITHUB_SETUP.md)** — One-time GitHub settings after you fork (Pages, Actions, `gh-deploy`)
-- **[FEATURE_RELEASE.md](FEATURE_RELEASE.md)** — Example: `assets.ts` change, feature branch, `feature/**` tag, and sync PRs to `main` plus deployment branches
+- **[FEATURE_RELEASE.md](docs/features/FEATURE_RELEASE.md)** — Example: `assets.ts` change, feature branch, `feature/**` tag, and sync PRs to `main` plus deployment branches
 - **[RENDER_DEPLOYMENT.md](docs/deployment/RENDER_DEPLOYMENT.md)** — Production deploy on Render.com
 - **[STYLE.md](STYLE.md)** — TypeScript / ESLint / Prettier expectations for contributors
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — Dev setup, PR workflow, commit conventions, and SemVer policy
@@ -257,7 +257,7 @@ Released **July 2026**. Minor version: splat-environment physics and local/playg
 
 - **Playground TypeScript** — `ImportMeta.env` ambient augmentation in [`vite_env.ts`](src/client/utils/vite_env.ts) so Monaco no longer fails on `Property 'env' does not exist` (keeps bare `import.meta.env` for Vite inlining).
 
-To ship this line of work to deployment branches, follow [FEATURE_RELEASE.md](FEATURE_RELEASE.md) (`feature/**` tag or manual sync workflow).
+To ship this line of work to deployment branches, follow [FEATURE_RELEASE.md](docs/features/FEATURE_RELEASE.md) (`feature/**` tag or manual sync workflow).
 
 ---
 
@@ -276,7 +276,7 @@ Released **May 2026**. Minor version: platform branding now drives social link p
 
 - [BRANDING.md](BRANDING.md) documents the social metadata schema and validation workflow.
 
-To ship this line of work to deployment branches, follow [FEATURE_RELEASE.md](FEATURE_RELEASE.md) (`feature/**` tag or manual sync workflow).
+To ship this line of work to deployment branches, follow [FEATURE_RELEASE.md](docs/features/FEATURE_RELEASE.md) (`feature/**` tag or manual sync workflow).
 
 ---
 
@@ -299,7 +299,7 @@ Released **May 2026**. Minor version: installable PWA, unified branding config, 
 
 - **Vite 8** — Build toolchain on Vite 8.1.5; Node engines `>=20.19.0 || >=22.12.0`; CI uses Node 22.
 
-To ship this line of work to deployment branches, follow [FEATURE_RELEASE.md](FEATURE_RELEASE.md) (`feature/**` tag or manual sync workflow).
+To ship this line of work to deployment branches, follow [FEATURE_RELEASE.md](docs/features/FEATURE_RELEASE.md) (`feature/**` tag or manual sync workflow).
 
 ---
 
@@ -309,10 +309,10 @@ Released **May 2026**. Minor version: new optional simulation content and playgr
 
 #### Added
 
-- **SynapticLab** — Optional simulation environment ported from [circuit-hijack](https://github.com/EricEisaman/circuit-hijack): HUD meters (D1, D2, RPE, hunger, coupling, habit), volume zones, and collectibles (Dopamine Proxy crystals, PFC Exercise crate). Enable with [`?sim=1`](http://localhost:3000/?sim=1) or `CONFIG.SIMULATION.ENABLED`. See [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md).
+- **SynapticLab** — Optional simulation environment ported from [circuit-hijack](https://github.com/EricEisaman/circuit-hijack): HUD meters (D1, D2, RPE, hunger, coupling, habit), volume zones, and collectibles (Dopamine Proxy crystals, PFC Exercise crate). Enable with [`?sim=1`](http://localhost:3000/?sim=1) or `CONFIG.SIMULATION.ENABLED`. See [docs/features/SYNAPTIC_LAB.md](docs/features/SYNAPTIC_LAB.md).
 - **`OverlayManager`** — Catalog-driven **DOM/CSS overlays** (e.g. Drug Hunger Vignette on SynapticLab). Dev override: `?overlay=<catalog name>`.
 - **`simulation/` modules** — `simulation_bootstrap`, `StateSimulationManager`, and typed simulation config wired from behaviors and HUD.
-- **Docs** — [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md), [docs/guides/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md), and [docs/archive/evaluation/](docs/archive/evaluation/) (circuit-hijack evaluation notes).
+- **Docs** — [docs/features/SYNAPTIC_LAB.md](docs/features/SYNAPTIC_LAB.md), [docs/guides/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md), and [docs/archive/evaluation/](docs/archive/evaluation/) (circuit-hijack evaluation notes).
 
 #### Fixed
 
@@ -324,7 +324,7 @@ Released **May 2026**. Minor version: new optional simulation content and playgr
 
 - **CI** — Typecheck workflow also runs on pushes to `feature/**` branches (in addition to `main` and pull requests).
 
-To ship this line of work to deployment branches, follow [FEATURE_RELEASE.md](FEATURE_RELEASE.md) (`feature/**` tag or manual sync workflow).
+To ship this line of work to deployment branches, follow [FEATURE_RELEASE.md](docs/features/FEATURE_RELEASE.md) (`feature/**` tag or manual sync workflow).
 
 ---
 

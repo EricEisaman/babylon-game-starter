@@ -99,7 +99,7 @@ If neither is set, **`og:url` and absolute `og:image` / `twitter:image` are omit
 
 ### Per-host `publicUrl` (deploy branches)
 
-Each deployment target has its **own** `settings.mjs`. The [feature tag sync workflow](FEATURE_RELEASE.md) **preserves** those files on `gh-deploy`, `netlify-deployment`, and `render-deploy` — values you set on `main` or another branch do **not** automatically apply elsewhere.
+Each deployment target has its **own** `settings.mjs`. The [feature tag sync workflow](docs/features/FEATURE_RELEASE.md) **preserves** those files on `gh-deploy`, `netlify-deployment`, and `render-deploy` — values you set on `main` or another branch do **not** automatically apply elsewhere.
 
 Set `static.publicUrl` on **each branch you build and deploy** to that host's live URL (no trailing slash required):
 

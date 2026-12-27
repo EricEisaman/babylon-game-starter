@@ -157,7 +157,7 @@ flowchart TD
 
 ## Chat proxy (Chat Slayer)
 
-When chat is enabled with `"serviceUrl": "/chat-api"` in [`chat/config.json`](../../src/client/public/chat/config.json), the browser calls a **same-origin path**; each host materializes a reverse proxy to Chat Slayer. Player-facing config and CORS are documented in [CHAT.md](../../CHAT.md).
+When chat is enabled with `"serviceUrl": "/chat-api"` in [`chat/config.json`](../../src/client/public/chat/config.json), the browser calls a **same-origin path**; each host materializes a reverse proxy to Chat Slayer. Player-facing config and CORS are documented in [CHAT.md](../../docs/features/CHAT.md).
 
 ### Three layers
 

@@ -16,7 +16,7 @@ Project sites are served under a repo subpath (for example `/babylon-game-starte
 
 **Do not** use **Settings → Pages → Deploy from a branch**. That runs GitHub’s built-in **`pages build and deployment`** on **`main`**, which is unrelated to **Deploy GitHub Pages** and commonly fails if the environment only allows **`gh-deploy`**.
 
-**Feature / sync PRs** into **`main`**, **`gh-deploy`**, **`netlify-deployment`**, and **`render-deploy`** use **[`sync-feature-tag-to-deploy-branches.yml`](../../.github/workflows/sync-feature-tag-to-deploy-branches.yml)** and a **`feature/**`** tag — see **[FEATURE_RELEASE.md](../../FEATURE_RELEASE.md)**. That is separate from redeploying Pages via **Deploy GitHub Pages**.
+**Feature / sync PRs** into **`main`**, **`gh-deploy`**, **`netlify-deployment`**, and **`render-deploy`** use **[`sync-feature-tag-to-deploy-branches.yml`](../../.github/workflows/sync-feature-tag-to-deploy-branches.yml)** and a **`feature/**`** tag — see **[FEATURE_RELEASE.md](../features/FEATURE_RELEASE.md)**. That is separate from redeploying Pages via **Deploy GitHub Pages**.
 
 The generated workflow (from `npm run deploy:prepare`) includes:
 
@@ -111,11 +111,11 @@ Custom servers must allow CORS from `https://<owner>.github.io` (path is not par
 | **`main` not allowed** on **Deploy GitHub Pages** | Run from **`gh-deploy`**, not **`main`** |
 | **`gh-deploy` not allowed** | Add **`gh-deploy`** under **Environments → github-pages** |
 | **`assert_deploy_branch`** failed | Wrong branch for manual run or fix **`on.push.branches`** / **`deployBranch`** |
-| Chat blocked on Pages (CORS) | Add `https://<owner>.github.io` (**no path**) to Chat Slayer `web-demo` origins; see [CHAT.md — ALLOWED_CLIENTS](../../CHAT.md#clientid-and-allowed_clients). On Pages, `/chat-api` in config resolves to the build-time default upstream (not a host proxy) — see [src/deployment/DEPLOYMENT.md — Chat proxy](../../src/deployment/DEPLOYMENT.md#chat-proxy-chat-slayer). |
+| Chat blocked on Pages (CORS) | Add `https://<owner>.github.io` (**no path**) to Chat Slayer `web-demo` origins; see [CHAT.md — ALLOWED_CLIENTS](../features/CHAT.md#clientid-and-allowed_clients). On Pages, `/chat-api` in config resolves to the build-time default upstream (not a host proxy) — see [src/deployment/DEPLOYMENT.md — Chat proxy](../../src/deployment/DEPLOYMENT.md#chat-proxy-chat-slayer). |
 
 ## See also
 
 - **[BRANDING.md](../../BRANDING.md)** — Loading screen, PWA, and [social link previews](../../BRANDING.md#social-link-previews) (`static.publicUrl`)
 - **[FORK_GITHUB_SETUP.md](FORK_GITHUB_SETUP.md)** — Fork one-time GitHub settings
-- **[FEATURE_RELEASE.md](../../FEATURE_RELEASE.md)** — **`feature/**`** tag → sync PRs
+- **[FEATURE_RELEASE.md](../features/FEATURE_RELEASE.md)** — **`feature/**`** tag → sync PRs
 - **[src/deployment/DEPLOYMENT.md](../../src/deployment/DEPLOYMENT.md)** — Settings model and other hosts

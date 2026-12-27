@@ -1,8 +1,8 @@
 # Feature release example (Monochrome + Rainbow Bright)
 
-This guide walks through a concrete content change in [`src/client/config/assets.ts`](src/client/config/assets.ts) and the standard way to propagate that work to **`main`** and deployment branches using a **feature branch** and a **`feature/**` tag**.
+This guide walks through a concrete content change in [`src/client/config/assets.ts`](../../src/client/config/assets.ts) and the standard way to propagate that work to **`main`** and deployment branches using a **feature branch** and a **`feature/**` tag**.
 
-**Fork:** Pushing a tag to **your fork** opens sync PRs on **your fork**. Complete **[FORK_GITHUB_SETUP.md](docs/deployment/FORK_GITHUB_SETUP.md)** first so Pages and Actions match upstream.
+**Fork:** Pushing a tag to **your fork** opens sync PRs on **your fork**. Complete **[FORK_GITHUB_SETUP.md](../deployment/FORK_GITHUB_SETUP.md)** first so Pages and Actions match upstream.
 
 ## Purpose
 
@@ -16,7 +16,7 @@ This is documentation only: the snippets below are the example you would apply o
 
 ## Example: add Rainbow Bright to Monochrome
 
-The **Monochrome** environment is defined under `ASSETS.ENVIRONMENTS` in [`src/client/config/assets.ts`](src/client/config/assets.ts) (`name: 'Monochrome'`). Today it sets sky, spawn, and camera fields but **does not define `items`**. Add an **`items`** array to that environment object (for example after `cameraOffset`), using the same item shape as other environments in the same file.
+The **Monochrome** environment is defined under `ASSETS.ENVIRONMENTS` in [`src/client/config/assets.ts`](../../src/client/config/assets.ts) (`name: 'Monochrome'`). Today it sets sky, spawn, and camera fields but **does not define `items`**. Add an **`items`** array to that environment object (for example after `cameraOffset`), using the same item shape as other environments in the same file.
 
 ```ts
 items: [
@@ -75,7 +75,7 @@ Optional but common: open a **pull request into `main`** yourself for early revi
 
 ## Feature tag and what runs when you push it
 
-The workflow [`.github/workflows/sync-feature-tag-to-deploy-branches.yml`](.github/workflows/sync-feature-tag-to-deploy-branches.yml) (**Sync feature ref to main and deployment branches** in the Actions UI) runs when:
+The workflow [`.github/workflows/sync-feature-tag-to-deploy-branches.yml`](../../.github/workflows/sync-feature-tag-to-deploy-branches.yml) (**Sync feature ref to main and deployment branches** in the Actions UI) runs when:
 
 - A tag matching **`feature/**`** is **pushed**, or
 - You use **Actions → Sync feature ref to main and deployment branches → Run workflow** (see [Manual dispatch](#manual-dispatch-without-a-new-tag)).
@@ -109,7 +109,7 @@ The workflow runs **four** matrix jobs in parallel (one target each):
 **Each deployment branch** (`render-deploy`, `netlify-deployment`, `gh-deploy`)
 
 1. Merges your feature commit into a branch based off that deployment branch.
-2. **Restores** branch-specific deployment settings from files such as [`src/deployment/settings/settings.mjs`](src/deployment/settings/settings.mjs) so host-specific config is not overwritten by `main`-style defaults.
+2. **Restores** branch-specific deployment settings from files such as [`src/deployment/settings/settings.mjs`](../../src/deployment/settings/settings.mjs) so host-specific config is not overwritten by `main`-style defaults.
 3. Runs **`npm run export:playground`**, **`npm run typecheck`**, **`npm run lint`**, and **`npm run format:check`**.
 4. Force-pushes `sync/<deploy-branch>/<label>` and **opens or updates a pull request** titled along the lines of *Sync `feature/...` into &lt;Host&gt; deployment*.
 
@@ -119,10 +119,10 @@ Merge those PRs when ready. For **GitHub Pages**, merge into **`gh-deploy`** so 
 
 In the GitHub UI: **Actions** → **Sync feature ref to main and deployment branches** → **Run workflow**. Set **`feature_ref`** to a branch name, tag, or commit SHA. The same matrix jobs and PR behavior apply as for a tag push.
 
-**Deploy GitHub Pages** is separate: manual redeploy only from **`gh-deploy`** ([GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](docs/deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)).
+**Deploy GitHub Pages** is separate: manual redeploy only from **`gh-deploy`** ([GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](../deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)).
 
 ## Related docs
 
-- **[FORK_GITHUB_SETUP.md](docs/deployment/FORK_GITHUB_SETUP.md)** — One-time GitHub settings for forks
-- **[GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](docs/deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)** — Pages deploy and multiplayer
-- **[CONTRIBUTING.md](CONTRIBUTING.md)** — Local setup and PR expectations
+- **[FORK_GITHUB_SETUP.md](../deployment/FORK_GITHUB_SETUP.md)** — One-time GitHub settings for forks
+- **[GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](../deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)** — Pages deploy and multiplayer
+- **[CONTRIBUTING.md](../../CONTRIBUTING.md)** — Local setup and PR expectations
