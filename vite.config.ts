@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vite';
@@ -22,6 +23,38 @@ import type { EndpointService } from './src/deployment/types/settings';
 const clientRoot = fileURLToPath(new URL('./src/client/', import.meta.url));
 const distOutDir = fileURLToPath(new URL('./dist/', import.meta.url));
 const repoRoot = fileURLToPath(new URL('.', import.meta.url));
+
+const COMMIT_SHA_PATTERN = /^[0-9a-f]{40}$/i;
+
+function normalizeCommitSha(value: string | undefined): string | null {
+  const candidate = value?.trim();
+  return candidate && COMMIT_SHA_PATTERN.test(candidate) ? candidate.toLowerCase() : null;
+}
+
+function resolveBuildCommit(): string {
+  const hostCommit =
+    normalizeCommitSha(process.env.GITHUB_SHA) ??
+    normalizeCommitSha(process.env.COMMIT_REF) ??
+    normalizeCommitSha(process.env.RENDER_GIT_COMMIT);
+  if (hostCommit) {
+    return hostCommit;
+  }
+
+  try {
+    const localCommit = normalizeCommitSha(
+      execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' })
+    );
+    if (localCommit) {
+      return localCommit;
+    }
+  } catch {
+    // Use the explicit failure below when no commit source is available.
+  }
+
+  throw new Error(
+    'Unable to determine build commit for version.json. Set GITHUB_SHA, COMMIT_REF, or RENDER_GIT_COMMIT, or build from a Git checkout.'
+  );
+}
 
 const isStaticGithub =
   deploymentSettings.host === 'github.io' && deploymentSettings.type === 'static';
@@ -161,6 +194,16 @@ export default defineConfig(async () => {
     },
     plugins: [
       {
+        name: 'version-marker',
+        generateBundle() {
+          this.emitFile({
+            type: 'asset',
+            fileName: 'version.json',
+            source: `${JSON.stringify({ version: 1, commit: resolveBuildCommit() }, null, 2)}\n`
+          });
+        }
+      },
+      {
         name: 'branding-social-meta',
         transformIndexHtml(html: string) {
           const withTitle = html.replace(
@@ -179,7 +222,7 @@ export default defineConfig(async () => {
               manifest: webManifest,
               workbox: {
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,webp,woff2,json}'],
-                globIgnores: ['**/playground.json', '**/playground/**'],
+                globIgnores: ['**/playground.json', '**/playground/**', '**/version.json'],
                 navigateFallback: 'index.html',
                 navigateFallbackDenylist: [/^\/api\//, new RegExp(`^${escapedChatProxyPrefix}/`)],
                 maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,

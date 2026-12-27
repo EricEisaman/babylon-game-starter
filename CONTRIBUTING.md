@@ -76,6 +76,8 @@ See [README.md](README.md#quick-start) for the full script reference and [MULTIP
 
 ### GitHub Actions and Pages (forks)
 
+Start with the **[New Maintainer Wizard](docs/deployment/NEW_MAINTAINER_WIZARD.md)** (`npm run setup:maintainer`), then use the checklist below for the settings behind its checkpoints.
+
 If you fork the repository and use GitHub Pages or the **`feature/**`** sync workflow, complete the one-time checklist in **[FORK_GITHUB_SETUP.md](docs/deployment/FORK_GITHUB_SETUP.md)**. That aligns **Pages → Source** (GitHub Actions), the **`github-pages`** environment (**`gh-deploy`** only), and **`settings.mjs`** (`basePath`, optional `githubPages`) with upstream so you do not get failed **`pages build and deployment`** runs on **`main`**.
 
 ---

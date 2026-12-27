@@ -226,6 +226,8 @@ Defaults target **Render** **web-service**: Docker + Nginx-style SPA serving, `P
 
 ### Feature tag sync to main and deployment branches
 
+For a configured fork, start with the **[New Maintainer Wizard](../../docs/deployment/NEW_MAINTAINER_WIZARD.md)** (`npm run setup:maintainer`) and preview releases with `npm run release:feature -- --deployment-branches main=main,gh=gh-deploy,netlify=netlify-deployment,render=render-deploy --dry-run`. Use only configured roles; branch pairs must match `.github/deployment-targets.json` exactly. The tag flow below is the sync mechanism the orchestrator drives and remains available for direct dispatch.
+
 Feature work can be prepared for **`main`** and every deployment branch by pushing a `feature/**` tag at the
 commit to promote:
 

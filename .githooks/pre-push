@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+command -v git-lfs >/dev/null 2>&1 || { printf >&2 "\n%s\n\n" "This repository is configured for Git LFS but 'git-lfs' was not found on your path. If you no longer wish to use Git LFS, remove this hook by deleting the 'pre-push' file in the hooks directory (set by 'core.hookspath'; usually '.git/hooks')."; exit 2; }
+command -v npm >/dev/null 2>&1 || { printf >&2 "%s\n" "pre-push: npm was not found on your path; install Node.js and rerun the push."; exit 2; }
+
+repo_root=$(git rev-parse --show-toplevel)
+cd "$repo_root"
+
+stdin_file=$(mktemp)
+trap 'rm -f "$stdin_file"' 0 HUP INT TERM
+cat > "$stdin_file"
+
+printf '%s\n' "pre-push: running release orchestration tests"
+npm run test:release </dev/null
+
+git lfs pre-push "$@" < "$stdin_file"

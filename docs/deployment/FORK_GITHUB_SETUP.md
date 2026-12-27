@@ -2,6 +2,8 @@
 
 Use this checklist after you **fork** the repo so Actions and GitHub Pages behave like upstream: deploys only from **`gh-deploy`**, no failed **`pages build and deployment`** runs on **`main`**.
 
+Start with the **[New Maintainer Wizard](NEW_MAINTAINER_WIZARD.md)**: run `npm run setup:maintainer`. It writes `.github/deployment-targets.json` after review, then pauses at these settings as a manual checkpoint and rechecks them. This page explains the settings and failure modes behind that checkpoint.
+
 Settings below are configured in the **GitHub web UI** for your fork. They are **not** stored in git, so each fork owner must apply them once.
 
 ## Branch roles
@@ -13,6 +15,8 @@ Settings below are configured in the **GitHub web UI** for your fork. They are *
 | **`netlify-deployment`**, **`render-deploy`** | Other hosts; updated via the same sync workflow |
 
 Workflow files in `.github/workflows/` are copied when you fork. **GitHub repo settings** are not.
+
+The branch names above are the upstream defaults. The committed `.github/deployment-targets.json` written by the wizard is the source of truth for your fork. If you renamed deployment branches, use the configured names everywhere below.
 
 ## One-time checklist
 
@@ -128,6 +132,7 @@ Pushes to **`main`** should **not** run **Deploy GitHub Pages**; they only updat
 
 ## Related docs
 
+- **[NEW_MAINTAINER_WIZARD.md](NEW_MAINTAINER_WIZARD.md)**: Guided fork onboarding with manual checkpoints and resume
 - **[GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)** — Settings, multiplayer, deploy steps
 - **[FEATURE_RELEASE.md](../features/FEATURE_RELEASE.md)** — Feature branch + **`feature/**`** tag flow
 - **[src/deployment/DEPLOYMENT.md](../../src/deployment/DEPLOYMENT.md)** — Settings model and **`deploy:prepare`**
