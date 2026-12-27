@@ -1,0 +1,3 @@
+interface:
+  display_name: "Babylon Environment Systems"
+  short_description: "Working rules for terrain, water, and environment systems"

@@ -1,5 +1,5 @@
 // Boat drive dynamics ported from sigma-water @ 833ee57
-// packages/sigma-water-core/src/lib/lake/LakeBoatDrive.ts (PLAN.md phase D2),
+// packages/sigma-water-core/src/lib/lake/LakeBoatDrive.ts (docs/project/PLAN.md phase D2),
 // extended with the waterway route: bounds are the passable interval
 // containing the hull and assist steers toward a sampled lane target, so the
 // same hull can run the lake and thread the river gauntlet to the falls.

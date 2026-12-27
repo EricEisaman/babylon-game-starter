@@ -347,7 +347,7 @@ export const CONFIG: GameConfig = {
   // Multiplayer: forks can point the client at their own Go server without editing this block
   // by setting VITE_MULTIPLAYER_HOST in .env / .env.local (see repo .env.example).
   // Students running the exported playground snippet can override at runtime via
-  // `?mp=host` or `#mp=host` on the playground URL (see MULTIPLAYER.md).
+  // `?mp=host` or `#mp=host` on the playground URL (see docs/multiplayer/MULTIPLAYER.md).
   SIMULATION: {
     ENABLED: false,
     METERS: [
@@ -372,7 +372,7 @@ export const CONFIG: GameConfig = {
     CONNECTION_TIMEOUT_MS: 30000,
     PRODUCTION_FIRST: true,
     /**
-     * Per-item authority tunables (MULTIPLAYER_SYNCH.md §4.7).
+     * Per-item authority tunables (docs/multiplayer/MULTIPLAYER_SYNCH.md §4.7).
      * - CLAIM_RADIUS_METERS: radius around a dynamic item that triggers a proximity claim.
      * - CLAIM_GRACE_MS: after leaving the bubble, keep ownership for this long so a quick
      *   re-entry doesn't thrash claim/release.

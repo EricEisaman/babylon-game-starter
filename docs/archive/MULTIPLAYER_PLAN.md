@@ -1,7 +1,7 @@
 # Babylon Game Starter - Multiplayer Implementation Plan
 
 > [!NOTE]
-> **Historical plan.** This was the pre-implementation design doc; it contains `Next steps` lists and a few wrong paths (e.g. `multiplayer/character_sync.ts` — the actual location is [`src/client/sync/character_sync.ts`](../../src/client/sync/character_sync.ts)). The normative spec is now [`MULTIPLAYER_SYNCH.md`](../../MULTIPLAYER_SYNCH.md) and the onboarding guide is [`MULTIPLAYER.md`](../../MULTIPLAYER.md).
+> **Historical plan.** This was the pre-implementation design doc; it contains `Next steps` lists and a few wrong paths (e.g. `multiplayer/character_sync.ts` — the actual location is [`src/client/sync/`](../../src/client/sync/)). The normative spec is now [`docs/multiplayer/MULTIPLAYER_SYNCH.md`](../multiplayer/MULTIPLAYER_SYNCH.md) and the onboarding guide is [`docs/multiplayer/MULTIPLAYER.md`](../multiplayer/MULTIPLAYER.md).
 
 ## Overview
 
@@ -17,7 +17,7 @@ The **resolved owner** of any item row is computed in that order: explicit item 
 
 Complementary performance guarantee: the server maintains an **item transform cache** and broadcasts only rows whose observable state has actually changed (the "dirty filter"). Clean repeats are silently dropped to reduce compute and bandwidth without losing convergence on late-joiners (who receive a cache bootstrap replay on SSE open).
 
-Normative details live in [MULTIPLAYER_SYNCH.md §4.7](MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle) (explicit item authority), [§4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle) (environment item authority), [§5.2](MULTIPLAYER_SYNCH.md#52-item-state) (per-row filtering + dirty filter), [§5.6–§5.7](MULTIPLAYER_SYNCH.md#56-item-authority-claim) (claim/release), [§6.8](MULTIPLAYER_SYNCH.md#68-item-authority-changed) (explicit authority signal), and [§6.9](MULTIPLAYER_SYNCH.md#69-env-item-authority-changed) (env-authority signal).
+Normative details live in [MULTIPLAYER_SYNCH.md §4.7](../multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle) (explicit item authority), [§4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle) (environment item authority), [§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state) (per-row filtering + dirty filter), [§5.6–§5.7](../multiplayer/MULTIPLAYER_SYNCH.md#56-item-authority-claim) (claim/release), [§6.8](../multiplayer/MULTIPLAYER_SYNCH.md#68-item-authority-changed) (explicit authority signal), and [§6.9](../multiplayer/MULTIPLAYER_SYNCH.md#69-env-item-authority-changed) (env-authority signal).
 
 ---
 
@@ -28,19 +28,19 @@ Normative details live in [MULTIPLAYER_SYNCH.md §4.7](MULTIPLAYER_SYNCH.md#47-i
 - **Role**: Maintains ordered client collection, authority registries, item transform cache, and broadcast mechanism.
 - **Clients Storage**: `OrderedMap[clientId] -> ClientConnection`.
 - **Authority Registries** (three parallel, independent tables):
-  - `baseSynchronizerId: clientId` — single global-world-state writer ([§4.6](MULTIPLAYER_SYNCH.md#46-base-synchronizer-changes)).
+  - `baseSynchronizerId: clientId` — single global-world-state writer ([§4.6](../multiplayer/MULTIPLAYER_SYNCH.md#46-base-synchronizer-changes)).
   - `envAuthority: map[envName] clientId` — default item owner per environment.
-  - `envArrivalOrder: map[envName] []clientId` — FIFO of clients currently present in each env, in server-observed arrival order; head of the list is the env-authority ([§4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle)).
-  - `itemOwners: map[instanceId] { ownerClientId, lastUpdatedAt }` — explicit per-item claims that override env-authority ([§4.7](MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle)).
+  - `envArrivalOrder: map[envName] []clientId` — FIFO of clients currently present in each env, in server-observed arrival order; head of the list is the env-authority ([§4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle)).
+  - `itemOwners: map[instanceId] { ownerClientId, lastUpdatedAt }` — explicit per-item claims that override env-authority ([§4.7](../multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle)).
 - **Item Transform Cache**:
   - `itemTransformCache: map[instanceId] CachedItemTransform { pos [3]float64, rot [4]float64, isCollected, collectedByClientId, ownerClientId, lastBroadcastAt }` (Invariant P: pose-only transport — world-space position and unit quaternion per row; no `matrix`, `velocity`, `scale`, or Euler channels).
-  - Used by the dirty filter to drop rebroadcasts of unchanged rows ([§5.2](MULTIPLAYER_SYNCH.md#52-item-state)).
+  - Used by the dirty filter to drop rebroadcasts of unchanged rows ([§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state)).
   - Replayed wholesale to every new SSE session so late-joiners are not starved by the filter.
 - **State Sync Flow**:
   1. Each client publishes its own character state.
   2. The **base synchronizer** publishes lights / sky / env-particle state.
   3. The **resolved owner** of each item (explicit owner if any, else env-authority for the item's env) publishes `ItemInstanceState` rows.
-  4. The server row-filters item rows by resolved owner ([§7.5](MULTIPLAYER_SYNCH.md#75-item-authority-authorization)), then applies the dirty filter against `itemTransformCache` ([§5.2](MULTIPLAYER_SYNCH.md#52-item-state)), then broadcasts surviving DIRTY rows only.
+  4. The server row-filters item rows by resolved owner ([§7.5](../multiplayer/MULTIPLAYER_SYNCH.md#75-item-authority-authorization)), then applies the dirty filter against `itemTransformCache` ([§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state)), then broadcasts surviving DIRTY rows only.
   5. Claim / release PATCHes mutate `itemOwners`; transitions emit `item-authority-changed`.
   6. Joins, env switches, leaves, and disconnects mutate `envAuthority` / `envArrivalOrder`; transitions emit `env-item-authority-changed`.
 
@@ -48,7 +48,7 @@ Normative details live in [MULTIPLAYER_SYNCH.md §4.7](MULTIPLAYER_SYNCH.md#47-i
 
 The multiplayer SSE stream (`GET /api/multiplayer/stream`) carries many small, highly repetitive JSON payloads per client — the same field names and near-constant numeric magnitudes in every `item-state-update` frame. That payload shape is the best-case scenario for dictionary-based compression. The Go server enables **Brotli** on the SSE route by default via a small middleware that wraps the multiplayer mux with [`github.com/CAFxX/httpcompression`](https://github.com/CAFxX/httpcompression) (which composes [`github.com/andybalholm/brotli`](https://github.com/andybalholm/brotli) for Brotli and [`klauspost/compress`](https://github.com/klauspost/compress) for gzip fallback).
 
-Design constraints ([MULTIPLAYER_SYNCH.md §9.1](MULTIPLAYER_SYNCH.md#91-sse-transport-compression-non-normative)):
+Design constraints ([MULTIPLAYER_SYNCH.md §9.1](../multiplayer/MULTIPLAYER_SYNCH.md#91-sse-transport-compression-non-normative)):
 
 - **Flush-aware.** The compression middleware must preserve `http.Flusher` on the wrapped response writer. `datastar-go` calls `Flush()` after every `MarshalAndPatchSignals`; buffering multiple SSE events into one compression window would introduce unbounded latency. `CAFxX/httpcompression` forwards `Flusher` correctly; this is the reason we do not hand-roll a compress-on-write decorator.
 - **Low-latency Brotli.** Quality is set to 3–5 (streaming mode, small window) rather than the default 11. Quality 11 buffers tens of kilobytes before emitting output and would defeat the flush-per-event cadence.
@@ -56,7 +56,7 @@ Design constraints ([MULTIPLAYER_SYNCH.md §9.1](MULTIPLAYER_SYNCH.md#91-sse-tra
 - **Env-var opt-out.** `MULTIPLAYER_SSE_COMPRESSION=off` disables the middleware at startup (also accepts `brotli` | `gzip`). This is the operational escape hatch for proxies that mishandle `Content-Encoding`.
 - **Dev-proxy pass-through.** `vite.config.ts` uses Vite's built-in proxy, which does not decompress or re-compress by default; `Content-Encoding: br` reaches the browser unchanged.
 
-Bandwidth saving is workload-dependent but the per-recipient fan-out defined by [§5.2.2](MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix) is particularly compressible — Brotli quality 4 typically reduces SSE traffic by 70–85% on synthetic item-heavy workloads without measurably increasing frame-to-frame latency.
+Bandwidth saving is workload-dependent but the per-recipient fan-out defined by [§5.2.2](../multiplayer/MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix) is particularly compressible — Brotli quality 4 typically reduces SSE traffic by 70–85% on synthetic item-heavy workloads without measurably increasing frame-to-frame latency.
 
 ### Client Architecture (TypeScript + Babylon.js)
 
@@ -218,9 +218,9 @@ interface MultiplayerClientState {
    - PATCH `/api/multiplayer/effects-state` — **base synchronizer only**.
    - PATCH `/api/multiplayer/lights-state` — **base synchronizer only**.
    - PATCH `/api/multiplayer/sky-effects-state` — **base synchronizer only**.
-   - PATCH `/api/multiplayer/item-state` — **resolved owner per row** (explicit item owner, otherwise env-authority for that item's env) ([§5.2](MULTIPLAYER_SYNCH.md#52-item-state)).
-   - PATCH `/api/multiplayer/item-authority-claim` — any client, on proximity enter ([§5.6](MULTIPLAYER_SYNCH.md#56-item-authority-claim)).
-   - PATCH `/api/multiplayer/item-authority-release` — current explicit owner, on grace expiry or env switch ([§5.7](MULTIPLAYER_SYNCH.md#57-item-authority-release)).
+   - PATCH `/api/multiplayer/item-state` — **resolved owner per row** (explicit item owner, otherwise env-authority for that item's env) ([§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state)).
+   - PATCH `/api/multiplayer/item-authority-claim` — any client, on proximity enter ([§5.6](../multiplayer/MULTIPLAYER_SYNCH.md#56-item-authority-claim)).
+   - PATCH `/api/multiplayer/item-authority-release` — current explicit owner, on grace expiry or env switch ([§5.7](../multiplayer/MULTIPLAYER_SYNCH.md#57-item-authority-release)).
 
 3. **Lifecycle Events**:
    - POST `/api/multiplayer/join` → receive `clientId` and `isSynchronizer`
@@ -242,7 +242,7 @@ interface MultiplayerClientState {
    - If the base synchronizer disconnects, the next client in order becomes base synchronizer.
    - Broadcast `synchronizer-changed` signal. Item authority (neither explicit nor env) is **not** affected.
 7. **Explicit Item Authority Management**:
-   - Apply claim / release requests per [§4.7](MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle).
+   - Apply claim / release requests per [§4.7](../multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle).
    - On client disconnect, release every `instanceId` they owned and emit `item-authority-changed` (`reason: "disconnect"`).
    - Replay current `itemOwners` as `item-authority-changed` signals to late-joiners on SSE open.
 8. **Environment Item Authority Management**:
@@ -347,7 +347,7 @@ interface MultiplayerClientState {
 └─────────────────────────────────────────────────────────────┘
 ```
 
-On leave / disconnect / env switch the env-authority is handed off to the head of the remaining `envArrivalOrder[E]` (or cleared if empty), again via `env-item-authority-changed`. See [MULTIPLAYER_SYNCH.md §4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle).
+On leave / disconnect / env switch the env-authority is handed off to the head of the remaining `envArrivalOrder[E]` (or cleared if empty), again via `env-item-authority-changed`. See [MULTIPLAYER_SYNCH.md §4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle).
 
 ### Explicit item authority flow (proximity claim, overrides env-authority)
 
@@ -407,7 +407,7 @@ On leave / disconnect / env switch the env-authority is handed off to the head o
 └─────────────────────────────────────────────────────────────┘
 ```
 
-Explicit release happens symmetrically when the owner leaves proximity for `claimGraceMs` with the body at rest, on env switch, or on disconnect. See [MULTIPLAYER_SYNCH.md §4.7](MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle) for the full state machine. After release the item falls back to the env-authority default.
+Explicit release happens symmetrically when the owner leaves proximity for `claimGraceMs` with the body at rest, on env switch, or on disconnect. See [MULTIPLAYER_SYNCH.md §4.7](../multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle) for the full state machine. After release the item falls back to the env-authority default.
 
 ### Item Authority Lifecycle (summary)
 
@@ -417,9 +417,9 @@ Explicit release happens symmetrically when the owner leaves proximity for `clai
 
 ### Per-client freshness matrix
 
-The Go server maintains a boolean **freshness matrix** `freshness[environmentName][instanceId][clientId] → {fresh | stale}` whose cells exist for every in-env `(item, client)` pair. The matrix is the one-bit projection of the Wuu-Bernstein Two-Dimensional Time Table ([MULTIPLAYER_SYNCH.md §10](MULTIPLAYER_SYNCH.md#10-informative-references-non-normative)); the boolean collapse is sufficient because SSE delivery within a connection is TCP-reliable, and reconnect resets all cells to `stale`, which naturally rehydrates. The industrial analog is Valve Source Engine's per-client view table driving `IClientNetworkable::NotifyShouldTransmit`.
+The Go server maintains a boolean **freshness matrix** `freshness[environmentName][instanceId][clientId] → {fresh | stale}` whose cells exist for every in-env `(item, client)` pair. The matrix is the one-bit projection of the Wuu-Bernstein Two-Dimensional Time Table ([MULTIPLAYER_SYNCH.md §10](../multiplayer/MULTIPLAYER_SYNCH.md#10-informative-references-non-normative)); the boolean collapse is sufficient because SSE delivery within a connection is TCP-reliable, and reconnect resets all cells to `stale`, which naturally rehydrates. The industrial analog is Valve Source Engine's per-client view table driving `IClientNetworkable::NotifyShouldTransmit`.
 
-Five operational rules govern the matrix (full normative text in [MULTIPLAYER_SYNCH.md §5.2.2](MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix)):
+Five operational rules govern the matrix (full normative text in [MULTIPLAYER_SYNCH.md §5.2.2](../multiplayer/MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix)):
 
 1. **Owner pin.** `freshness[E][I][resolvedOwner(I)]` is always `fresh`. The server never puts a row for `I` into the resolved owner's fan-out — self-echo is eliminated at the protocol level rather than at the client.
 2. **Dirty-broadcast projection.** A DIRTY row (§5.2.1) for `I` from owner `O` marks every `(E, I, X ≠ O)` cell `stale`; the fan-out producer emits that row to each `stale` client and flips the cell back to `fresh` after enqueue.
@@ -449,9 +449,9 @@ The resolved owner's local physics simulation is the canonical, authoritative so
 
 Transitions are driven exclusively by `item-authority-changed`, `env-item-authority-changed`, and env-switch signals. On every transition, the client MUST atomically set the motion type and clear any queued kinematic target before running the next physics tick on `I`.
 
-**ANIMATED-default-then-promote ([MULTIPLAYER_SYNCH.md §6.2](MULTIPLAYER_SYNCH.md#62-item-state-update) rule 4 / [§4.8](MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle) *No-authority-means-non-owner*).* On env entry, the client seeds every `I ∈ E` to `ANIMATED` and MUST NOT promote to `DYNAMIC` until it has applied an explicit authority signal that names self as resolved owner. The bug this prevents — "cake runs DYNAMIC on both clients, no transforms propagate" — arises whenever two clients simultaneously resolve self-ownership for the same instance: each client's receiver then drops the other client's `updates[]` rows as self-echoes per §6.2 rule 2, and both bodies run independent local simulations. By making *the absence of an authority signal* equivalent to *non-owner*, we eliminate the optimistic-claim pathway at its source. The authoritative assignment always lands via one of three channels, in descending specificity: (a) an `item-authority-changed` claiming the item, (b) an `env-item-authority-changed` naming self as `envAuthority[E]` while the item has no explicit owner, or (c) the authority snapshot delivered on SSE open that resolves both registries at once.
+**ANIMATED-default-then-promote ([MULTIPLAYER_SYNCH.md §6.2](../multiplayer/MULTIPLAYER_SYNCH.md#62-item-state-update) rule 4 / [§4.8](../multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle) *No-authority-means-non-owner*).* On env entry, the client seeds every `I ∈ E` to `ANIMATED` and MUST NOT promote to `DYNAMIC` until it has applied an explicit authority signal that names self as resolved owner. The bug this prevents — "cake runs DYNAMIC on both clients, no transforms propagate" — arises whenever two clients simultaneously resolve self-ownership for the same instance: each client's receiver then drops the other client's `updates[]` rows as self-echoes per §6.2 rule 2, and both bodies run independent local simulations. By making *the absence of an authority signal* equivalent to *non-owner*, we eliminate the optimistic-claim pathway at its source. The authoritative assignment always lands via one of three channels, in descending specificity: (a) an `item-authority-changed` claiming the item, (b) an `env-item-authority-changed` naming self as `envAuthority[E]` while the item has no explicit owner, or (c) the authority snapshot delivered on SSE open that resolves both registries at once.
 
-**Motion-type re-evaluation triggers ([§6.2](MULTIPLAYER_SYNCH.md#62-item-state-update) rule 5).** The motion type for every `I` in the currently loaded env is re-derived from the authority tracker on each of the following events, atomically per-item and before the next physics tick:
+**Motion-type re-evaluation triggers ([§6.2](../multiplayer/MULTIPLAYER_SYNCH.md#62-item-state-update) rule 5).** The motion type for every `I` in the currently loaded env is re-derived from the authority tracker on each of the following events, atomically per-item and before the next physics tick:
 
 1. `item-authority-changed` for `I` — re-evaluate `I` alone.
 2. `env-item-authority-changed` for the currently loaded env — re-evaluate every `I` in that env whose resolved owner transitions as a result. Because env-authority is the default owner for any `I` lacking an explicit `itemOwners[I]`, this in practice means every such `I` in the env.
@@ -461,7 +461,7 @@ The atomic per-item flip MUST also seed the body's kinematic target to its curre
 
 ### Remote collection feedback parity
 
-Remote collection events carry visual-and-audio parity with local collection ([MULTIPLAYER_SYNCH.md §6.2](MULTIPLAYER_SYNCH.md#62-item-state-update) rule 1 *Remote-collect feedback parity*): when P2 receives a `collections[]` entry for an item still present in P2's scene, P2 plays the same particle burst and spatialized collection sound that P1 played locally — anchored to the item's last-known world position before the mesh is disabled. P2 does **not** credit any currency, update any inventory, or emit any scoring side-effect; those remain exclusively the collector's. If P2 has already dispatched the item via a prior bootstrap snapshot or earlier reconciliation, P2 silently idempotent-merges without feedback: there is no mesh to anchor the VFX to, and the event is purely reconciliation.
+Remote collection events carry visual-and-audio parity with local collection ([MULTIPLAYER_SYNCH.md §6.2](../multiplayer/MULTIPLAYER_SYNCH.md#62-item-state-update) rule 1 *Remote-collect feedback parity*): when P2 receives a `collections[]` entry for an item still present in P2's scene, P2 plays the same particle burst and spatialized collection sound that P1 played locally — anchored to the item's last-known world position before the mesh is disabled. P2 does **not** credit any currency, update any inventory, or emit any scoring side-effect; those remain exclusively the collector's. If P2 has already dispatched the item via a prior bootstrap snapshot or earlier reconciliation, P2 silently idempotent-merges without feedback: there is no mesh to anchor the VFX to, and the event is purely reconciliation.
 
 ### Environment bootstrap ordering
 
@@ -469,7 +469,7 @@ On environment entry, the client MUST apply the following sequence **before star
 
 1. Receive and apply `env-item-authority-changed` for the entered environment.
 2. Receive and apply `item-authority-changed` for every explicit claim in the entered environment.
-3. Receive and apply the bootstrap `item-state-update` that results from [§5.2.2](MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix) rule 4 (AOI enter), which includes every `ItemInstanceState` row currently in the server's `itemTransformCache` for the env plus any undelivered `ItemCollectionEvent`s.
+3. Receive and apply the bootstrap `item-state-update` that results from [§5.2.2](../multiplayer/MULTIPLAYER_SYNCH.md#522-per-client-freshness-matrix) rule 4 (AOI enter), which includes every `ItemInstanceState` row currently in the server's `itemTransformCache` for the env plus any undelivered `ItemCollectionEvent`s.
 4. Seed motion type per the table above for every item in the env.
 5. Only then begin ticking the local physics engine against env items.
 
@@ -516,15 +516,15 @@ Features that unlock only after this upgrade:
 
 Features 1–3 are internal server optimizations with no wire-format change; feature 4 introduces `ItemInstanceState.version` on the wire and is the only one that breaks protocol compatibility. Current guidance: keep the cell type abstracted behind a small internal API (`fresh(E, I, X) → bool`, `markStale(E, I, X)`, `markFresh(E, I, X)`) so the eventual swap is a localized change.
 
-Full rationale and the Wuu-Bernstein `hasrec` predicate are in [MULTIPLAYER_SYNCH.md §10 *Future evolution of the freshness cell*](MULTIPLAYER_SYNCH.md#future-evolution-of-the-freshness-cell-non-normative).
+Full rationale and the Wuu-Bernstein `hasrec` predicate are in [MULTIPLAYER_SYNCH.md §10 *Future evolution of the freshness cell*](../multiplayer/MULTIPLAYER_SYNCH.md#future-evolution-of-the-freshness-cell-non-normative).
 
 ---
 
 ## Constraints & Security
 
 1. **Role-scoped write authority (three-tier)**
-   - Global world state (lights / sky / env particles): base-synchronizer-only; server rejects non-synchronizer PATCHes with `403 Forbidden` ([§7.2](MULTIPLAYER_SYNCH.md#72-global-world-state-authorization)).
-   - Item state: per-row layered filter — explicit `itemOwners` entry takes precedence; otherwise the row must come from the env-authority for the item's env; otherwise silently dropped ([§7.5](MULTIPLAYER_SYNCH.md#75-item-authority-authorization)).
+   - Global world state (lights / sky / env particles): base-synchronizer-only; server rejects non-synchronizer PATCHes with `403 Forbidden` ([§7.2](../multiplayer/MULTIPLAYER_SYNCH.md#72-global-world-state-authorization)).
+   - Item state: per-row layered filter — explicit `itemOwners` entry takes precedence; otherwise the row must come from the env-authority for the item's env; otherwise silently dropped ([§7.5](../multiplayer/MULTIPLAYER_SYNCH.md#75-item-authority-authorization)).
    - Character state: each row's `clientId` must equal `X-Client-ID`.
    - Base synchronizer has **no** item privilege; env-authority does not bypass explicit item claims.
 
@@ -536,7 +536,7 @@ Full rationale and the Wuu-Bernstein `hasrec` predicate are in [MULTIPLAYER_SYNC
 3. **Update Frequency & Bandwidth**
    - Throttle character updates to ~20 Hz (50ms).
    - Throttle item updates to ~10 Hz (100ms) at the sender.
-   - Server-side dirty filter compares each accepted row to `itemTransformCache` with per-field epsilons and drops CLEAN repeats from the broadcast; only changed rows travel over SSE ([§5.2](MULTIPLAYER_SYNCH.md#52-item-state)).
+   - Server-side dirty filter compares each accepted row to `itemTransformCache` with per-field epsilons and drops CLEAN repeats from the broadcast; only changed rows travel over SSE ([§5.2](../multiplayer/MULTIPLAYER_SYNCH.md#52-item-state)).
    - Broadcast all updates in a single SIGNAL message; elide the broadcast entirely when zero rows and zero collections survive.
 
 4. **Data Validation**

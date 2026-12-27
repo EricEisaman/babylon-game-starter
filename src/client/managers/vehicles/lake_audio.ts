@@ -1,5 +1,5 @@
 // Ported verbatim from sigma-water @ 833ee57
-// packages/sigma-water-core/src/lib/lake/LakeAudio.ts (PLAN.md phases D/G).
+// packages/sigma-water-core/src/lib/lake/LakeAudio.ts (docs/project/PLAN.md phases D/G).
 // Deviation: imports rand/smooth from the ported lake_world and BoatModelId
 // from starter types; ambience bank still fetches lake-sounds.mp3.
 import { VEHICLES_CONFIG } from '../../config/vehicles';

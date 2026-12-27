@@ -19,7 +19,7 @@ func envNameFromInstanceID(instanceID string) string {
 	return ""
 }
 
-// ItemAuthorityClaimRequest mirrors MULTIPLAYER_SYNCH.md §5.6.
+// ItemAuthorityClaimRequest mirrors docs/multiplayer/MULTIPLAYER_SYNCH.md §5.6.
 type ItemAuthorityClaimRequest struct {
 	InstanceID     string                  `json:"instanceId"`
 	ClientPosition *map[string]interface{} `json:"clientPosition,omitempty"`
@@ -27,7 +27,7 @@ type ItemAuthorityClaimRequest struct {
 	Timestamp      int64                   `json:"timestamp"`
 }
 
-// ItemAuthorityClaimResponse mirrors MULTIPLAYER_SYNCH.md §5.6.
+// ItemAuthorityClaimResponse mirrors docs/multiplayer/MULTIPLAYER_SYNCH.md §5.6.
 type ItemAuthorityClaimResponse struct {
 	OK              bool    `json:"ok"`
 	Accepted        bool    `json:"accepted"`
@@ -37,14 +37,14 @@ type ItemAuthorityClaimResponse struct {
 	ServerTimestamp int64   `json:"serverTimestamp"`
 }
 
-// ItemAuthorityReleaseRequest mirrors MULTIPLAYER_SYNCH.md §5.7.
+// ItemAuthorityReleaseRequest mirrors docs/multiplayer/MULTIPLAYER_SYNCH.md §5.7.
 type ItemAuthorityReleaseRequest struct {
 	InstanceID string `json:"instanceId"`
 	Reason     string `json:"reason,omitempty"`
 	Timestamp  int64  `json:"timestamp"`
 }
 
-// ItemAuthorityReleaseResponse mirrors MULTIPLAYER_SYNCH.md §5.7.
+// ItemAuthorityReleaseResponse mirrors docs/multiplayer/MULTIPLAYER_SYNCH.md §5.7.
 type ItemAuthorityReleaseResponse struct {
 	OK              bool   `json:"ok"`
 	Released        bool   `json:"released"`
@@ -63,7 +63,7 @@ func itemAuthorityChanged(instanceID string, prevOwner, newOwner *string, reason
 	}
 }
 
-// handleItemAuthorityClaim implements MULTIPLAYER_SYNCH.md §5.6.
+// handleItemAuthorityClaim implements docs/multiplayer/MULTIPLAYER_SYNCH.md §5.6.
 func (ms *MultiplayerServer) handleItemAuthorityClaim(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPatch {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -167,7 +167,7 @@ func (ms *MultiplayerServer) handleItemAuthorityClaim(w http.ResponseWriter, r *
 	_ = json.NewEncoder(w).Encode(resp)
 }
 
-// handleItemAuthorityRelease implements MULTIPLAYER_SYNCH.md §5.7.
+// handleItemAuthorityRelease implements docs/multiplayer/MULTIPLAYER_SYNCH.md §5.7.
 func (ms *MultiplayerServer) handleItemAuthorityRelease(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPatch {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
@@ -264,7 +264,7 @@ func (ms *MultiplayerServer) broadcastAuthorityReleasesAfterDisconnect(clientID 
 //     env-authority of to ANIMATED, instead of remaining in the ANIMATED-default-with-no-
 //     promotion state until the next live transition arrives.
 //
-// MULTIPLAYER_SYNCH.md §4.5 SSE-open ordering (client contract): this function is called
+// docs/multiplayer/MULTIPLAYER_SYNCH.md §4.5 SSE-open ordering (client contract): this function is called
 // synchronously on SSE open, before client-joined and any item-state-update broadcasts.
 func (ms *MultiplayerServer) pushAuthoritySnapshotToSession(sessionID string) {
 	ms.mu.RLock()

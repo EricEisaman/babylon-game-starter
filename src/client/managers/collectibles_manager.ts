@@ -59,7 +59,7 @@ export class CollectiblesManager {
   public static onEnvironmentItemsReady: ((envName: string) => void) | null = null;
 
   /**
-   * Pre-scene ownership lookup (Invariant P — MULTIPLAYER_SYNCH.md §4.8). Registered by
+   * Pre-scene ownership lookup (Invariant P — docs/multiplayer/MULTIPLAYER_SYNCH.md §4.8). Registered by
    * `multiplayer_bootstrap.ts` immediately after `setSelfClientId`. Given an env-scoped
    * instance id (`"<envName>::<localId>"`), returns:
    *   - `true`  → self is resolved as this item's owner → spawn DYNAMIC from birth.
@@ -391,7 +391,7 @@ export class CollectiblesManager {
       }
       const physicsAggregate = new BABYLON.PhysicsAggregate(meshInstance, shapeType, options);
 
-      // Invariant P (MULTIPLAYER_SYNCH.md §4.8 "pre-scene ownership"): owner spawns DYNAMIC
+      // Invariant P (docs/multiplayer/MULTIPLAYER_SYNCH.md §4.8 "pre-scene ownership"): owner spawns DYNAMIC
       // from birth, non-owner spawns ANIMATED (kinematic) from birth, and the existing
       // ANIMATED-default-then-promote belt (§6.2 rule 4) runs as defense-in-depth for any
       // instance the tracker could not yet resolve at spawn time (e.g. single-player, or a
@@ -540,7 +540,7 @@ export class CollectiblesManager {
   /**
    * Adds a cosmetic yaw rotation to a massless collectible.
    *
-   * Invariant E (MULTIPLAYER_SYNCH.md §5.2, no Euler on item transform paths): this animation
+   * Invariant E (docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2, no Euler on item transform paths): this animation
    * MUST NOT touch `mesh.rotation`. Instead it composes a per-frame yaw delta onto
    * `mesh.rotationQuaternion` inside `scene.onBeforeRenderObservable`, which is the channel
    * the rest of the item pipeline (samplers, appliers, physics bodies) reads and writes.
@@ -813,7 +813,7 @@ export class CollectiblesManager {
           body.setAngularVelocity(BABYLON.Vector3.Zero());
           // Havok sets disablePreStep=true when a body was ever DYNAMIC. For an
           // ANIMATED (kinematic) replica we need mesh→body propagation on every
-          // pre-step (MULTIPLAYER_SYNCH.md §B.9), so force it back to false.
+          // pre-step (docs/multiplayer/MULTIPLAYER_SYNCH.md §B.9), so force it back to false.
           body.disablePreStep = false;
         } else {
           body.disablePreStep = true;
@@ -861,7 +861,7 @@ export class CollectiblesManager {
         // DYNAMIC bodies so the initial simulation is not disturbed by mesh
         // writes. When we flip to ANIMATED (peer replica), the non-owner apply
         // path writes mesh.position / rotationQuaternion directly (see
-        // MULTIPLAYER_SYNCH.md §B.9) and relies on Havok's pre-step to copy
+        // docs/multiplayer/MULTIPLAYER_SYNCH.md §B.9) and relies on Havok's pre-step to copy
         // mesh → body before each physics tick. Force disablePreStep=false
         // here or the mesh writes are silently overridden by the body pose
         // on the next post-step.
@@ -880,7 +880,7 @@ export class CollectiblesManager {
    * Mirrors the cleanup half of `collectItem` (dispose body, disable mesh, mark collected)
    * but deliberately skips credits, inventory, effects, and sounds.
    *
-   * Callers that need the feedback parity required by MULTIPLAYER_SYNCH.md §6.2 rule 1
+   * Callers that need the feedback parity required by docs/multiplayer/MULTIPLAYER_SYNCH.md §6.2 rule 1
    * ("Remote-collect feedback parity") MUST use {@link applyRemoteCollectedWithFeedback}
    * instead. This silent variant is reserved for reconciliation cases where the mesh is
    * already gone at call time (e.g. the `isCollected:true` branch of an `updates[]` row
@@ -920,7 +920,7 @@ export class CollectiblesManager {
   }
 
   /**
-   * Remote-driven collection WITH feedback parity (MULTIPLAYER_SYNCH.md §6.2 rule 1
+   * Remote-driven collection WITH feedback parity (docs/multiplayer/MULTIPLAYER_SYNCH.md §6.2 rule 1
    * "Remote-collect feedback parity"). Captures the mesh's world position BEFORE
    * cleanup, then plays the same particle burst and a distance-attenuated
    * ("spatialized") collect sound that the local collector plays, then invokes the

@@ -19,7 +19,7 @@
  * This module is bundled into `playground.json` and executed inside the Babylon
  * playground's blob-URL ESM loader. Use STATIC imports only — dynamic relative
  * imports are rewritten into unquoted bare tokens that V8 rejects with
- * `SyntaxError: Unexpected token ','`. See `PLAYGROUND.md`
+ * `SyntaxError: Unexpected token ','`. See `docs/development/PLAYGROUND.md`
  * ("Static imports only, no dynamic relative `import()`") for the full
  * rationale. The `scripts/check-playground-export.mjs` smoke test fails the
  * build if a dynamic relative import slips back in.
@@ -514,7 +514,7 @@ async function determineMultiplayerUrl(): Promise<string> {
       `Failed to connect to multiplayer server "${productionServer}" from the Babylon playground. ` +
         `If DevTools shows CORS with no Access-Control-Allow-Origin, the host is often down ` +
         `(Render x-render-routing: no-server) — redeploy and leave MULTIPLAYER_CORS_ALLOW_ORIGIN unset ` +
-        `(see RENDER_DEPLOYMENT.md). Or steer the class with #mp=your-host on the playground URL.`
+        `(see docs/deployment/RENDER_DEPLOYMENT.md). Or steer the class with #mp=your-host on the playground URL.`
     );
   }
 
@@ -595,7 +595,7 @@ async function attemptServerConnection(server: string, timeoutMs: number): Promi
     console.log(
       `[Datastar] Server at ${server} unavailable (${errorMsg}). ` +
         `If this looks like CORS, confirm the host is deployed and MULTIPLAYER_CORS_ALLOW_ORIGIN is unset ` +
-        `(echo Origin) — see RENDER_DEPLOYMENT.md / MULTIPLAYER.md.`
+        `(echo Origin) — see docs/deployment/RENDER_DEPLOYMENT.md / docs/multiplayer/MULTIPLAYER.md.`
     );
   } finally {
     clearTimeout(warmingUpTimer);
