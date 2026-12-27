@@ -2,7 +2,7 @@
 
 This guide walks through a concrete content change in [`src/client/config/assets.ts`](../../src/client/config/assets.ts) and the standard way to propagate that work to **`main`** and deployment branches using a **feature branch** and a **`feature/**` tag**.
 
-**Fork:** Pushing a tag to **your fork** opens sync PRs on **your fork**. Complete **[FORK_GITHUB_SETUP.md](../deployment/FORK_GITHUB_SETUP.md)** first so Pages and Actions match upstream.
+**Fork:** Pushing a tag to **your fork** opens sync PRs on **your fork**. Complete the **[New Maintainer Wizard](../deployment/NEW_MAINTAINER_WIZARD.md)** and **[FORK_GITHUB_SETUP.md](../deployment/FORK_GITHUB_SETUP.md)** first so Pages and Actions match upstream.
 
 ## Purpose
 
@@ -55,6 +55,18 @@ npm run dev
 ```
 
 Open the game, switch to the **Monochrome** environment (in-game settings / UI), and confirm the Rainbow Bright mesh appears and collects as expected.
+
+## Preferred release path
+
+After local verification, release from the feature branch with the orchestrator. Preview the locked plan first:
+
+    npm run release:feature -- --deployment-branches main=main,gh=gh-deploy,netlify=netlify-deployment,render=render-deploy --dry-run
+
+Use only the roles configured for your fork. The branch pairs must match `.github/deployment-targets.json` exactly. When the plan is correct, run the same command without `--dry-run`.
+
+The orchestrator runs preflight, publishes the source branch and release tag, drives the sync pull requests, waits for configured deploy workflows and providers, and verifies the deployed `version.json` markers. The release lock is held through failures: rerun the same command to resume the same release, and use `--unlock` only for an abandoned lock.
+
+The manual feature tag flow below describes the sync workflow the orchestrator drives. It remains available when you need to dispatch that sync directly.
 
 ## Branch workflow
 
@@ -125,6 +137,7 @@ In the GitHub UI: **Actions** → **Sync feature ref to main and deployment bran
 
 ## Related docs
 
+- **[NEW_MAINTAINER_WIZARD.md](../deployment/NEW_MAINTAINER_WIZARD.md)**: Guided fork onboarding, deployment-target config, checkpoints, and resume
 - **[FORK_GITHUB_SETUP.md](../deployment/FORK_GITHUB_SETUP.md)** — One-time GitHub settings for forks
 - **[GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](../deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)** — Pages deploy and multiplayer
 - **[CONTRIBUTING.md](../../CONTRIBUTING.md)** — Local setup and PR expectations
