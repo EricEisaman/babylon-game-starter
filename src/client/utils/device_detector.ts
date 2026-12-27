@@ -47,7 +47,7 @@ export class DeviceDetector {
   public static isIPad(): boolean {
     return (
       /iPad/i.test(navigator.userAgent) ||
-      // eslint-disable-next-line @typescript-eslint/no-deprecated -- iPad heuristic; see STYLE.md
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- iPad heuristic; see docs/development/STYLE.md
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 0)
     );
   }

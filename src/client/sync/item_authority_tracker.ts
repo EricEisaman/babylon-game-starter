@@ -2,7 +2,7 @@
 // ITEM AUTHORITY TRACKER — mirror of server's itemOwners map for this client
 // ============================================================================
 //
-// Consumes `item-authority-changed` SSE signals (MULTIPLAYER_SYNCH.md §6.8) to maintain a
+// Consumes `item-authority-changed` SSE signals (docs/multiplayer/MULTIPLAYER_SYNCH.md §6.8) to maintain a
 // `Map<instanceId, ownerClientId | null>`. Emits local change callbacks so the bootstrap can
 // flip physics motion types per-item (dynamic for self-owned, kinematic for peer-owned).
 //
@@ -30,7 +30,7 @@ export class ItemAuthorityTracker {
    * SSE-open replay from `pushAuthoritySnapshotToSession` landing on the wire, or via
    * the bootstrap `item-state-update` that follows env-entry). Used by
    * {@link multiplayer_bootstrap} to gate publish-side fallbacks — see
-   * MULTIPLAYER_SYNCH.md §4.8 *No-authority-means-non-owner*: a client MUST NOT assume
+   * docs/multiplayer/MULTIPLAYER_SYNCH.md §4.8 *No-authority-means-non-owner*: a client MUST NOT assume
    * ambient self-ownership (including the "unowned + base-synchronizer" publish fallback)
    * until it has applied at least one authority signal for the env in question.
    */
@@ -66,7 +66,7 @@ export class ItemAuthorityTracker {
 
   /**
    * Resolves whether `instanceId` is currently under the local client's authority, using
-   * the full three-tier resolution described in MULTIPLAYER_SYNCH.md §4 (explicit owner →
+   * the full three-tier resolution described in docs/multiplayer/MULTIPLAYER_SYNCH.md §4 (explicit owner →
    * env-authority → nobody):
    *
    * 1. If `itemOwners[instanceId]` names self → `true` (§4.7 explicit claim).
@@ -74,7 +74,7 @@ export class ItemAuthorityTracker {
    *    (§4.8 env-authority: self drives all unclaimed items in this env).
    * 3. Otherwise → `false`.
    *
-   * **Invariant (MULTIPLAYER_SYNCH.md §4.8 *No-authority-means-non-owner*).** In the
+   * **Invariant (docs/multiplayer/MULTIPLAYER_SYNCH.md §4.8 *No-authority-means-non-owner*).** In the
    * absence of any applied authority signal for the item's environment, both the explicit
    * owner lookup (tier 1) and the env-authority lookup (tier 2) return falsy, so the
    * result is `false`. This correctly seeds newcomers into ANIMATED-default and prevents
@@ -132,7 +132,7 @@ export class ItemAuthorityTracker {
   /**
    * Records that an authority snapshot has been applied for `envName`. Called by the
    * bootstrap after `mp.join()` resolves and the server's `pushAuthoritySnapshotToSession`
-   * replay has had a chance to land (see MULTIPLAYER_SYNCH.md §4.5 SSE-open ordering).
+   * replay has had a chance to land (see docs/multiplayer/MULTIPLAYER_SYNCH.md §4.5 SSE-open ordering).
    * Also called on receipt of the first `item-state-update` for `envName` after env-entry
    * (§5.2.2 rule 4 AOI-enter bootstrap).
    */

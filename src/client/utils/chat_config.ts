@@ -38,7 +38,7 @@ const DEFAULT_CHAT: ResolvedChatConfig = {
   allowedUsers: []
 };
 
-/** Hosts where Netlify/Pages edge proxies break chunked SSE (see CHAT.md). */
+/** Hosts where Netlify/Pages edge proxies break chunked SSE (see docs/features/CHAT.md). */
 function needsDirectStreamUpstream(hostname: string): boolean {
   return hostname.endsWith('.netlify.app') || hostname.endsWith('.github.io');
 }

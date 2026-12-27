@@ -2,7 +2,7 @@
 // PROXIMITY CLAIM OBSERVER — fires item authority claims before collision
 // ============================================================================
 //
-// Drives the per-item authority model (MULTIPLAYER_SYNCH.md §4.7) on the client side:
+// Drives the per-item authority model (docs/multiplayer/MULTIPLAYER_SYNCH.md §4.7) on the client side:
 //   - When the local character enters a `claimRadiusMeters` bubble around a dynamic
 //     item, the observer PATCHes `/item-authority-claim` so the body is already owned
 //     (and can be flipped to DYNAMIC) by the time the capsule touches the item.

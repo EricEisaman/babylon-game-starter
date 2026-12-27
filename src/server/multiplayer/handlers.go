@@ -218,7 +218,7 @@ func (ms *MultiplayerServer) handleCharacterStateUpdate(w http.ResponseWriter, r
 }
 
 // Invariants P (pose-only wire) and E (no Euler anywhere on item paths) —
-// see MULTIPLAYER_SYNCH.md §5.2. Every `ItemInstanceState` row carries exactly two
+// see docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2. Every `ItemInstanceState` row carries exactly two
 // transform fields: `pos` (JSON array of length 3) and `rot` (JSON array of length
 // 4; unit quaternion [x,y,z,w]). Legacy fields (`matrix`, `position`, `rotation`,
 // `velocity`) are rejected/stripped.
@@ -226,7 +226,7 @@ const itemPosLen = 3
 const itemRotLen = 4
 
 // itemPosEpsilon is the per-component tolerance (meters) for the pos field used by
-// the dirty filter (MULTIPLAYER_SYNCH.md §5.2.1).
+// the dirty filter (docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2.1).
 //
 // Value rationale: the threshold MUST exceed the Havok idle-jitter amplitude of a
 // settled body on the owner client. Empirically, ~5 mm is comfortably above Havok's
@@ -305,7 +305,7 @@ func isRotDirty(a, b []float64) bool {
 }
 
 // isDirtyRow compares an accepted item row against the cached transform to decide whether
-// the row carries new information worth broadcasting (MULTIPLAYER_SYNCH.md §5.2.1).
+// the row carries new information worth broadcasting (docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2.1).
 //
 // A row is DIRTY when any of the following hold:
 //   - No cache entry exists (first accepted row for this instanceId).
@@ -381,7 +381,7 @@ func (ms *MultiplayerServer) updateTransformCache(
 }
 
 // handleItemStateUpdate processes item state updates under the hybrid authority model
-// (MULTIPLAYER_SYNCH.md §5.2 / §7.5). Rows are filtered per-instance against the server's
+// (docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2 / §7.5). Rows are filtered per-instance against the server's
 // itemOwners and envAuthority maps:
 //
 //   - Explicit owner row (itemOwners[iid] exists, sender == owner): accept, refresh LastUpdatedAt.
@@ -985,7 +985,7 @@ type EnvSwitchRequest struct {
 
 // EnvSwitchResponse echoes the new env and the current env-authority for it. The client
 // uses `envAuthority[newEnv]` to optimistically update its ItemAuthorityTracker before the
-// SSE echo of `env-item-authority-changed` arrives (MULTIPLAYER_SYNCH.md §4.8).
+// SSE echo of `env-item-authority-changed` arrives (docs/multiplayer/MULTIPLAYER_SYNCH.md §4.8).
 type EnvSwitchResponse struct {
 	OK              bool              `json:"ok"`
 	EnvAuthority    map[string]string `json:"envAuthority"`
@@ -999,7 +999,7 @@ type EnvSwitchResponse struct {
 // new env → no env-item-authority-changed broadcast → all clients stuck in
 // ANIMATED-default-with-no-publisher, presents simulate independently per client).
 //
-// Flow (MULTIPLAYER_SYNCH.md §4.8 env-authority lifecycle):
+// Flow (docs/multiplayer/MULTIPLAYER_SYNCH.md §4.8 env-authority lifecycle):
 //
 //  1. Remove clientID from envClientOrder[oldEnv]. If it was envAuthority[oldEnv], promote
 //     the FIFO head (if any) or clear envAuthority[oldEnv] outright.
