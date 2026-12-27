@@ -24,9 +24,10 @@ Categorized index of the project documentation. Root entry points are
 
 ## Deployment
 
+- **[NEW_MAINTAINER_WIZARD.md](deployment/NEW_MAINTAINER_WIZARD.md)**: Fork onboarding wizard, deployment-target config, manual checkpoints, resume, check, and probe
 - **[src/deployment/DEPLOYMENT.md](../src/deployment/DEPLOYMENT.md)**: Settings-driven deploy, Docker, host artifacts
-- **[FORK_GITHUB_SETUP.md](deployment/FORK_GITHUB_SETUP.md)**: One-time 【entity-GitHub¦canonical_name=GitHub】 settings after you fork (Pages, Actions, `gh-deploy`)
-- **[GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)**: Static 【entity-GitHub¦canonical_name=GitHub】 Pages deployment and multiplayer configuration
+- **[FORK_GITHUB_SETUP.md](deployment/FORK_GITHUB_SETUP.md)**: One-time GitHub settings after you fork (Pages, Actions, `gh-deploy`)
+- **[GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)**: Static GitHub Pages deployment and multiplayer configuration
 - **[NETLIFY_STATIC_SITE_DEPLOYMENT.md](deployment/NETLIFY_STATIC_SITE_DEPLOYMENT.md)**: Static Netlify deployment and multiplayer configuration
 - **[RENDER_DEPLOYMENT.md](deployment/RENDER_DEPLOYMENT.md)**: Production deploy on Render.com
 
@@ -47,7 +48,7 @@ Categorized index of the project documentation. Root entry points are
 - **[domain.md](agents/domain.md)**: How the engineering skills should consume domain documentation
 - **[GLOSSARY.md](../GLOSSARY.md)**: Project language for world, multiplayer, and delivery terms
 - **[adr/0001-categorized-documentation-layout.md](adr/0001-categorized-documentation-layout.md)**: Why docs live in category folders
-- **[issue-tracker.md](agents/issue-tracker.md)**: 【entity-GitHub¦canonical_name=GitHub】 issues and specs, `gh` CLI operations
+- **[issue-tracker.md](agents/issue-tracker.md)**: GitHub issues and specs, `gh` CLI operations
 - **[triage-labels.md](agents/triage-labels.md)**: Canonical triage roles mapped to this repo's label strings
 
 ## Archive

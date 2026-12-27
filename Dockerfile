@@ -1,5 +1,9 @@
 FROM node:22-alpine AS builder
 
+RUN apk add --no-cache git
+ARG RENDER_GIT_COMMIT
+ENV RENDER_GIT_COMMIT=$RENDER_GIT_COMMIT
+
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
