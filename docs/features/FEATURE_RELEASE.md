@@ -115,7 +115,7 @@ The workflow runs **four** matrix jobs in parallel (one target each):
 
 Before pushing the tag, run **`npm run predeploy`** in the Codespace. It is the local pre-deploy gate: workflow action pins and Node version, docs links, Playground export, typecheck, lint, and format. Do not tag on a red gate.
 
-Merge the PRs after the sync workflow succeeds. There is no **Typecheck** pull request run by design: each sync job already ran export, typecheck, lint, and format on the merged sync tree, and **`npm run predeploy`** gated the feature tip locally. Bot sync PR runs queue behind merges or require approval when workflow files change, so do not re-add a `pull_request` trigger. For **GitHub Pages**, merge into **`gh-deploy`** so a **push** (or **Deploy GitHub Pages** from **`gh-deploy`**) publishes the site. Merge the **`main`** PR when you want the default branch updated without a manual fast-forward.
+Merge the PRs after the sync workflow succeeds. There is no **Typecheck** pull request run by design: each sync job already ran export, typecheck, lint, and format on the merged sync tree, and **`npm run predeploy`** gated the feature tip locally. Bot sync PR runs queue behind merges or require approval when workflow files change, so do not re-add a `pull_request` trigger. Workflow files are canonical from the feature ref: a sync merge conflict limited to `.github/workflows/` auto-resolves to the feature version, and any other conflict still fails that job for manual resolution. For **GitHub Pages**, merge into **`gh-deploy`** so a **push** (or **Deploy GitHub Pages** from **`gh-deploy`**) publishes the site. Merge the **`main`** PR when you want the default branch updated without a manual fast-forward.
 
 ## Manual dispatch (without a new tag)
 

@@ -79,6 +79,11 @@ requireText("typecheck.yml", [
 requireText("sync-feature-tag-to-deploy-branches.yml", [
   "tags:",
   "feature/**",
+  "resolve_canonical_workflow_conflicts",
+  "merge_source_ref",
+  ".github/workflows/*.yml",
+  "git checkout --theirs",
+  "Auto-resolved canonical workflow conflict",
   "npm run export:playground",
   "npm run typecheck",
   "npm run lint",

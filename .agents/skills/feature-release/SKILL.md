@@ -28,6 +28,6 @@ Normative docs: `docs/features/FEATURE_RELEASE.md` and the feature tag section o
 ## Rules
 
 - Deployment branch sync PRs restore branch-owned deployment settings files. The `main` PR does not strip them. Do not use a feature tag to change a deployment branch host or type settings.
-- Merge conflicts outside the preserved settings files fail the affected matrix job and are resolved manually, not by force-pushing sync branches by hand.
+- Workflow files are canonical from the feature ref on every branch. A sync merge conflict limited to `.github/workflows/` auto-resolves to the feature version. Any other conflict outside the preserved settings files fails the affected matrix job and is resolved manually, not by force-pushing sync branches by hand.
 - A manual PR into `main` is optional early review only. The sync workflow opens its own `sync/main/...` PR; do not merge both paths for the same commit.
 - Manual dispatch alternative: Actions, Sync feature ref to main and deployment branches, Run workflow, with `feature_ref` set to a branch, tag, or SHA.
