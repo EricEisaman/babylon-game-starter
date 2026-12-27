@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "targets": {
+    "main": {
+      "branch": "main"
+    },
+    "gh": {
+      "branch": "gh-deploy",
+      "urls": [
+        "https://ericeisaman.github.io/babylon-game-starter/"
+      ],
+      "deployWorkflow": "deploy-github-pages.yml"
+    },
+    "netlify": {
+      "branch": "netlify-deployment",
+      "urls": [
+        "https://babylon-game-starter.netlify.app/"
+      ]
+    },
+    "render": {
+      "branch": "render-deploy",
+      "urls": [
+        "https://babylon-game-starter.onrender.com/"
+      ]
+    }
+  }
+}

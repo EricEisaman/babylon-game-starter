@@ -31,7 +31,12 @@
     "docs:refs": "node scripts/docs.mjs refs",
     "docs:move": "node scripts/docs.mjs move",
     "check:workflows": "node scripts/check-workflows.mjs",
-    "predeploy": "npm run check:workflows && npm run docs:links && npm run export:playground && npm run typecheck && npm run lint && npm run format:check"
+    "predeploy": "npm run check:workflows && npm run docs:links && npm run export:playground && npm run typecheck && npm run lint && npm run format:check",
+    "release:feature": "node scripts/release-feature.mjs",
+    "setup:maintainer": "node scripts/setup-maintainer.mjs",
+    "test:release": "node scripts/release-feature/test-runner.mjs",
+    "test:release:coverage": "node scripts/release-feature/test-runner.mjs --coverage",
+    "hooks:install": "git config core.hooksPath .githooks"
   },
   "dependencies": {
     "@babylonjs/core": "^9.18.0",
