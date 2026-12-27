@@ -85,7 +85,7 @@ func buildCompressionMiddleware() func(http.Handler) http.Handler {
 }
 ```
 
-Wiring in [`src/server/multiplayer/main.go`](src/server/multiplayer/main.go):
+Wiring in [`src/server/multiplayer/main.go`](../../src/server/multiplayer/main.go):
 
 ```go
 compress := buildCompressionMiddleware()
@@ -100,7 +100,7 @@ Key correctness constraints (enforced by library; cited here for reviewers):
 
 #### Dev-proxy interaction
 
-[vite.config.ts](vite.config.ts) configures the multiplayer route through Vite's built-in proxy. Vite's proxy does **not** decode `Content-Encoding` by default — `br` passes through untouched to the browser, and the browser's `EventSource` decodes it natively. No changes to the Vite config are required.
+[vite.config.ts](../../vite.config.ts) configures the multiplayer route through Vite's built-in proxy. Vite's proxy does **not** decode `Content-Encoding` by default — `br` passes through untouched to the browser, and the browser's `EventSource` decodes it natively. No changes to the Vite config are required.
 
 If a custom proxy (nginx, Traefik, a CDN, etc.) sits between the multiplayer backend and the browser, verify:
 
@@ -1039,7 +1039,7 @@ Freshness-matrix / receiver-contract scenarios:
 
 ### Production Testing
 
-Use `npm run build` and deploy backend following [DEPLOYMENT.md](src/deployment/DEPLOYMENT.md).
+Use `npm run build` and deploy backend following [DEPLOYMENT.md](../../src/deployment/DEPLOYMENT.md).
 
 ---
 

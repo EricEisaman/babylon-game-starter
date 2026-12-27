@@ -1,8 +1,8 @@
 # Documentation
 
 Categorized index of the project documentation. Root entry points are
-[README.md](../README.md), [CONTRIBUTING.md](../CONTRIBUTING.md), and
-[AGENTS.md](../AGENTS.md).
+[README.md](../README.md), [CONTRIBUTING.md](../CONTRIBUTING.md),
+[AGENTS.md](../AGENTS.md), and [GLOSSARY.md](../GLOSSARY.md).
 
 ## Guides
 
@@ -45,6 +45,8 @@ Categorized index of the project documentation. Root entry points are
 
 - **[AGENTS.md](../AGENTS.md)**: Agent skills, issue tracker, triage labels, domain docs
 - **[domain.md](agents/domain.md)**: How the engineering skills should consume domain documentation
+- **[GLOSSARY.md](../GLOSSARY.md)**: Project language for world, multiplayer, and delivery terms
+- **[adr/0001-categorized-documentation-layout.md](adr/0001-categorized-documentation-layout.md)**: Why docs live in category folders
 - **[issue-tracker.md](agents/issue-tracker.md)**: 【entity-GitHub¦canonical_name=GitHub】 issues and specs, `gh` CLI operations
 - **[triage-labels.md](agents/triage-labels.md)**: Canonical triage roles mapped to this repo's label strings
 

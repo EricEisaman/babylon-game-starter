@@ -1,7 +1,7 @@
 # Babylon Game Starter - Multiplayer Implementation Plan
 
 > [!NOTE]
-> **Historical plan.** This was the pre-implementation design doc; it contains `Next steps` lists and a few wrong paths (e.g. `multiplayer/character_sync.ts` — the actual location is [`src/client/sync/character_sync.ts`](../../src/client/sync/character_sync.ts)). The normative spec is now [`docs/multiplayer/MULTIPLAYER_SYNCH.md`](../multiplayer/MULTIPLAYER_SYNCH.md) and the onboarding guide is [`docs/multiplayer/MULTIPLAYER.md`](../multiplayer/MULTIPLAYER.md).
+> **Historical plan.** This was the pre-implementation design doc; it contains `Next steps` lists and a few wrong paths (e.g. `multiplayer/character_sync.ts` — the actual location is [`src/client/sync/`](../../src/client/sync/)). The normative spec is now [`docs/multiplayer/MULTIPLAYER_SYNCH.md`](../multiplayer/MULTIPLAYER_SYNCH.md) and the onboarding guide is [`docs/multiplayer/MULTIPLAYER.md`](../multiplayer/MULTIPLAYER.md).
 
 ## Overview
 

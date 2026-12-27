@@ -76,3 +76,7 @@ Only offer to create an ADR when all three are true:
 3. **The result of a real trade-off**: there were genuine alternatives and you picked one for specific reasons
 
 If any of the three is missing, skip the ADR. Use the format in [ADR-FORMAT.md](./ADR-FORMAT.md).
+
+### Verify links after editing
+
+In this repo, run `npm run docs:links` after editing `GLOSSARY.md` or an ADR. Layout and index rules live in the local `docs-maintenance` skill.
