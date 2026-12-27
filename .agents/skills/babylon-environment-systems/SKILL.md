@@ -1,9 +1,9 @@
 ---
-name: babylon-game-starter
+name: babylon-environment-systems
 description: Working rules for the Babylon game starter environment systems. Read before changing terrain, water, scatter, underwater, lighting, or state event code.
 ---
 
-# Babylon Game Starter Skill
+# Babylon Environment Systems
 
 ## Compute burden pattern (must)
 
@@ -55,15 +55,14 @@ description: Working rules for the Babylon game starter environment systems. Rea
 
 ## Working rules
 
-- Work only in GitHub Codespaces, branch `dec26`.
+- Work only in GitHub Codespaces.
 - One paste-ready command block at a time. Wait for output before
   advancing. A whole document is not one block.
 - Verify with the narrowest proving check after each step.
   Format, lint, typecheck at phase boundaries.
 - Preserve full files. No truncation. No unrelated edits.
-- Commit after every file change. One file, one commit, before
-  touching the next file. Message names what changed and why.
-  Never batch files into one commit.
+- Commit at verified checkpoints. Message names what changed
+  and why. Keep unrelated changes in separate commits.
 - Raw GitHub links are required for fetched assets and code.
   Blob links fail. Use raw.githubusercontent.com URLs.
 - Do not expect PIL in Codespaces. For image decoding, check for
