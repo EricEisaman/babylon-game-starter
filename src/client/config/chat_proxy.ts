@@ -4,7 +4,7 @@
 //
 // Vite builds may override the direct upstream via import.meta.env.VITE_CHAT_UPSTREAM_URL.
 // The Babylon playground has no Vite define injection — defaults apply and hosts
-// without a /chat-api reverse proxy use direct Chat Slayer (see CHAT.md).
+// without a /chat-api reverse proxy use direct Chat Slayer (see docs/features/CHAT.md).
 
 /** Browser path prefix when the deploy host provides a same-origin reverse proxy. */
 export const CHAT_PROXY_PREFIX = '/chat-api';

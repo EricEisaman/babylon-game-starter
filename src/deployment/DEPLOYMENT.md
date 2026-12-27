@@ -157,7 +157,7 @@ flowchart TD
 
 ## Chat proxy (Chat Slayer)
 
-When chat is enabled with `"serviceUrl": "/chat-api"` in [`chat/config.json`](../../src/client/public/chat/config.json), the browser calls a **same-origin path**; each host materializes a reverse proxy to Chat Slayer. Player-facing config and CORS are documented in [CHAT.md](../../CHAT.md).
+When chat is enabled with `"serviceUrl": "/chat-api"` in [`chat/config.json`](../../src/client/public/chat/config.json), the browser calls a **same-origin path**; each host materializes a reverse proxy to Chat Slayer. Player-facing config and CORS are documented in [CHAT.md](../../docs/features/CHAT.md).
 
 ### Three layers
 
@@ -206,7 +206,7 @@ Do **not** hand-edit nginx chat location blocks or Netlify redirect targets — 
 - **`base`** when `host` is `github.io` and `type` is `static`
 - **Dev proxy** map: `routePrefix` → `http://localhost:<localPort>` for services that define `localPort`
 - **Chat dev proxy** — `/chat-api` → resolved upstream when `chat.mode` is `same-origin-proxy`
-- **Social meta tags** — `static.publicUrl` (and branding `social.siteUrl` fallback) for absolute Open Graph / Twitter URLs in `index.html`; see [BRANDING.md — Social link previews](../../BRANDING.md#social-link-previews)
+- **Social meta tags** — `static.publicUrl` (and branding `social.siteUrl` fallback) for absolute Open Graph / Twitter URLs in `index.html`; see [BRANDING.md — Social link previews](../../docs/development/BRANDING.md#social-link-previews)
 
 ---
 
@@ -258,10 +258,10 @@ preserved settings files (on deployment targets) fail the affected matrix job an
 
 ### Static host quick notes
 
-- **github.io** — `host: github.io`, `type: static`, set `static.basePath`, optional `static.publicUrl` and `static.githubPages`, run `npm run deploy:prepare`, commit workflow. **Forks:** [FORK_GITHUB_SETUP.md](../../FORK_GITHUB_SETUP.md). **Pages:** [GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](../../GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md). **Social previews:** [BRANDING.md — Social link previews](../../BRANDING.md#social-link-previews).
-- **netlify** — `host: netlify`, `type: static`, prepare, commit `netlify.toml`. Include any backend services (e.g. the Go multiplayer server) in `services[]` with a `localPort` so the Vite dev proxy routes local API calls correctly. `localPort` is ignored by Netlify at deploy time — it only activates the dev proxy. Set `static.publicUrl` on **`netlify-deployment`** for link previews ([BRANDING.md](../../BRANDING.md#social-link-previews)).
+- **github.io** — `host: github.io`, `type: static`, set `static.basePath`, optional `static.publicUrl` and `static.githubPages`, run `npm run deploy:prepare`, commit workflow. **Forks:** [FORK_GITHUB_SETUP.md](../../docs/deployment/FORK_GITHUB_SETUP.md). **Pages:** [GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](../../docs/deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md). **Social previews:** [BRANDING.md — Social link previews](../../docs/development/BRANDING.md#social-link-previews).
+- **netlify** — `host: netlify`, `type: static`, prepare, commit `netlify.toml`. Include any backend services (e.g. the Go multiplayer server) in `services[]` with a `localPort` so the Vite dev proxy routes local API calls correctly. `localPort` is ignored by Netlify at deploy time — it only activates the dev proxy. Set `static.publicUrl` on **`netlify-deployment`** for link previews ([BRANDING.md](../../docs/development/BRANDING.md#social-link-previews)).
 - **render static** — `host: render.com`, `type: static`, prepare.
-- **render web-service** — set `static.publicUrl` on **`render-deploy`** when shipping the SPA from Render ([BRANDING.md](../../BRANDING.md#social-link-previews)).
+- **render web-service** — set `static.publicUrl` on **`render-deploy`** when shipping the SPA from Render ([BRANDING.md](../../docs/development/BRANDING.md#social-link-previews)).
 
 **Netlify + local multiplayer example** (`settings.mjs`):
 
