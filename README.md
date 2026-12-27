@@ -152,13 +152,15 @@ src/client/playground/playground.json   # Second copy for playground bundle
 vite.config.ts         # Reads deployment settings; dev proxy to local services
 eslint.config.js
 .agents/skills/        # 27 vendored and local agent skills
-docs/                  # Agent docs, archive, authoring, SynapticLab
+docs/                  # Categorized documentation (see docs/README.md)
 resources/             # Banner art and RESOURCES.md
 ```
 
 ---
 
 ## Documentation
+
+Categorized index: [docs/README.md](docs/README.md).
 
 - **[BRANDING.md](docs/development/BRANDING.md)** — Loading screen, favicon, PWA manifest, and [social link previews](docs/development/BRANDING.md#social-link-previews) via `public/branding/config.json` and `static.publicUrl`
 - **[docs/features/SYNAPTIC_LAB.md](docs/features/SYNAPTIC_LAB.md)** — `?sim=1`, SynapticLab gameplay, overlays, and playground testing
