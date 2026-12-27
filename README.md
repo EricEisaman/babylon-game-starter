@@ -30,7 +30,7 @@ Babylon Game Starter provides a complete, ready-to-run foundation for building i
 - **Optional state simulation** — SynapticLab demo with `?sim=1`, behavior-driven meter updates, and DOM overlays
 - **Physics-based movement** — Havok integration for character movement, jumping, and boost
 - **Environment system** — Switchable 3D worlds with music, particles, items, sky, overlays, optional fall-respawn hooks
-- **Gaussian-splat environments + click-to-move** — Optional splat worlds (e.g. Tropical Compound): visible `.ply` splat, dedicated `*.collision.glb` for Havok/picks (not the splat), prebaked Recast `.nav`, hybrid tap-to-walk beside WASD/jump/boost; see [MILESTONES.md](MILESTONES.md) and [USERS_GUIDE.md](docs/guides/USERS_GUIDE.md#environments)
+- **Gaussian-splat environments + click-to-move** — Optional splat worlds (e.g. Tropical Compound): visible `.ply` splat, dedicated `*.collision.glb` for Havok/picks (not the splat), prebaked Recast `.nav`, hybrid tap-to-walk beside WASD/jump/boost; see [MILESTONES.md](docs/project/MILESTONES.md) and [USERS_GUIDE.md](docs/guides/USERS_GUIDE.md#environments)
 - **Camera modes** — Per-environment third-person follow, top-down, or user-cyclable (`2` key / Settings "Camera View")
 - **Collectibles and inventory** — Pickup, credits, inventory, and temporary item effects
 - **Behavior system** — Proximity triggers, fall-out-of-world respawn, glow, `adjustCredits`, and environment `portal` actions
@@ -164,8 +164,8 @@ resources/             # Banner art and RESOURCES.md
 - **[docs/features/SYNAPTIC_LAB.md](docs/features/SYNAPTIC_LAB.md)** — `?sim=1`, SynapticLab gameplay, overlays, and playground testing
 - **[docs/guides/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md)** — Particle, NME, and overlay catalog authoring
 - **[USERS_GUIDE.md](docs/guides/USERS_GUIDE.md)** — Architecture, configuration, splat vs mesh environments, behaviors, fall respawn
-- **[MILESTONES.md](MILESTONES.md)** — Splat navmesh / click-to-move / NPC roadmap (Tropical Compound showcase)
-- **[PLAN.md](PLAN.md)** — Environment systems plan and implementation status
+- **[MILESTONES.md](docs/project/MILESTONES.md)** — Splat navmesh / click-to-move / NPC roadmap (Tropical Compound showcase)
+- **[PLAN.md](docs/project/PLAN.md)** — Environment systems plan and implementation status
 - **[MULTIPLAYER.md](MULTIPLAYER.md)** — Multiplayer onboarding, configuration, testing, and troubleshooting
 - **[MULTIPLAYER_SYNCH.md](MULTIPLAYER_SYNCH.md)** — Normative wire contract, authority rules, and item-sync spec
 - **[CHAT.md](docs/features/CHAT.md)** — Chat Slayer integration and configuration
@@ -245,13 +245,13 @@ Released **July 2026**. Minor version: splat-environment physics and local/playg
 
 #### Added
 
-- **Tropical Compound `*.collision.glb`** — splat-env `colliderMesh` points at the dedicated SplatWalk collision shell for Havok + click picks (Gaussian `.ply` visual unchanged). See [MILESTONES.md](MILESTONES.md) / [USERS_GUIDE.md](docs/guides/USERS_GUIDE.md#environments).
+- **Tropical Compound `*.collision.glb`** — splat-env `colliderMesh` points at the dedicated SplatWalk collision shell for Havok + click picks (Gaussian `.ply` visual unchanged). See [MILESTONES.md](docs/project/MILESTONES.md) / [USERS_GUIDE.md](docs/guides/USERS_GUIDE.md#environments).
 - **Reactive iPad + keyboard hybrid detection** — live `DeviceDetector` heuristics + key latch; Settings **Screen Controls** can appear when hybrid becomes true; HUD presets follow the same source of truth.
 
 #### Changed
 
 - **`npm run dev` multiplayer** — with `VITE_MULTIPLAYER_HOST` unset, the client probes `CONFIG.MULTIPLAYER.PRODUCTION_SERVER` first (no local Go required). Use `VITE_MULTIPLAYER_HOST=localhost:5000` for local fullstack.
-- **Splat vs mesh env docs** — [USERS_GUIDE.md](docs/guides/USERS_GUIDE.md) and [MILESTONES.md](MILESTONES.md) document the separate `loadSplatEnvironment` vs `setupEnvironmentPhysics` control flows.
+- **Splat vs mesh env docs** — [USERS_GUIDE.md](docs/guides/USERS_GUIDE.md) and [MILESTONES.md](docs/project/MILESTONES.md) document the separate `loadSplatEnvironment` vs `setupEnvironmentPhysics` control flows.
 
 #### Fixed
 

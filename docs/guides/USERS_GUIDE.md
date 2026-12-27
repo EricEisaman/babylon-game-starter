@@ -158,7 +158,7 @@ Each **Environment** in `assets.ts` may include `model`, `spawnPoint`, `spawnRot
 | `clickToMove` | `true` to enable hybrid tap-to-walk (requires `navmesh` + `colliderMesh`) |
 | `scale`, `navmeshOffsetY`, `floorMeshOffsetY` | Uniform scale + independent Y nudges for nav vs collider alignment |
 
-Splat, collider, and navmesh are authored in one untransformed left-handed space; the splat path skips GLB X-invert and lightmap. Do **not** put the collision GLB in `model` or omit `splat` — that would take the standard mesh physics path (wrong for a splat). See [MILESTONES.md](../../MILESTONES.md).
+Splat, collider, and navmesh are authored in one untransformed left-handed space; the splat path skips GLB X-invert and lightmap. Do **not** put the collision GLB in `model` or omit `splat` — that would take the standard mesh physics path (wrong for a splat). See [MILESTONES.md](../project/MILESTONES.md).
 
 **Showcase — Tropical Compound** (default env): `tropical_compound.ply` + `tropical_compound.collision.glb` + `tropical_compound.nav`, `clickToMove: true`, `cameraMode: 'cycle'`, `initialCameraView: 'topDown'`.
 

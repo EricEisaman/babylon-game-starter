@@ -2,7 +2,7 @@
 // packages/sigma-water-core/src/lib/lake/LakeForest.ts
 // Deviation: createLakeForest returns { meshes, dispose } instead of Mesh[] so the
 // starter lifecycle can remove the two scene.onBeforeRenderObservable observers
-// (gust time + grass strip culling) on environment switch (PLAN.md §13).
+// (gust time + grass strip culling) on environment switch (docs/project/PLAN.md §13).
 import {
   Material,
   Mesh,

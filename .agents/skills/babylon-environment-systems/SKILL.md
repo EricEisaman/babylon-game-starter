@@ -19,7 +19,7 @@ description: Working rules for the Babylon game starter environment systems. Rea
   No hidden fallback strategy runs instead.
 - Design flags so a performance monitor can adjust them later:
   degrade steps, restore steps, and visual loss rank belong to the
-  owning system. See PLAN.md performance monitoring section.
+  owning system. See docs/project/PLAN.md performance monitoring section.
 - Absent config section means the system does no work at all.
 
 ## System design
