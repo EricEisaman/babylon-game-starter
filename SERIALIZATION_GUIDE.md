@@ -3,7 +3,7 @@
 This document is the complete reference for serialization, deserialization, and mesh-transform application in the multiplayer client.
 
 > [!IMPORTANT]
-> **Item paths are pose-only.** Every `ItemInstanceState` row on the wire carries exactly two transform fields — `pos` (3 floats, world-space position) and `rot` (4 floats, unit quaternion `[x,y,z,w]`) — per Invariants P and E in [`MULTIPLAYER_SYNCH.md §5.2`](MULTIPLAYER_SYNCH.md#52-item-state). Owners sample via `sampleMeshPose(mesh)`; non-owners apply via `applyPoseToMesh(mesh, pose)`. There is no `matrix`, spelled-out `position`, Euler `rotation`, `velocity`, or `scale` field on item paths. The Euler / quaternion serializers described elsewhere in this doc are used by **character sync only**.
+> **Item paths are pose-only.** Every `ItemInstanceState` row on the wire carries exactly two transform fields, `pos` (3 floats, world-space position) and `rot` (4 floats, unit quaternion `[x,y,z,w]`), per Invariants P and E in [`MULTIPLAYER_SYNCH.md §5.2`](MULTIPLAYER_SYNCH.md#52-item-state). Owners sample via `sampleMeshPose(mesh)`; non-owners apply via `applyPoseToMesh(mesh, pose)`. There is no `matrix`, spelled-out `position`, Euler `rotation`, `velocity`, or `scale` field on item paths. Quaternion pose data is used by both character and item sync. Euler triples are authoring/local-control only and do not cross the wire.
 
 ## Contents
 
@@ -24,8 +24,8 @@ The multiplayer serialization system handles conversion between Babylon.js nativ
 - **Type Safety:** Full TypeScript type coverage
 - **Validation:** Multi-layer client + server validation
 - **Efficiency:** Minimal bandwidth (arrays instead of objects)
-- **Robustness:** Safe fallbacks for invalid data
-- **Interpolation:** Smooth movement with LERP and SLERP
+- **Robustness:** Receipt guards reject non-finite vectors, clamp coordinates, and normalize quaternions
+- **Direct apply:** Latest received pose is written to the mesh; current apply paths do not LERP/SLERP interpolate
 
 ### Key Files Involved
 
@@ -48,7 +48,7 @@ The multiplayer serialization system handles conversion between Babylon.js nativ
 
 **Native Type:** `BABYLON.Vector3`  
 **Serializable:** `Vector3Serializable = [number, number, number]`  
-**Network Size:** 3 numbers (24 bytes JSON)
+**Network Size:** 3 numbers (JSON text length varies with number formatting)
 
 ```typescript
 const pos = new BABYLON.Vector3(1.5, 2.3, -4.2);
@@ -58,14 +58,15 @@ const serialized = [pos.x, pos.y, pos.z];  // [1.5, 2.3, -4.2]
 const deserialized = new BABYLON.Vector3(serialized[0], serialized[1], serialized[2]);
 // BABYLON.Vector3 { x: 1.5, y: 2.3, z: -4.2 }
 
-// Server/client guards reject non-finite and out-of-bounds values before apply.
+// Receipt guards reject non-finite vectors and clamp components to ±5e6;
+// the server separately rejects vectors farther than 10000 units from origin.
 ```
 
 ### Quaternion: [x, y, z, w]
 
 **Native Type:** `BABYLON.Quaternion`  
 **Serializable:** `QuaternionSerializable = [number, number, number, number]`  
-**Network Size:** 4 numbers (32 bytes JSON)  
+**Network Size:** 4 numbers (JSON text length varies with number formatting)  
 **Convention:** [x, y, z, w] (not w, x, y, z)
 
 ```typescript
@@ -99,7 +100,7 @@ const localEuler = [rotation.x, rotation.y, rotation.z];  // [0.1, 1.5, -0.2]
 **Native Type:** `BABYLON.Color3`  
 **Serializable:** `ColorSerializable = [number, number, number]`  
 **Range:** [0, 1] per component  
-**Network Size:** 3 numbers (24 bytes JSON)
+**Network Size:** 3 numbers (JSON text length varies with number formatting)
 
 ```typescript
 const color = new BABYLON.Color3(1.0, 0.5, 0.2);
@@ -113,7 +114,7 @@ const serialized = [color.r, color.g, color.b];  // [1.0, 0.5, 0.2]
 **Native Type:** `BABYLON.Color4`  
 **Serializable:** `ColorSerializable = [number, number, number, number]`  
 **Range:** [0, 1] per component  
-**Network Size:** 4 numbers (32 bytes JSON)
+**Network Size:** 4 numbers (JSON text length varies with number formatting)
 
 ```typescript
 const color = new BABYLON.Color4(1.0, 0.5, 0.2, 0.8);
@@ -162,6 +163,8 @@ function sampleLocalState(clientId, ctrl, environmentName): CharacterState | nul
   "updates": [
     {
       "clientId": "client-1234567890-abc123",
+      "environmentName": "Forest",
+      "characterModelId": "example-character",
       "position": [10.5, 5.2, -15.3],
       "rotation": [0, 0.707, 0, 0.707],
       "velocity": [2.1, 0.0, -1.5],
@@ -169,7 +172,6 @@ function sampleLocalState(clientId, ctrl, environmentName): CharacterState | nul
       "animationFrame": 0.45,
       "isJumping": false,
       "isBoosting": false,
-      "boostType": null,
       "boostTimeRemaining": 0,
       "timestamp": 1713607420000
     }
@@ -179,8 +181,10 @@ function sampleLocalState(clientId, ctrl, environmentName): CharacterState | nul
 ```
 
 **Bandwidth:** ~300 bytes per character update  
-**Frequency:** 50-100ms throttle = 10-20 updates/second  
-**Expected BW:** 3-6 KB/s per character
+**Frequency:** `SYNC_INTERVAL_MS = 80` in `multiplayer_bootstrap.ts` (12.5 updates/second)  
+**Expected BW:** ~3.8 KB/s per character at that size
+
+**Item snapshots:** `ItemSync` throttle is 120 ms (at most ~8.3 publishes/second). `boostType` is optional and omitted from JSON when inactive because `deriveBoostType` returns `undefined`.
 
 ### Phase 3: Reception & Application
 
@@ -286,7 +290,7 @@ func validateColor(components []float64) bool {
 ### Timestamp Validation
 
 ```go
-// Checks: received timestamp is within 30 seconds of server time
+// Checks: timestamp age is in [0, 30000) ms; future timestamps are rejected
 func validateTimestamp(timestamp int64) bool {
   now := time.Now().UnixMilli()
   diff := now - timestamp
@@ -310,9 +314,11 @@ func validateTimestamp(timestamp int64) bool {
  * - Position (direct)
  * - Rotation (quaternion)
  * - Remote avatar visibility scoped by environment
+ * - Animation state token (selects the remote locomotion clip)
  * 
  * What doesn't get applied directly:
- * - Velocity (handled by physics controller)
+ * - Velocity (carried on the wire, not written to the mesh)
+ * - Animation frame (sampled and coerced, not used to seek the clip)
  */
 function applyRemotePeerState(
   scene: BABYLON.Scene,
@@ -349,13 +355,16 @@ After:  remoteMesh.position = [10.5, 5.2, -15.3], remoteMesh.rotationQuaternion 
  * `createCollectibleInstance` for GLB re-orientation) is the single
  * source of truth for scale.
  *
+ * Rows for locally owned DYNAMIC bodies are ignored and logged.
+ *
  * Collection status:
  * - isCollected: true  → mesh.isVisible = false, mesh.setEnabled(false)
  * - isCollected: false → mesh.isVisible = true, mesh.setEnabled(true)
  */
-static applyRemoteItemState(
+public static applyRemoteItemState(
   itemMesh: BABYLON.AbstractMesh,
-  state: ItemInstanceState
+  state: ItemInstanceState,
+  body?: BABYLON.PhysicsAggregate | null
 ): void {
   if (!itemMesh) return;
 
@@ -407,14 +416,10 @@ position.x = 0 / 0;  // NaN
 
 **Solution:**
 ```typescript
-// Validation in serialization
-function serializeSafeVector3(v: BABYLON.Vector3): Vector3Serializable {
-  if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || !Number.isFinite(v.z)) {
-    console.warn('Invalid vector:', v);
-    return [0, 0, 0];  // Safe fallback
-  }
-  return [v.x, v.y, v.z];
-}
+// Receipt guards in src/client/sync/multiplayer_wire_guards.ts reject
+// vectors with non-finite components and clamp each finite component
+// to ±5e6 (MAX_ABS_WORLD_COORD). Item pose sampling maps a non-finite
+// component to 0 in clampPoseComponent before the same clamp.
 
 // Server-side validation
 if (!validateVector3(x, y, z)) {
@@ -435,7 +440,9 @@ rotation = [Math.PI/2, angle, 0];  // Lock! X=90° causes gimbal lock
 
 **Solution:**
 ```typescript
-// Use quaternion interpolation for smooth rotations
+// Illustrative only: current apply paths write the latest pose directly
+// and do not interpolate. Quaternion SLERP avoids Euler discontinuities
+// if interpolation is added later.
 const from = yawRadiansToWireQuaternion(0.1);
 const to = yawRadiansToWireQuaternion(0.15);
 const interpolated = BABYLON.Quaternion.Slerp(
@@ -444,11 +451,6 @@ const interpolated = BABYLON.Quaternion.Slerp(
   0.5
 );
 
-// Detect problematic angles
-private hasGimbalLock(euler: Vector3Serializable): boolean {
-  return Math.abs(euler[0] - Math.PI/2) < 0.01 ||
-         Math.abs(euler[0] + Math.PI/2) < 0.01;
-}
 ```
 
 ### Issue 3: Out-of-Bounds Positions
@@ -465,15 +467,10 @@ position.x = 999999.123;
 
 **Solution:**
 ```typescript
-// Client-side clamping
-function clampWorldPosition(pos: Vector3Serializable, maxDist = 10000): Vector3Serializable {
-  const dist = Math.sqrt(pos[0]**2 + pos[1]**2 + pos[2]**2);
-  if (dist > maxDist) {
-    const scale = maxDist / dist;
-    return [pos[0] * scale, pos[1] * scale, pos[2] * scale];
-  }
-  return pos;
-}
+// Client receipt guards clamp each component to ±5e6
+// (MAX_ABS_WORLD_COORD in multiplayer_wire_guards.ts). That clamp is
+// far looser than the server bound below, so it does not guarantee
+// server acceptance.
 
 // Server-side rejection
 if !validateVector3(state.Position.X, state.Position.Y, state.Position.Z) {
@@ -496,13 +493,11 @@ q = slerp(q, other2, 0.5);     // length ≈ 0.997
 
 **Solution:**
 ```typescript
-// Normalize after deserialization
-function deserializeNormalizedQuaternion(q: QuaternionSerializable): BABYLON.Quaternion {
-  const normalized = normalizeQuaternion(q);
-  return new BABYLON.Quaternion(normalized[0], normalized[1], normalized[2], normalized[3]);
-}
+// deserializeQuaternion itself does not normalize. Receipt guards
+// normalize first with normalizeQuaternion(q), then deserialize.
+const quat = deserializeQuaternion(normalizeQuaternion(q));
 
-// Periodic renormalization
+// If a stored quaternion is kept across frames, renormalize when drift is detected:
 const lengthSq = storedQuat[0] ** 2 + storedQuat[1] ** 2 + storedQuat[2] ** 2 + storedQuat[3] ** 2;
 if (Math.abs(lengthSq - 1) >= 0.01) {
   storedQuat = normalizeQuaternion(storedQuat);
@@ -516,27 +511,16 @@ if (Math.abs(lengthSq - 1) >= 0.01) {
 **Cause:**
 ```javascript
 // Client sends animationFrame: 0.45
-// But remote doesn't have animation group reference
+// Remote clip is selected from animationState, but phase is not seeked
 ```
 
 **Solution:**
 ```typescript
-// Remote peer application writes transform state; animation state/frame are
-// carried on CharacterState for higher-level remote avatar handling.
-
-// Higher-level integration (TODO):
-multiplayerManager.on('character-state-update', (update) => {
-  for (const state of update.updates) {
-    // Find animation group for remote character
-    const animGroup = remoteCharacter.getAnimationGroup(state.animationState);
-    
-    // Seek to frame position
-    if (animGroup) {
-      animGroup.setWeightedSpeed(speed);
-      animGroup.goToFrame(state.animationFrame * animGroup.to);
-    }
-  }
-});
+// remote_peer_proxy.ts applies position, quaternion rotation, environment
+// visibility, and the animationState token (clip selection).
+// animationFrame is sampled by the sender and clamped to [0, 1] by the
+// receipt guard, but no current code uses it to seek the remote clip,
+// so clip phase can differ between clients.
 ```
 
 ---
@@ -547,22 +531,20 @@ multiplayerManager.on('character-state-update', (update) => {
 
 - [x] Vector3 serialization: `[x, y, z]`
 - [x] Quaternion serialization: `[x, y, z, w]`
-- [x] Quaternion rotation serialization: `[x, y, z, w]`
 - [x] Color3 serialization: `[r, g, b]`
 - [x] Color4 serialization: `[r, g, b, a]`
 - [x] CharacterState includes all fields
 - [x] ItemInstanceState includes all fields
-- [x] LightState includes all fields
-- [x] ParticleEffectState includes all fields
-- [x] SkyEffectState includes all fields
+- [x] LightState includes all fields (dormant channel)
+- [x] ParticleEffectState includes all fields (dormant channel)
+- [x] SkyEffectState includes all fields (dormant channel)
 
 ### Deserialization safety
 
-- [x] Vector3 deserialization with bounds check
-- [x] Quaternion deserialization with normalization
-- [x] Quaternion deserialization with normalization
+- [x] Vector3 receipt guard: non-finite rejected, components clamped to ±5e6; server distance bound 10000
+- [x] Quaternion normalization in receipt guards before deserialization
 - [x] Color deserialization with component validation
-- [x] Timestamp validation (within 30s)
+- [x] Timestamp validation on server: age in [0, 30000) ms, future rejected
 - [x] Animation state validation
 - [x] Boost type validation
 
@@ -573,26 +555,26 @@ multiplayerManager.on('character-state-update', (update) => {
 - [x] Item position application
 - [x] Item rotation application
 - [x] Item collection status application
-- [x] Light intensity application
-- [x] Light color application
-- [x] Light position/direction application
-- [x] Light type-specific properties applied
+- [ ] Light intensity application (dormant channel, not wired)
+- [ ] Light color application (dormant channel, not wired)
+- [ ] Light position/direction application (dormant channel, not wired)
+- [ ] Light type-specific properties applied (dormant channel, not wired)
 
 ### Error handling
 
-- [x] Try-catch around all mesh assignments
-- [x] Validation before network transmission
+- [x] Try-catch around item collection visibility changes
+- [x] Item pose components clamped during sampling; character state is not bounds-clamped before send
 - [x] Server-side validation with error responses
 - [x] Logging for failed applications
-- [x] Safe fallbacks for invalid data
+- [x] Invalid vectors rejected by receipt guards; item pose sampling maps non-finite components to 0
 
 ### Validation layers
 
-**Client-Side (Pre-Network):**
-- [x] Finite-number checks before writing local state
-- [x] Bounds checks in wire guards and server validation
-- [x] Color component range checks for dormant color channels
-- [x] Quaternion normalization through `normalizeQuaternion()`
+**Client-Side (Sampling and Receipt):**
+- [x] Item pose sampling clamps components to ±5e6 and maps non-finite components to 0
+- [x] Receipt guards reject non-finite vectors, clamp coordinates to ±5e6, and clamp `animationFrame` to [0, 1]
+- [x] Dormant color channels have no client sampler wired
+- [x] Quaternion normalization in receipt guards through `normalizeQuaternion()`
 
 **Server-Side (Post-Network):**
 - [x] `validateVector3()` - Finite + bounds
@@ -606,8 +588,8 @@ multiplayerManager.on('character-state-update', (update) => {
 
 ### Performance optimization
 
-- [x] Throttled state sampling (50-100ms)
-- [x] Significant change detection (position, rotation, animation)
+- [x] Throttled publishing (character 80 ms, item snapshots 120 ms)
+- [ ] Significant change detection: not implemented; character state is sampled each 80 ms window and the item snapshot is resent each 120 ms window
 - [x] Bulk update messages (not per-entity)
 - [x] Array serialization (minimal JSON overhead)
 - [x] Direct mesh assignment (no intermediate objects)
@@ -640,7 +622,7 @@ Multiplayer integration is wired in [`src/client/managers/multiplayer_bootstrap.
 For issues with serialization or deserialization:
 
 1. Check server logs for validation failures ([`src/server/multiplayer/utils.go`](src/server/multiplayer/utils.go)).
-2. Check the browser console for application failures — the `[ItemSync]`, `[RemotePeerProxy]`, and multiplayer manager prefixes are the relevant ones.
-3. Confirm timestamps are within 30 seconds of server time; the server rejects older payloads.
-4. Confirm rotations are in **radians**, not degrees.
-5. Confirm item payloads carry `{ pos, rot }` only — no `matrix`, `rotation` (Euler), `velocity`, or `scale` on the item wire (Invariant P).
+2. Check the browser console for application failures: the `[ItemSync]`, `[RemotePeerProxy]`, and multiplayer manager prefixes are the relevant ones.
+3. Confirm timestamps are not in the future and are less than 30 seconds old; the server rejects both future and older payloads.
+4. Confirm wire rotations are quaternions `[x, y, z, w]`. Euler radians appear only in authoring/local control.
+5. Confirm item payloads carry exactly two transform fields, `pos` and `rot`, with no `matrix`, `rotation` (Euler), `velocity`, or `scale` on the item wire (Invariant P).

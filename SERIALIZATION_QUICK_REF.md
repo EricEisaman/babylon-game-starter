@@ -4,7 +4,7 @@
 > For the full reference (pipeline diagrams, server-side validation rules, rationale), see [`SERIALIZATION_GUIDE.md`](SERIALIZATION_GUIDE.md). This page is a cheat-sheet for the common import + call patterns.
 
 > [!IMPORTANT]
-> **Item paths are pose-only.** Per Invariants P and E in [`MULTIPLAYER_SYNCH.md §5.2`](MULTIPLAYER_SYNCH.md#52-item-state), every `ItemInstanceState` row carries exactly `pos: readonly [number, number, number]` (world-space position) and `rot: readonly [number, number, number, number]` (unit quaternion `[x,y,z,w]`). No `matrix`, no Euler `rotation`, no `velocity`, and no `scale` on item paths. Item sync uses `sampleMeshPose` and `applyPoseToMesh` in [`src/client/utils/multiplayer_serialization.ts`](src/client/utils/multiplayer_serialization.ts).
+> **Item paths are pose-only.** Per Invariants P and E in [`MULTIPLAYER_SYNCH.md §5.2`](MULTIPLAYER_SYNCH.md#52-item-state), every `ItemInstanceState` row carries exactly two transform fields, `pos: readonly [number, number, number]` (world-space position) and `rot: readonly [number, number, number, number]` (unit quaternion `[x,y,z,w]`). No `matrix`, no Euler `rotation`, no `velocity`, and no `scale` on item paths. Item sync uses `sampleMeshPose` and `applyPoseToMesh` in [`src/client/utils/multiplayer_serialization.ts`](src/client/utils/multiplayer_serialization.ts).
 
 ## Contents
 
@@ -28,6 +28,12 @@ const state = {
   position: [mesh.position.x, mesh.position.y, mesh.position.z],
   rotation: yawRadiansToWireQuaternion(characterController.getFacingYawRadians()),
   velocity: [velocity.x, velocity.y, velocity.z],
+  animationState: 'idle', // idle | walk | run | jump | fall
+  animationFrame: 0, // normalized clip phase in [0, 1]
+  isJumping: false,
+  isBoosting: false,
+  // boostType is optional; omit it when no boost is active.
+  boostTimeRemaining: 0,
   timestamp: Date.now(),
 };
 ```
@@ -58,12 +64,12 @@ wire it through `multiplayer_bootstrap.ts` before treating them as active paths.
 
 | Type | Format | Example | Used by |
 |------|--------|---------|---------|
-| Vector3 | `[x, y, z]` | `[10.5, 5.2, -15.3]` | characters, effects, lights |
-| Quaternion | `[x, y, z, w]` | `[0.1, 0.2, 0.3, 0.92]` | characters |
-| Euler (radians) | `[x, y, z]` | `[0.1, 1.5, -0.2]` | characters (legacy; avoid on any new path) |
+| Vector3 | `[x, y, z]` | `[10.5, 5.2, -15.3]` | characters, items (`pos`), dormant effects/lights |
+| Quaternion | `[x, y, z, w]` | `[0.1, 0.2, 0.3, 0.92]` | characters, items (`rot`) |
+| Euler (radians) | `[x, y, z]` | `[0.1, 1.5, -0.2]` | authoring/local control only; not on the wire |
 | Item pose | `{ pos: [x,y,z], rot: [x,y,z,w] }` | `{ pos: [10.5, 5.2, -15.3], rot: [0, 0.707, 0, 0.707] }` | **items / physics objects only** (Invariant P) |
-| Color3 | `[r, g, b]` | `[1.0, 0.5, 0.2]` | all |
-| Color4 | `[r, g, b, a]` | `[1.0, 0.5, 0.2, 0.8]` | all |
+| Color3 | `[r, g, b]` | `[1.0, 0.5, 0.2]` | dormant light/effect/sky channels |
+| Color4 | `[r, g, b, a]` | `[1.0, 0.5, 0.2, 0.8]` | dormant light/effect/sky channels |
 
 ## Import paths
 
@@ -99,18 +105,21 @@ ItemSync.applyRemoteItemState(mesh, itemState);
 
 | Entity | Update size | Frequency | Bandwidth per entity |
 |--------|-------------|-----------|----------------------|
-| Character | ~300 bytes | 10–20 Hz | 3–6 KB/s |
-| Item | ~150 bytes | 1–5 Hz | 0.15–0.75 KB/s |
-| Light | ~200 bytes | 1–5 Hz | 0.2–1 KB/s |
-| Effect | ~100 bytes | 1–5 Hz | 0.1–0.5 KB/s |
-| Sky | ~150 bytes | <1 Hz | <0.15 KB/s |
+| Character | ~300 bytes | Every 80 ms (12.5 Hz) | ~3.8 KB/s |
+| Item row | ~150 bytes | Snapshot at most every 120 ms (~8.3 Hz) | ~1.25 KB/s per resent row |
+| Light | Dormant channel | No client sampler wired | 0 |
+| Effect | Dormant channel | No client sampler wired | 0 |
+| Sky | Dormant channel | No client sampler wired | 0 |
+
+Character publishing uses `SYNC_INTERVAL_MS = 80`. Item publishing uses the 120 ms `ItemSync` throttle and resends the current snapshot; there is no significant-change detection on either path.
 
 ## Validation at a glance
 
 | Stage | Check |
 |-------|-------|
-| Pre-serialize (client) | Finite; position within ±10000; color components in `[0, 1]`; timestamp within ±30 s |
-| Server validation ([`src/server/multiplayer/utils.go`](src/server/multiplayer/utils.go)) | NaN / Infinity rejection; bounds check; quaternion normalization (length ≈ 1.0); enum validation (animation states); timestamp freshness |
-| Mesh application | Quaternion-first (`mesh.rotationQuaternion` — never Euler on item paths); safe fallback to disable on error |
+| Sampling (client) | Item pose components clamped to ±5e6, non-finite mapped to 0; character state not bounds-clamped before send |
+| Receipt guards (client) | Non-finite vectors rejected; coordinates clamped to ±5e6; quaternions normalized; `animationFrame` clamped to [0, 1] |
+| Server validation ([`src/server/multiplayer/utils.go`](src/server/multiplayer/utils.go)) | NaN / Infinity rejection; vector distance at most 10000; quaternion length near 1.0; enum validation; timestamp age in [0, 30 s), future rejected |
+| Mesh application | Direct pose write to `mesh.position` and `mesh.rotationQuaternion`, no interpolation and no Euler on item paths; collected items hidden and disabled; rows for locally owned DYNAMIC item bodies ignored and logged |
 
-See [`SERIALIZATION_GUIDE.md`](SERIALIZATION_GUIDE.md) for the full rules, including error-scenario handling and interpolation strategy.
+See [`SERIALIZATION_GUIDE.md`](SERIALIZATION_GUIDE.md) for the full rules, including error-scenario handling and direct-apply behavior.
