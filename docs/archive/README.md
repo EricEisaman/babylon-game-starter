@@ -12,3 +12,5 @@ For current documentation, start at the repository [`README.md`](../../README.md
 | [`MULTIPLAYER_PLAN.md`](MULTIPLAYER_PLAN.md) | [`../../MULTIPLAYER_SYNCH.md`](../../MULTIPLAYER_SYNCH.md), [`../../MULTIPLAYER.md`](../../MULTIPLAYER.md) |
 | [`MULTIPLAYER_INTEGRATION.md`](MULTIPLAYER_INTEGRATION.md) | [`../../MULTIPLAYER.md`](../../MULTIPLAYER.md) |
 | [`MULTIPLAYER_QUICK_START.md`](MULTIPLAYER_QUICK_START.md) | [`../../MULTIPLAYER.md`](../../MULTIPLAYER.md) |
+| [`FALLOW_EXECUTIVE_SUMMARY.md`](FALLOW_EXECUTIVE_SUMMARY.md) | [`.fallowrc.json`](../../.fallowrc.json) |
+| [`evaluation/`](evaluation/README.md) | [`../SYNAPTIC_LAB.md`](../SYNAPTIC_LAB.md), [`../AUTHORING_SNIPPETS.md`](../AUTHORING_SNIPPETS.md) |

@@ -2,7 +2,7 @@
 
 **Editors:** [Node Material Editor (NME)](https://nme.babylonjs.com/) · [Smart Filter Editor (SFE)](https://sfe.babylonjs.com/)
 
-**BGS baseline:** `main` @ mobile UI + particle/NME hooks as documented in [USERS_GUIDE.md](../../USERS_GUIDE.md).
+**BGS baseline:** `main` @ mobile UI + particle/NME hooks as documented in [USERS_GUIDE.md](../../../USERS_GUIDE.md).
 
 ---
 
@@ -31,7 +31,7 @@ particles: [{ name: 'Magic Sparkles', position: new BABYLON.Vector3(...) }]
 1. **SFE not wired** — Post-process filters from [SFE](https://sfe.babylonjs.com/) require `@babylonjs/smart-filters` or serialized JSON + runtime ([how to use smart filters](https://doc.babylonjs.com/features/featuresDeepDive/smartFilters/howToUseSmartFilters)), not the same `ParseFromSnippetAsync` flow as NME materials.
 2. **NME tied to DCC mesh naming** — Teachers using stock GLBs never see NME unless they embed `#nm{id}` in mesh names.
 3. **Catalog is code-only** — `PARTICLE_SNIPPETS` in `game_config.ts` is not discoverable from Settings UI.
-4. **Playground export** — New managers must stay on static imports + global `BABYLON` ([PLAYGROUND.md](../../PLAYGROUND.md)).
+4. **Playground export** — New managers must stay on static imports + global `BABYLON` ([PLAYGROUND.md](../../../PLAYGROUND.md)).
 5. **Multiplayer** — Post-process is **per-client**; do not sync via `multiplayer_bootstrap` unless designing shared world mood.
 
 ---
@@ -105,4 +105,4 @@ interface ItemInstance {
 - [circuit-hijack-delta.md](./circuit-hijack-delta.md)
 - [evaluation-decision.md](./evaluation-decision.md)
 - [spikes-outcomes.md](./spikes-outcomes.md)
-- [AUTHORING_SNIPPETS.md](../AUTHORING_SNIPPETS.md)
+- [AUTHORING_SNIPPETS.md](../../AUTHORING_SNIPPETS.md)

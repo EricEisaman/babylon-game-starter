@@ -88,7 +88,7 @@ When `CONFIG.SIMULATION.ENABLED` is `true` **or** the URL has `?sim=1` (off by d
 - **Behaviors:** `simulationPulse`, `adjustSimulation`, `setCoupling` actions
 - **Interact key:** `INPUT_KEYS.INTERACT` (`f`)
 
-Full walkthrough: [SYNAPTIC_LAB.md](./SYNAPTIC_LAB.md). Reference implementation: [circuit-hijack](https://github.com/EricEisaman/circuit-hijack). Evaluation notes: [evaluation/](./evaluation/).
+Full walkthrough: [SYNAPTIC_LAB.md](./SYNAPTIC_LAB.md). Reference implementation: [circuit-hijack](https://github.com/EricEisaman/circuit-hijack). Evaluation notes: [archive/evaluation/](./archive/evaluation/).
 
 ---
 
@@ -97,4 +97,4 @@ Full walkthrough: [SYNAPTIC_LAB.md](./SYNAPTIC_LAB.md). Reference implementation
 - [SYNAPTIC_LAB.md](./SYNAPTIC_LAB.md) — `?sim=1` and SynapticLab gameplay
 - [USERS_GUIDE.md](../USERS_GUIDE.md) — managers and `assets.ts`
 - [PLAYGROUND.md](../PLAYGROUND.md) — export and static import rules
-- [evaluation/evaluation-decision.md](./evaluation/evaluation-decision.md) — port decision
+- [archive/evaluation/evaluation-decision.md](./archive/evaluation/evaluation-decision.md) — port decision

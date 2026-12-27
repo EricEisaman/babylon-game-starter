@@ -16,7 +16,7 @@
 
 ### Secondary: **Option 2b — NME/SFE documentation + thin spikes**
 
-- **D1 shipped:** [docs/AUTHORING_SNIPPETS.md](../AUTHORING_SNIPPETS.md) + resource links.
+- **D1 shipped:** [docs/AUTHORING_SNIPPETS.md](../../AUTHORING_SNIPPETS.md) + resource links.
 - **D3 / D4:** Minimal code spikes (material snippet id, smart filter query stub) without full SFE dependency yet.
 
 ### Rejected

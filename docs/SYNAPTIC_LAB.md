@@ -95,4 +95,4 @@ See [PLAYGROUND.md](../PLAYGROUND.md) and [MULTIPLAYER.md](../MULTIPLAYER.md) fo
 
 - [AUTHORING_SNIPPETS.md](./AUTHORING_SNIPPETS.md) — particles, NME, overlay catalog
 - [USERS_GUIDE.md](../USERS_GUIDE.md) — managers and config layout
-- [evaluation/README.md](./evaluation/README.md) — circuit-hijack port notes (optional reading)
+- [archive/evaluation/README.md](./archive/evaluation/README.md) — circuit-hijack port notes (optional reading)

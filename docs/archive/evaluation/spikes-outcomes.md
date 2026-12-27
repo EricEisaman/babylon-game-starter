@@ -78,8 +78,8 @@
 
 ## D1 — Authoring docs
 
-- [docs/AUTHORING_SNIPPETS.md](../AUTHORING_SNIPPETS.md)
-- Linked from [USERS_GUIDE.md](../../USERS_GUIDE.md) and [resources/RESOURCES.md](../../resources/RESOURCES.md)
+- [docs/AUTHORING_SNIPPETS.md](../../AUTHORING_SNIPPETS.md)
+- Linked from [USERS_GUIDE.md](../../../USERS_GUIDE.md) and [resources/RESOURCES.md](../../../resources/RESOURCES.md)
 
 ---
 
@@ -89,7 +89,7 @@ Fork-and-run stays on the default environment with simulation off. Developers ca
 
 - **`?sim=1`** — query override + single load of **Simulation Lab** (`SIMULATION_LAB_ENVIRONMENT_NAME` in `assets.ts`)
 - **`?sf=ID`** — smart-filter stub notification after environment load (`SmartFilterManager` + `Notification` / `Time.runDelayed`)
-- **README** — [Optional extensions (dev)](../../README.md#optional-extensions-dev)
+- **README** — [Optional extensions (dev)](../../../README.md#optional-extensions-dev)
 
 No new `setTimeout` / `setInterval` in the surfacing path; boot uses sync URL reads and `switchToEnvironment` promises.
 
