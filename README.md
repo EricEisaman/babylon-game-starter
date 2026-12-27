@@ -2,8 +2,6 @@
   <img src="resources/banner.webp" alt="Babylon Game Starter" width="100%" />
 </p>
 
-<h1 align="center">Babylon Game Starter</h1>
-
 <p align="center"><em>A modular, configuration-driven 3D game framework built with Babylon.js v9, TypeScript, and Vite.</em></p>
 
 <p align="center">
