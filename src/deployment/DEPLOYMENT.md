@@ -236,25 +236,28 @@ git push origin feature/my-feature
 
 The **Sync feature ref to main and deployment branches** workflow (file: `sync-feature-tag-to-deploy-branches.yml`) opens reviewable PRs into:
 
-- `main` — normal merge of the feature commit (deployment settings from the feature are **not** stripped; no `merge=ours` preservation step).
+- `main` - normal merge of the feature commit (deployment settings from the feature are **not** stripped; no `merge=ours` preservation step, canonical files and settings declarations are still normalized).
 - `render-deploy`
 - `netlify-deployment`
 - `gh-deploy`
 
 For each **deployment** branch, each PR is prepared from the target branch, merges the tagged feature commit, then
-restores the target branch's deployment identity files before validation:
+restores the target branch's deployment identity file before validation:
 
 - `src/deployment/settings/settings.mjs`
-- `src/deployment/settings/settings.mjs.d.ts`
-- `src/deployment/settings/settings.d.mts`
 
-Those files are branch-owned on deployment branches. Feature branches should not rely on a tag sync to change a deployment
-branch's host/type settings; update the deployment branch settings intentionally when that is the
-actual goal. The PR into **`main`** does **not** use that preservation step.
+That file is the only branch-owned deployment file. Its type declarations
+(`settings.mjs.d.ts` and `settings.d.mts`) are derived from its `host` and are regenerated on every sync with
+`prepare-deployment.mjs --declarations-only`, never preserved. Canonical files (workflows, `package.json`,
+`package-lock.json`, `.gitignore`, `netlify.toml`, `render.yaml`, `deploy/chat-proxy.env.defaults`,
+`scripts/check-workflows.mjs`, and `src/deployment/scripts/prepare-deployment.mjs`) are restored from the feature
+ref on every branch, and tracked build output under `dist/` is untracked. Feature branches should not rely on a
+tag sync to change a deployment branch's host/type settings; update the deployment branch settings intentionally
+when that is the actual goal. The PR into **`main`** does **not** use that preservation step.
 
-The workflow runs `npm ci`, `npm run export:playground`, `npm run typecheck`, `npm run lint`, and
-`npm run format:check` before creating or updating each sync PR. Merge conflicts outside the
-preserved settings files (on deployment targets) fail the affected matrix job and should be resolved manually.
+The workflow runs `npm run check:workflows`, `npm ci`, `npm run export:playground`, `npm run typecheck`,
+`npm run lint`, and `npm run format:check` before creating or updating each sync PR. Merge conflicts outside the
+canonical files and the preserved `settings.mjs` fail the affected matrix job and should be resolved manually.
 
 ### Static host quick notes
 
