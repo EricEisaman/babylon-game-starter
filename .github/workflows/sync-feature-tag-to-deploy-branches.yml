@@ -20,33 +20,79 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  prepare-deployment-pr:
-    name: Prepare ${{ matrix.target_branch }} sync PR
+  plan:
+    name: Plan sync targets
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target_branch: main
-            deployment_name: Main
-            preserve_settings: 'false'
-          - target_branch: render-deploy
-            deployment_name: Render
-            preserve_settings: 'true'
-          - target_branch: netlify-deployment
-            deployment_name: Netlify
-            preserve_settings: 'true'
-          - target_branch: gh-deploy
-            deployment_name: GitHub Pages
-            preserve_settings: 'true'
-
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      source_sha: ${{ steps.plan.outputs.source_sha }}
+      feature_label: ${{ steps.plan.outputs.feature_label }}
     env:
       SOURCE_REF: ${{ github.event_name == 'workflow_dispatch' && inputs.feature_ref || github.sha }}
       FEATURE_LABEL: ${{ github.event_name == 'workflow_dispatch' && inputs.feature_ref || github.ref_name }}
+    steps:
+      - name: Checkout full repository history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Resolve source and deployment matrix
+        id: plan
+        run: |
+          set -euo pipefail
+
+          git fetch origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*'
+
+          if git rev-parse --verify --quiet "${SOURCE_REF}^{commit}" >/dev/null; then
+            source_sha="$(git rev-parse "${SOURCE_REF}^{commit}")"
+          elif git rev-parse --verify --quiet "origin/${SOURCE_REF}^{commit}" >/dev/null; then
+            source_sha="$(git rev-parse "origin/${SOURCE_REF}^{commit}")"
+          else
+            echo "::error::Could not resolve source ref: ${SOURCE_REF}. Push the feature branch or tag, then rerun this workflow."
+            exit 1
+          fi
+
+          source_worktree="$(mktemp -d)"
+          git worktree add --detach "${source_worktree}" "${source_sha}"
+          config_path="${source_worktree}/.github/deployment-targets.json"
+          helper_path="${source_worktree}/scripts/release-feature/sync-workflow.mjs"
+
+          if [ ! -f "${config_path}" ]; then
+            echo "::error::Source commit ${source_sha} does not contain .github/deployment-targets.json. Run the maintainer setup wizard, commit the config on the feature branch, then rerun."
+            exit 1
+          fi
+          if [ ! -f "${helper_path}" ]; then
+            echo "::error::Source commit ${source_sha} does not contain scripts/release-feature/sync-workflow.mjs. Sync a ref that includes release orchestration, then rerun."
+            exit 1
+          fi
+
+          matrix="$(node "${helper_path}" matrix --config "${config_path}" --tag "${FEATURE_LABEL}")"
+          echo "source_sha=${source_sha}" >> "$GITHUB_OUTPUT"
+          echo "feature_label=${FEATURE_LABEL}" >> "$GITHUB_OUTPUT"
+          echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
+
+  prepare-deployment-pr:
+    name: Prepare ${{ matrix.deployment_name }} sync PR
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      SOURCE_SHA: ${{ needs.plan.outputs.source_sha }}
+      FEATURE_LABEL: ${{ needs.plan.outputs.feature_label }}
+      ROLE: ${{ matrix.role }}
       TARGET_BRANCH: ${{ matrix.target_branch }}
       DEPLOYMENT_NAME: ${{ matrix.deployment_name }}
       PRESERVE_SETTINGS: ${{ matrix.preserve_settings }}
-
+      SYNC_BRANCH: ${{ matrix.sync_branch }}
     steps:
       - name: Checkout full repository history
         uses: actions/checkout@v7
@@ -64,40 +110,52 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-      - name: Resolve source commit
+      - name: Resolve source helper and existing sync state
         id: source
         run: |
           set -euo pipefail
 
           git fetch origin '+refs/heads/*:refs/remotes/origin/*' '+refs/tags/*:refs/tags/*'
 
-          if git rev-parse --verify --quiet "${SOURCE_REF}^{commit}" >/dev/null; then
-            source_sha="$(git rev-parse "${SOURCE_REF}^{commit}")"
-          elif git rev-parse --verify --quiet "origin/${SOURCE_REF}^{commit}" >/dev/null; then
-            source_sha="$(git rev-parse "origin/${SOURCE_REF}^{commit}")"
-          else
-            echo "Could not resolve source ref: ${SOURCE_REF}" >&2
+          if ! git rev-parse --verify --quiet "origin/${TARGET_BRANCH}^{commit}" >/dev/null; then
+            echo "::error::Target branch ${TARGET_BRANCH} for role ${ROLE} does not exist. Bootstrap it through release orchestration or create it manually, then rerun the failed job."
             exit 1
           fi
 
-          safe_label="$(printf '%s' "${FEATURE_LABEL}" | tr '/:@' '---' | tr -cd 'A-Za-z0-9._-')"
-          sync_branch="sync/${TARGET_BRANCH}/${safe_label}"
+          source_worktree="$(mktemp -d)"
+          git worktree add --detach "${source_worktree}" "${SOURCE_SHA}"
+          config_path="${source_worktree}/.github/deployment-targets.json"
+          helper_path="${source_worktree}/scripts/release-feature/sync-workflow.mjs"
+          existing_sync_sha="$(git ls-remote --heads origin "refs/heads/${SYNC_BRANCH}" | awk '{print $1}')"
 
-          echo "source_sha=${source_sha}" >> "$GITHUB_OUTPUT"
-          echo "sync_branch=${sync_branch}" >> "$GITHUB_OUTPUT"
+          echo "config_path=${config_path}" >> "$GITHUB_OUTPUT"
+          echo "helper_path=${helper_path}" >> "$GITHUB_OUTPUT"
+          echo "existing_sync_sha=${existing_sync_sha}" >> "$GITHUB_OUTPUT"
+
+          if [ -n "${existing_sync_sha}" ]; then
+            node "${helper_path}" validate-existing \
+              --config "${config_path}" \
+              --role "${ROLE}" \
+              --source-sha "${SOURCE_SHA}" \
+              --sync-sha "${existing_sync_sha}" \
+              --repository "${GITHUB_REPOSITORY}" \
+              --cwd "${GITHUB_WORKSPACE}"
+            echo "state=existing" >> "$GITHUB_OUTPUT"
+            echo "Existing sync branch ${SYNC_BRANCH} matches the locked release state."
+          else
+            echo "state=prepare" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Prepare sync branch
         id: prepare
+        if: steps.source.outputs.state == 'prepare'
+        env:
+          HELPER_PATH: ${{ steps.source.outputs.helper_path }}
         run: |
           set -euo pipefail
 
-          git switch --force-create "${{ steps.source.outputs.sync_branch }}" "origin/${TARGET_BRANCH}"
+          git switch --force-create "${SYNC_BRANCH}" "origin/${TARGET_BRANCH}"
 
-          # Canonical files come from the feature ref on every branch. Only
-          # src/deployment/settings/settings.mjs is branch-owned; its type
-          # declarations are regenerated from it after the merge. A merge
-          # conflict limited to canonical files resolves to the feature
-          # version. Any other conflict still fails for manual resolution.
           resolve_canonical_conflicts() {
             local conflicts file
             conflicts="$(git diff --name-only --diff-filter=U)"
@@ -106,27 +164,23 @@ jobs:
               return 1
             fi
             while IFS= read -r file; do
-              case "${file}" in
-                .github/workflows/*.yml|.github/workflows/*.yaml|package.json|package-lock.json|.gitignore|netlify.toml|render.yaml|deploy/chat-proxy.env.defaults|scripts/check-workflows.mjs|src/deployment/scripts/prepare-deployment.mjs|src/deployment/settings/settings.mjs.d.ts|src/deployment/settings/settings.d.mts)
-                  git checkout --theirs -- "${file}"
-                  git add -- "${file}"
-                  echo "Auto-resolved canonical conflict from feature ref: ${file}"
-                  ;;
-                dist/*)
-                  git rm -f --ignore-unmatch --cached -- "${file}"
-                  echo "Auto-resolved tracked build output conflict by untracking: ${file}"
-                  ;;
-                *)
-                  echo "Unresolved merge conflict: ${file}" >&2
-                  return 1
-                  ;;
-              esac
+              if node "${HELPER_PATH}" is-canonical --path "${file}"; then
+                git checkout --theirs -- "${file}"
+                git add -- "${file}"
+                echo "Auto-resolved canonical conflict from feature ref: ${file}"
+              elif [ "${file#dist/}" != "${file}" ]; then
+                git rm -f --ignore-unmatch --cached -- "${file}"
+                echo "Auto-resolved tracked build output conflict by untracking: ${file}"
+              else
+                echo "Unresolved merge conflict: ${file}" >&2
+                return 1
+              fi
             done <<< "${conflicts}"
             test -z "$(git diff --name-only --diff-filter=U)"
           }
 
           merge_source_ref() {
-            if ! git merge --no-ff --no-commit "${{ steps.source.outputs.source_sha }}"; then
+            if ! git merge --no-ff --no-commit "${SOURCE_SHA}"; then
               resolve_canonical_conflicts
             fi
           }
@@ -155,39 +209,22 @@ jobs:
             merge_source_ref
           fi
 
-          # Canonicalize files that must never drift per deployment branch.
-          # A target-side change survives a merge when the feature side did
-          # not touch the file, so restore these from the source commit even
-          # when the merge itself was clean.
-          canonical_files=(
-            package.json
-            package-lock.json
-            .gitignore
-            netlify.toml
-            render.yaml
-            deploy/chat-proxy.env.defaults
-            scripts/check-workflows.mjs
-            src/deployment/scripts/prepare-deployment.mjs
-          )
-          git checkout "${{ steps.source.outputs.source_sha }}" -- .github/workflows "${canonical_files[@]}"
+          mapfile -t canonical_files < <(node "${HELPER_PATH}" canonical-files)
+          git checkout "${SOURCE_SHA}" -- .github/workflows "${canonical_files[@]}"
           git add -- .github/workflows "${canonical_files[@]}"
 
-          # Remove workflow files that exist only on the target branch.
           while IFS= read -r file; do
             if [ -n "${file}" ]; then
               git rm -q -- "${file}"
               echo "Removed target-only workflow file: ${file}"
             fi
-          done <<< "$(comm -23 <(git ls-files .github/workflows | sort) <(git ls-tree -r --name-only "${{ steps.source.outputs.source_sha }}" -- .github/workflows | sort))"
+          done <<< "$(comm -23 <(git ls-files .github/workflows | sort) <(git ls-tree -r --name-only "${SOURCE_SHA}" -- .github/workflows | sort))"
 
-          # Build output is never tracked. Once tracked, .gitignore no
-          # longer applies, so untrack it explicitly on every sync.
           if [ -n "$(git ls-files -- dist)" ]; then
             git rm -r --cached --quiet -- dist
             echo "Untracked build output under dist/"
           fi
 
-          # Declarations are derived from the preserved settings.mjs.
           node src/deployment/scripts/prepare-deployment.mjs --declarations-only
           git add -- src/deployment/settings/settings.mjs src/deployment/settings/settings.mjs.d.ts src/deployment/settings/settings.d.mts
 
@@ -231,56 +268,69 @@ jobs:
 
           git add --all
           git commit -m "Sync ${FEATURE_LABEL} into ${TARGET_BRANCH}"
-          git push --force-with-lease origin "${{ steps.source.outputs.sync_branch }}"
+          if ! git push origin "${SYNC_BRANCH}"; then
+            echo "::error::Could not push sync branch ${SYNC_BRANCH} without force. Rerun the failed job so the existing sync branch is validated; delete or repair it manually if validation fails."
+            exit 1
+          fi
 
       - name: Open or update sync PR
-        if: steps.prepare.outputs.has_changes == 'true'
+        if: steps.source.outputs.state == 'existing' || steps.prepare.outputs.has_changes == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          EXISTING_SYNC_SHA: ${{ steps.source.outputs.existing_sync_sha }}
+          SYNC_STATE: ${{ steps.source.outputs.state }}
         run: |
           set -euo pipefail
 
-          if [ "${TARGET_BRANCH}" = "main" ]; then
-            title="Merge feature ${FEATURE_LABEL} into main"
-            body="$(cat <<EOF
-          ## Summary
-          - Merges feature ref \`${FEATURE_LABEL}\` into \`main\` (full tree, including deployment settings if present in the feature).
-          - Runs workflow gate, export, typecheck, lint, and format validation before opening this PR.
-
-          Source commit: \`${{ steps.source.outputs.source_sha }}\`
-          EOF
-          )"
+          if [ "${SYNC_STATE}" = "existing" ]; then
+            sync_sha="${EXISTING_SYNC_SHA}"
           else
-            title="Sync ${FEATURE_LABEL} into ${DEPLOYMENT_NAME} deployment"
-            body="$(cat <<EOF
-          ## Summary
-          - Syncs feature ref \`${FEATURE_LABEL}\` into \`${TARGET_BRANCH}\`.
-          - Preserves branch-owned \`src/deployment/settings/settings.mjs\` from \`${TARGET_BRANCH}\` and regenerates its type declarations from it.
-          - Restores canonical workflow, lockfile, and deployment generator files from the feature ref, and untracks build output under \`dist/\`.
-          - Runs workflow gate, export, typecheck, lint, and format validation before opening this PR.
-
-          ## Preserved file
-          - \`src/deployment/settings/settings.mjs\`
-
-          Source commit: \`${{ steps.source.outputs.source_sha }}\`
-          EOF
-          )"
+            sync_sha="$(git rev-parse HEAD)"
           fi
 
-          pr_url="$(gh pr list \
-            --head "${{ steps.source.outputs.sync_branch }}" \
+          if [ "${ROLE}" = "main" ]; then
+            title="Merge feature ${FEATURE_LABEL} into ${TARGET_BRANCH}"
+            summary="Merges feature ref \`${FEATURE_LABEL}\` into \`${TARGET_BRANCH}\` using the deployment target config."
+          else
+            title="Sync ${FEATURE_LABEL} into ${DEPLOYMENT_NAME} deployment"
+            summary="Syncs feature ref \`${FEATURE_LABEL}\` into \`${TARGET_BRANCH}\` using the deployment target config and preserves branch-owned deployment settings."
+          fi
+
+          body="$(printf '%s\n' \
+            '## Summary' \
+            "- ${summary}" \
+            '- Restores canonical workflow and deployment files from the source commit and untracks build output under `dist/`.' \
+            '- Runs workflow gate, export, typecheck, lint, and format validation before opening this PR.' \
+            '' \
+            "Source commit: \`${SOURCE_SHA}\`" \
+            "Sync branch: \`${SYNC_BRANCH}\`")"
+
+          pr_json="$(gh pr list \
+            --head "${SYNC_BRANCH}" \
             --base "${TARGET_BRANCH}" \
-            --state open \
-            --json url \
-            --jq '.[0].url // empty')"
+            --state all \
+            --limit 20 \
+            --json number,url,state,headRefOid,isCrossRepository)"
+
+          merged_url="$(printf '%s' "${pr_json}" | jq -r --arg sha "${sync_sha}" '[.[] | select(.isCrossRepository == false and .headRefOid == $sha and .state == "MERGED")] | sort_by(.number) | last | .url // empty')"
+          if [ -n "${merged_url}" ]; then
+            echo "Sync PR already merged: ${merged_url}"
+            exit 0
+          fi
+
+          pr_url="$(printf '%s' "${pr_json}" | jq -r --arg sha "${sync_sha}" '[.[] | select(.isCrossRepository == false and .headRefOid == $sha and .state != "MERGED")] | sort_by(.number) | last | .url // empty')"
+          pr_state="$(printf '%s' "${pr_json}" | jq -r --arg sha "${sync_sha}" '[.[] | select(.isCrossRepository == false and .headRefOid == $sha and .state != "MERGED")] | sort_by(.number) | last | .state // empty')"
 
           if [ -n "${pr_url}" ]; then
+            if [ "${pr_state}" = "CLOSED" ]; then
+              gh pr reopen "${pr_url}"
+            fi
             gh pr edit "${pr_url}" --title "${title}" --body "${body}"
             echo "Updated ${pr_url}"
           else
             gh pr create \
               --base "${TARGET_BRANCH}" \
-              --head "${{ steps.source.outputs.sync_branch }}" \
+              --head "${SYNC_BRANCH}" \
               --title "${title}" \
               --body "${body}"
           fi
