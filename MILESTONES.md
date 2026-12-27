@@ -4,7 +4,7 @@ This document tracks the roadmap for navmesh-driven navigation, starting with th
 hybrid click-to-move player and building toward an NPC system that reuses the same
 navmesh and crowd.
 
-## M1 — Splat environments + hybrid click-to-move player (done)
+## M1 - Splat environments + hybrid click-to-move player (done)
 
 Optional Gaussian-splat environments with click-to-move navigation powered by a
 prebaked Recast navmesh, integrated into the existing physics-based player
@@ -51,10 +51,10 @@ controller without changing any WASD / jump / boost behavior.
   `2` key or the Settings "Camera View" dropdown, with `initialCameraView` choosing
   the starting view. Top-down is tuned per env via `topDownCamera` / `topDownLookAt`
   / `topDownFollow`; the third-person `cameraOffset` is honored as the follow offset
-  and reset baseline. Tropical Compound ships as the default env, starting top-down
-  in cycle mode.
+  and reset baseline. Tropical Compound starts top-down in cycle mode.
+  Forest is the default env.
 
-## M2 — NPC system (planned)
+## M2 - NPC system (planned)
 
 Spawn AI agents that navigate the same loaded navmesh using the `Crowd` already
 created by `NavigationManager` (mirrors the SplatWalk workbench's `Viewer.addNPC`
@@ -73,7 +73,7 @@ created by `NavigationManager` (mirrors the SplatWalk workbench's `Viewer.addNPC
 Nothing in M1 spawns agents; the crowd is built NPC-ready on navmesh load so M2 is
 additive and reuses the single Recast instance (no duplication).
 
-## M3 — SplatWalk-generated collider mesh (in progress)
+## M3 - SplatWalk-generated collider mesh (done)
 
 Consume the collider mesh that SplatWalk exports alongside the splat and navmesh
 (e.g. `*.collision.glb` from voxel / SDF-MC collision export) instead of a
@@ -89,3 +89,6 @@ hand-authored floor-only `.glb`. Loaded only on the splat-env path via
   `tropical_compound.collision.glb` (Gaussian splat visual unchanged).
 - **Scope**: only the source of the collider geometry changes. The prebaked-navmesh
   consumption (M1) and the NPC crowd (M2) are unaffected.
+- **Status**: done. Tropical Compound config points at the SplatWalk collision
+  asset, the raw asset URL returns HTTP 200, and loading reuses the existing
+  `colliderMesh` path.
