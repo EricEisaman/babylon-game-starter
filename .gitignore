@@ -19,3 +19,6 @@ dist
 !src/client/public/branding/images/logo.png
 !src/client/public/branding/icons/*.png
 !src/client/public/branding/screenshots/*.png
+
+# Go multiplayer build output
+/src/server/multiplayer/multiplayer
