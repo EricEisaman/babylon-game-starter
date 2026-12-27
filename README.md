@@ -26,7 +26,7 @@ Babylon Game Starter provides a complete, ready-to-run foundation for building i
 
 - **Modular manager architecture** — Scene, camera, audio, HUD, collectibles, inventory, behaviors, visual effects, sky, cutscenes, character loading, and more
 - **Configuration-driven design** — Characters, environments, items, sounds, and rules through typed config under `src/client/config/`
-- **Babylon.js v9 AudioV2** — Background music with crossfading, ambient positional sounds, and SFX; playground export passes an explicit audio engine (see [PLAYGROUND.md](PLAYGROUND.md))
+- **Babylon.js v9 AudioV2** — Background music with crossfading, ambient positional sounds, and SFX; playground export passes an explicit audio engine (see [PLAYGROUND.md](docs/development/PLAYGROUND.md))
 - **Optional state simulation** — SynapticLab demo with `?sim=1`, behavior-driven meter updates, and DOM overlays
 - **Physics-based movement** — Havok integration for character movement, jumping, and boost
 - **Environment system** — Switchable 3D worlds with music, particles, items, sky, overlays, optional fall-respawn hooks
@@ -37,7 +37,7 @@ Babylon Game Starter provides a complete, ready-to-run foundation for building i
 - **HUD** — Device-adaptive layout (desktop / mobile / iPad + keyboard) from `game_config.ts`
 - **Mobile controls** — Virtual joystick, jump, and boost
 - **Playground export** — `npm run export:playground` produces `playground.json` for the Babylon.js web editor, **including multiplayer**. The export is smoke-checked by `scripts/check-playground-export.mjs` before it is written. See [*Running in the Babylon playground*](MULTIPLAYER.md#running-in-the-babylon-playground) for the classroom walkthrough, including the `?mp=host` runtime override.
-- **Installable PWA** — Offline-first asset caching, unified branding config, and install screenshots; see [BRANDING.md](BRANDING.md). Validate with `npm run pwa:test`.
+- **Installable PWA** — Offline-first asset caching, unified branding config, and install screenshots; see [BRANDING.md](docs/development/BRANDING.md). Validate with `npm run pwa:test`.
 
 ---
 
@@ -160,7 +160,7 @@ resources/             # Banner art and RESOURCES.md
 
 ## Documentation
 
-- **[BRANDING.md](BRANDING.md)** — Loading screen, favicon, PWA manifest, and [social link previews](BRANDING.md#social-link-previews) via `public/branding/config.json` and `static.publicUrl`
+- **[BRANDING.md](docs/development/BRANDING.md)** — Loading screen, favicon, PWA manifest, and [social link previews](docs/development/BRANDING.md#social-link-previews) via `public/branding/config.json` and `static.publicUrl`
 - **[docs/features/SYNAPTIC_LAB.md](docs/features/SYNAPTIC_LAB.md)** — `?sim=1`, SynapticLab gameplay, overlays, and playground testing
 - **[docs/guides/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md)** — Particle, NME, and overlay catalog authoring
 - **[USERS_GUIDE.md](docs/guides/USERS_GUIDE.md)** — Architecture, configuration, splat vs mesh environments, behaviors, fall respawn
@@ -169,7 +169,7 @@ resources/             # Banner art and RESOURCES.md
 - **[MULTIPLAYER.md](MULTIPLAYER.md)** — Multiplayer onboarding, configuration, testing, and troubleshooting
 - **[MULTIPLAYER_SYNCH.md](MULTIPLAYER_SYNCH.md)** — Normative wire contract, authority rules, and item-sync spec
 - **[CHAT.md](docs/features/CHAT.md)** — Chat Slayer integration and configuration
-- **[PLAYGROUND.md](PLAYGROUND.md)** — Contributor guide for code that ships inside `playground.json` (ambient `BABYLON` global, static-imports-only rule, smoke-checker guardrails, export pipeline)
+- **[PLAYGROUND.md](docs/development/PLAYGROUND.md)** — Contributor guide for code that ships inside `playground.json` (ambient `BABYLON` global, static-imports-only rule, smoke-checker guardrails, export pipeline)
 - **[SERIALIZATION_GUIDE.md](SERIALIZATION_GUIDE.md)** — State serialization, deserialization, and mesh application
 - **[SERIALIZATION_QUICK_REF.md](SERIALIZATION_QUICK_REF.md)** — Cheat-sheet for the serialization helpers
 - **[src/deployment/DEPLOYMENT.md](src/deployment/DEPLOYMENT.md)** — Settings-driven deploy, Docker, host artifacts
@@ -178,7 +178,7 @@ resources/             # Banner art and RESOURCES.md
 - **[FORK_GITHUB_SETUP.md](docs/deployment/FORK_GITHUB_SETUP.md)** — One-time GitHub settings after you fork (Pages, Actions, `gh-deploy`)
 - **[FEATURE_RELEASE.md](docs/features/FEATURE_RELEASE.md)** — Example: `assets.ts` change, feature branch, `feature/**` tag, and sync PRs to `main` plus deployment branches
 - **[RENDER_DEPLOYMENT.md](docs/deployment/RENDER_DEPLOYMENT.md)** — Production deploy on Render.com
-- **[STYLE.md](STYLE.md)** — TypeScript / ESLint / Prettier expectations for contributors
+- **[STYLE.md](docs/development/STYLE.md)** — TypeScript / ESLint / Prettier expectations for contributors
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — Dev setup, PR workflow, commit conventions, and SemVer policy
 - **[AGENTS.md](AGENTS.md)** — Agent skills, issue tracker, triage labels, domain docs
 - **[docs/archive/README.md](docs/archive/README.md)** — Archived documentation index
@@ -274,7 +274,7 @@ Released **May 2026**. Minor version: platform branding now drives social link p
 
 #### Changed
 
-- [BRANDING.md](BRANDING.md) documents the social metadata schema and validation workflow.
+- [BRANDING.md](docs/development/BRANDING.md) documents the social metadata schema and validation workflow.
 
 To ship this line of work to deployment branches, follow [FEATURE_RELEASE.md](docs/features/FEATURE_RELEASE.md) (`feature/**` tag or manual sync workflow).
 
@@ -288,7 +288,7 @@ Released **May 2026**. Minor version: installable PWA, unified branding config, 
 
 - **Installable PWA** — `vite-plugin-pwa` with CacheFirst service worker, versioned updates, and offline asset caching via [`public/branding/config.json`](src/client/public/branding/config.json).
 - **Settings PWA controls** — **Update App**, **Install App** (context-aware: native prompt on Chromium, Share → Add to Home Screen coach on iPad Safari), and **Purge Cache**.
-- **Branding docs and scripts** — [BRANDING.md](BRANDING.md), `npm run generate:pwa-assets`, and `npm run pwa:test` (manifest + preview installability validation).
+- **Branding docs and scripts** — [BRANDING.md](docs/development/BRANDING.md), `npm run generate:pwa-assets`, and `npm run pwa:test` (manifest + preview installability validation).
 - **Playground-safe PWA bridge** — [`src/client/utils/pwa_runtime.ts`](src/client/utils/pwa_runtime.ts) keeps `playground.json` free of service-worker imports.
 
 #### Fixed

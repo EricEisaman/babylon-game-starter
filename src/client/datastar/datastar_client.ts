@@ -19,7 +19,7 @@
  * This module is bundled into `playground.json` and executed inside the Babylon
  * playground's blob-URL ESM loader. Use STATIC imports only — dynamic relative
  * imports are rewritten into unquoted bare tokens that V8 rejects with
- * `SyntaxError: Unexpected token ','`. See `PLAYGROUND.md`
+ * `SyntaxError: Unexpected token ','`. See `docs/development/PLAYGROUND.md`
  * ("Static imports only, no dynamic relative `import()`") for the full
  * rationale. The `scripts/check-playground-export.mjs` smoke test fails the
  * build if a dynamic relative import slips back in.

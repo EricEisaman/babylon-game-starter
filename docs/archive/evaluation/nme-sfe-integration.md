@@ -31,7 +31,7 @@ particles: [{ name: 'Magic Sparkles', position: new BABYLON.Vector3(...) }]
 1. **SFE not wired** — Post-process filters from [SFE](https://sfe.babylonjs.com/) require `@babylonjs/smart-filters` or serialized JSON + runtime ([how to use smart filters](https://doc.babylonjs.com/features/featuresDeepDive/smartFilters/howToUseSmartFilters)), not the same `ParseFromSnippetAsync` flow as NME materials.
 2. **NME tied to DCC mesh naming** — Teachers using stock GLBs never see NME unless they embed `#nm{id}` in mesh names.
 3. **Catalog is code-only** — `PARTICLE_SNIPPETS` in `game_config.ts` is not discoverable from Settings UI.
-4. **Playground export** — New managers must stay on static imports + global `BABYLON` ([PLAYGROUND.md](../../../PLAYGROUND.md)).
+4. **Playground export** — New managers must stay on static imports + global `BABYLON` ([PLAYGROUND.md](../../development/PLAYGROUND.md)).
 5. **Multiplayer** — Post-process is **per-client**; do not sync via `multiplayer_bootstrap` unless designing shared world mood.
 
 ---

@@ -1063,7 +1063,7 @@ only TS imports, and the loader must not use dynamic imports or
 - Schema and validator stay build-time only. The runtime loader is
   dependency-free, so the playground import map gains no new bare specifier
   to pin.
-- `PLAYGROUND.md` documents the config flow for jam participants: edit or
+- `docs/development/PLAYGROUND.md` documents the config flow for jam participants: edit or
   generate JSON, run export, paste snippet. No manager code in the loop.
 
 ## Verification matrix

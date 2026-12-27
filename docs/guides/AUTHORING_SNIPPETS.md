@@ -96,5 +96,5 @@ Full walkthrough: [SYNAPTIC_LAB.md](../features/SYNAPTIC_LAB.md). Reference impl
 
 - [SYNAPTIC_LAB.md](../features/SYNAPTIC_LAB.md) — `?sim=1` and SynapticLab gameplay
 - [USERS_GUIDE.md](USERS_GUIDE.md) — managers and `assets.ts`
-- [PLAYGROUND.md](../../PLAYGROUND.md) — export and static import rules
+- [PLAYGROUND.md](../development/PLAYGROUND.md) — export and static import rules
 - [archive/evaluation/evaluation-decision.md](../archive/evaluation/evaluation-decision.md) — port decision

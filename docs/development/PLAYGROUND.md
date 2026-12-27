@@ -1,6 +1,6 @@
 # Babylon.js Playground Contributor Guide
 
-This document is the authoritative reference for anyone editing code that ends up inside `src/client/public/playground.json` (the snippet students paste into <https://playground.babylonjs.com/>). If you are a student just trying to *run* the snippet, you want the classroom-facing walkthrough in [`MULTIPLAYER.md` → Running in the Babylon playground](MULTIPLAYER.md#running-in-the-babylon-playground) instead.
+This document is the authoritative reference for anyone editing code that ends up inside `src/client/public/playground.json` (the snippet students paste into <https://playground.babylonjs.com/>). If you are a student just trying to *run* the snippet, you want the classroom-facing walkthrough in [`MULTIPLAYER.md` → Running in the Babylon playground](../../MULTIPLAYER.md#running-in-the-babylon-playground) instead.
 
 ## Contents
 
@@ -13,7 +13,7 @@ This document is the authoritative reference for anyone editing code that ends u
 
 ## What gets exported
 
-`npm run export:playground` packages every `.ts` file under the folders listed in [`scripts/generate-playground-json.mjs`](scripts/generate-playground-json.mjs)'s `exportRoots` array — currently `config`, `controllers`, `datastar`, `input`, `managers`, `sync`, `types`, `ui`, `utils` — plus the entry file `src/client/index.ts`. The output is a Babylon playground v2 multifile manifest wrapped in the snippet-server envelope, written to both `src/client/public/playground.json` (served by Vite in dev) and `src/client/playground/playground.json` (the distribution copy). Payload `engine` is **`WebGL2`** (classroom default).
+`npm run export:playground` packages every `.ts` file under the folders listed in [`scripts/generate-playground-json.mjs`](../../scripts/generate-playground-json.mjs)'s `exportRoots` array — currently `config`, `controllers`, `datastar`, `input`, `managers`, `sync`, `types`, `ui`, `utils` — plus the entry file `src/client/index.ts`. The output is a Babylon playground v2 multifile manifest wrapped in the snippet-server envelope, written to both `src/client/public/playground.json` (served by Vite in dev) and `src/client/playground/playground.json` (the distribution copy). Payload `engine` is **`WebGL2`** (classroom default).
 
 ### WebGPU export
 
@@ -38,7 +38,7 @@ Everything under these folders runs inside the playground's Monaco TypeScript se
 
 ### How types find `BABYLON` everywhere
 
-The devDependency `babylonjs` (the UMD build of Babylon) ships a declaration file that wraps every class, enum, and type in `declare namespace BABYLON { ... }` at the top level. That file is pulled into the project by [`src/client/global.d.ts`](src/client/global.d.ts):
+The devDependency `babylonjs` (the UMD build of Babylon) ships a declaration file that wraps every class, enum, and type in `declare namespace BABYLON { ... }` at the top level. That file is pulled into the project by [`src/client/global.d.ts`](../../src/client/global.d.ts):
 
 ```ts
 /// <reference types="babylonjs" />
@@ -50,7 +50,7 @@ Because those are triple-slash `types` references, they attach the `BABYLON` nam
 
 ### How runtime finds `BABYLON` everywhere
 
-- **In Vite (local dev and production build)**: [`src/client/main.ts`](src/client/main.ts) begins with
+- **In Vite (local dev and production build)**: [`src/client/main.ts`](../../src/client/main.ts) begins with
 
   ```ts
   import '@babylonjs/core/Legacy/legacy';
@@ -84,18 +84,18 @@ import { ScenePerformancePriority } from '@babylonjs/core/scene';
 import { CreateAudioEngineAsync } from '@babylonjs/core/AudioV2/webAudio/webAudioEngine';
 ```
 
-Those bind only the named symbol (a local value or a local type, not the full namespace) and are the canonical way to reach parts of `@babylonjs/core` that *aren't* mirrored onto the UMD global, or to pull in type-only enums. Use them freely. [`src/client/managers/scene_manager.ts`](src/client/managers/scene_manager.ts) line 12 is a real example.
+Those bind only the named symbol (a local value or a local type, not the full namespace) and are the canonical way to reach parts of `@babylonjs/core` that *aren't* mirrored onto the UMD global, or to pull in type-only enums. Use them freely. [`src/client/managers/scene_manager.ts`](../../src/client/managers/scene_manager.ts) line 12 is a real example.
 
 ### AudioV2 and Draco in the playground entry
 
-Local Vite runs [`main.ts`](src/client/main.ts) `initializeRuntimeGlobals()` before the scene starts. The exported multifile entry [`index.ts`](src/client/index.ts) mirrors the essentials at the top of `CreateScene`:
+Local Vite runs [`main.ts`](../../src/client/main.ts) `initializeRuntimeGlobals()` before the scene starts. The exported multifile entry [`index.ts`](../../src/client/index.ts) mirrors the essentials at the top of `CreateScene`:
 
 - **`AudioManager.ensurePlaygroundAudioReady()`** — creates `__babylonAudioEngine` before effects/items run.
 - **`BABYLON.Tools.ScriptBaseUrl` + Draco decoder URLs** — required for some glTF item loads (SynapticLab crystals/crate).
 
 Sound creation in bundled managers must pass that engine explicitly — e.g. `CreateSoundAsync(name, url, options, audioEngine)` from `@babylonjs/core/AudioV2/abstractAudio/audioEngineV2`. Do **not** rely on bare `BABYLON.CreateSoundAsync` without the fourth argument; the playground UMD and the bundle can load separate AudioV2 module instances and `LastCreatedAudioEngine()` will be empty on the global path.
 
-Particle catalog names in [`game_config.ts`](src/client/config/game_config.ts) must use real `snippet.babylonjs.com` ids (placeholder legacy ids 404 at runtime).
+Particle catalog names in [`game_config.ts`](../../src/client/config/game_config.ts) must use real `snippet.babylonjs.com` ids (placeholder legacy ids 404 at runtime).
 
 ## Constraint 2 — Static imports only, no dynamic relative `import()`
 
@@ -120,7 +120,7 @@ Dynamic imports of **bare** specifiers (e.g. `await import('@babylonjs/inspector
 
 ## The smoke checker, and why it fails builds
 
-[`scripts/check-playground-export.mjs`](scripts/check-playground-export.mjs) runs immediately after `scripts/generate-playground-json.mjs` as part of `npm run export:playground`. It loads the generated manifest, walks every static import from the entry, and enforces three rules:
+[`scripts/check-playground-export.mjs`](../../scripts/check-playground-export.mjs) runs immediately after `scripts/generate-playground-json.mjs` as part of `npm run export:playground`. It loads the generated manifest, walks every static import from the entry, and enforces three rules:
 
 1. **Every relative import resolves to a file in the manifest.** If a file imports `../sync/item_sync` but `sync` isn't listed in `exportRoots`, the check fails with a pointer to update the export configuration. Catches "pasted snippet throws `Cannot find module ...`" before a student ever sees it.
 2. **No dynamic relative `import()` in bundled files.** See Constraint 2 above.
@@ -139,7 +139,7 @@ flowchart LR
   check -->|fail| stop["Build exits non-zero"]
 ```
 
-The manifest itself is doubly wrapped: the outer object is the snippet-server envelope (`payload`, `name`, `description`, `tags`) that the playground's **Scene → Load** button expects, the `payload` is a stringified `{ code, unicode, engine, version }` object, and `code` is the stringified v2 manifest `{ v, language, entry, imports, files }`. The wrapping is handled by [`scripts/generate-playground-json.mjs`](scripts/generate-playground-json.mjs); if you ever need to introspect a shipped `playground.json`, parse JSON three times.
+The manifest itself is doubly wrapped: the outer object is the snippet-server envelope (`payload`, `name`, `description`, `tags`) that the playground's **Scene → Load** button expects, the `payload` is a stringified `{ code, unicode, engine, version }` object, and `code` is the stringified v2 manifest `{ v, language, entry, imports, files }`. The wrapping is handled by [`scripts/generate-playground-json.mjs`](../../scripts/generate-playground-json.mjs); if you ever need to introspect a shipped `playground.json`, parse JSON three times.
 
 ## Debugging a broken playground load
 
@@ -151,10 +151,10 @@ Symptoms map to layers as follows:
 | **`Namespace '"@babylonjs/core"' has no exported member ...`** in Monaco | A file has `import * as BABYLON from '@babylonjs/core'` | Grep `exportRoots` folders for that import |
 | **`The playground timed out while preparing the runnable`** on the very first Run | TypeScript hydration hitting the ~10 s compile window cold | Re-click Run; the TS cache almost always succeeds the second time |
 | **`HavokPhysics is not defined`** during scene build | Havok WASM plugin toggle is off | Top-right plugin menu → **Add WASM plugin → Havok** |
-| **`CORS blocked`** on `fetch`/`EventSource` when pointing at an instructor server | Host down (`x-render-routing: no-server`) **or** `MULTIPLAYER_CORS_ALLOW_ORIGIN` pinned away from playground | Redeploy the Render service and leave CORS unset; see [`docs/deployment/RENDER_DEPLOYMENT.md` → Multiplayer Health Check Returns 404](docs/deployment/RENDER_DEPLOYMENT.md#multiplayer-health-check-returns-404) and [Cross-origin access](docs/deployment/RENDER_DEPLOYMENT.md#cross-origin-access) |
+| **`CORS blocked`** on `fetch`/`EventSource` when pointing at an instructor server | Host down (`x-render-routing: no-server`) **or** `MULTIPLAYER_CORS_ALLOW_ORIGIN` pinned away from playground | Redeploy the Render service and leave CORS unset; see [`docs/deployment/RENDER_DEPLOYMENT.md` → Multiplayer Health Check Returns 404](../deployment/RENDER_DEPLOYMENT.md#multiplayer-health-check-returns-404) and [Cross-origin access](../deployment/RENDER_DEPLOYMENT.md#cross-origin-access) |
 | **`Cannot find module '../sync/...'`** at import time | A folder is imported but missing from `exportRoots` | `npm run check:playground` will name the offending file and specifier |
-| **`/chat/config.json` 404** in Network tab | Snippet fetched JSON from the playground host (no static file server) | Fixed builds embed config via [`config/playground_chat.ts`](src/client/config/playground_chat.ts); re-export with `npm run export:playground` |
-| **`Cannot find name '__…__'`** in Monaco | Vite `define` global leaked into bundled code | Use runtime defaults — see [`config/chat_proxy.ts`](src/client/config/chat_proxy.ts) |
-| **`Property 'env' does not exist on type 'ImportMeta'`** in Monaco | Playground has no `vite/client` types (`vite-env.d.ts` is not exported) | Keep the `declare global` `ImportMeta` / `ImportMetaEnv` augmentation in [`utils/vite_env.ts`](src/client/utils/vite_env.ts) (`env` required as `ImportMetaEnv`; do not redeclare Vite’s required `BASE_URL`/`DEV`); never read `import.meta.env.*` outside `readViteEnv()` |
+| **`/chat/config.json` 404** in Network tab | Snippet fetched JSON from the playground host (no static file server) | Fixed builds embed config via [`config/playground_chat.ts`](../../src/client/config/playground_chat.ts); re-export with `npm run export:playground` |
+| **`Cannot find name '__…__'`** in Monaco | Vite `define` global leaked into bundled code | Use runtime defaults — see [`config/chat_proxy.ts`](../../src/client/config/chat_proxy.ts) |
+| **`Property 'env' does not exist on type 'ImportMeta'`** in Monaco | Playground has no `vite/client` types (`vite-env.d.ts` is not exported) | Keep the `declare global` `ImportMeta` / `ImportMetaEnv` augmentation in [`utils/vite_env.ts`](../../src/client/utils/vite_env.ts) (`env` required as `ImportMetaEnv`; do not redeclare Vite’s required `BASE_URL`/`DEV`); never read `import.meta.env.*` outside `readViteEnv()` |
 
-If you get past all of these and the scene still misbehaves, the multiplayer-specific runtime concerns (server selection, cold starts, URL override, verification checklist) live in [`MULTIPLAYER.md` → Running in the Babylon playground](MULTIPLAYER.md#running-in-the-babylon-playground).
+If you get past all of these and the scene still misbehaves, the multiplayer-specific runtime concerns (server selection, cold starts, URL override, verification checklist) live in [`MULTIPLAYER.md` → Running in the Babylon playground](../../MULTIPLAYER.md#running-in-the-babylon-playground).

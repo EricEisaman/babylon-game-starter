@@ -33,7 +33,7 @@
 
 | Constraint | Tier A / D items | Status |
 |------------|------------------|--------|
-| Playground export (`PLAYGROUND.md`) | Sim module, new managers | Must run `npm run export:playground` in CI; static imports only |
+| Playground export (`docs/development/PLAYGROUND.md`) | Sim module, new managers | Must run `npm run export:playground` in CI; static imports only |
 | SemVer (`CONTRIBUTING.md`) | New config keys, behavior fields | Default `SIMULATION.ENABLED: false`; document in FEATURE_RELEASE |
 | Config-first | Neuro tuning | All constants in `simulation_config.ts` |
 | Multiplayer seam | Sim state, SFE | Local-only; no `sync/` changes in this tranche |

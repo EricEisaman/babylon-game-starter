@@ -4,7 +4,7 @@
 
 **Babylon Game Starter** is a TypeScript game client built on **Babylon.js v9** and **Vite**. Configuration in `src/client/config/` drives characters, environments, items, HUD, input, and physics. The same sources can be exported to **`playground.json`** for the Babylon.js web editor (`npm run export:playground`).
 
-The codebase uses **strict TypeScript** and ESLint; Babylon and DOM edges are handled with documented ESLint pragmatics (see [STYLE.md](../../STYLE.md)), not blanket `any`.
+The codebase uses **strict TypeScript** and ESLint; Babylon and DOM edges are handled with documented ESLint pragmatics (see [STYLE.md](../development/STYLE.md)), not blanket `any`.
 
 **Deployment:** [src/deployment/DEPLOYMENT.md](../../src/deployment/DEPLOYMENT.md) describes settings-driven scaffolds, Docker, and static vs web-service hosts.
 

@@ -2,9 +2,9 @@
 
 Single source of truth for the loading screen, favicon, theme colors, and installable PWA manifest:
 
-[`src/client/public/branding/config.json`](src/client/public/branding/config.json)
+[`src/client/public/branding/config.json`](../../src/client/public/branding/config.json)
 
-Fork authors edit this file and the assets under `public/branding/` to rebrand the game and satisfy browser install prompts. PWA service-worker code lives in the Vite build only and does **not** ship inside [`playground.json`](src/client/public/playground.json) — see [Playground isolation](#playground-isolation).
+Fork authors edit this file and the assets under `public/branding/` to rebrand the game and satisfy browser install prompts. PWA service-worker code lives in the Vite build only and does **not** ship inside [`playground.json`](../../src/client/public/playground.json) — see [Playground isolation](#playground-isolation).
 
 ---
 
@@ -20,9 +20,9 @@ src/client/public/branding/
   screenshots/          ← install dialog previews (wide + narrow) + og-card.png
 ```
 
-Runtime loader: [`src/client/utils/branding_config.ts`](src/client/utils/branding_config.ts) (fetch once, apply loadscreen + `theme-color` meta).
+Runtime loader: [`src/client/utils/branding_config.ts`](../../src/client/utils/branding_config.ts) (fetch once, apply loadscreen + `theme-color` meta).
 
-Build-time manifest and social meta: [`vite.config.ts`](vite.config.ts) reads the same JSON via [`src/deployment/branding/load_branding_config.mjs`](src/deployment/branding/load_branding_config.mjs) and injects Open Graph / Twitter tags into `index.html` at build time (required for Discord, Slack, iMessage, and other crawlers that do not run JavaScript).
+Build-time manifest and social meta: [`vite.config.ts`](../../vite.config.ts) reads the same JSON via [`src/deployment/branding/load_branding_config.mjs`](../../src/deployment/branding/load_branding_config.mjs) and injects Open Graph / Twitter tags into `index.html` at build time (required for Discord, Slack, iMessage, and other crawlers that do not run JavaScript).
 
 ---
 
@@ -90,16 +90,16 @@ Open Graph and Twitter Card tags are written into **`dist/index.html` at build t
 
 ### Where canonical URLs come from
 
-At build time, [`vite.config.ts`](vite.config.ts) resolves absolute `og:url` and `og:image` from:
+At build time, [`vite.config.ts`](../../vite.config.ts) resolves absolute `og:url` and `og:image` from:
 
-1. **`static.publicUrl`** in [`src/deployment/settings/settings.mjs`](src/deployment/settings/settings.mjs) (preferred), then
-2. **`social.siteUrl`** in [`config.json`](src/client/public/branding/config.json) (fallback)
+1. **`static.publicUrl`** in [`src/deployment/settings/settings.mjs`](../../src/deployment/settings/settings.mjs) (preferred), then
+2. **`social.siteUrl`** in [`config.json`](../../src/client/public/branding/config.json) (fallback)
 
 If neither is set, **`og:url` and absolute `og:image` / `twitter:image` are omitted** from the built HTML. Title, description, and other tags still render.
 
 ### Per-host `publicUrl` (deploy branches)
 
-Each deployment target has its **own** `settings.mjs`. The [feature tag sync workflow](docs/features/FEATURE_RELEASE.md) **preserves** those files on `gh-deploy`, `netlify-deployment`, and `render-deploy` — values you set on `main` or another branch do **not** automatically apply elsewhere.
+Each deployment target has its **own** `settings.mjs`. The [feature tag sync workflow](../features/FEATURE_RELEASE.md) **preserves** those files on `gh-deploy`, `netlify-deployment`, and `render-deploy` — values you set on `main` or another branch do **not** automatically apply elsewhere.
 
 Set `static.publicUrl` on **each branch you build and deploy** to that host's live URL (no trailing slash required):
 
@@ -171,30 +171,30 @@ If you cannot set `publicUrl` on a deploy branch yet, add **`social.siteUrl`** t
 | `mobile-narrow.png` | 390×844 | Install dialog screenshot (mobile) |
 | `og-card.png` | 1200×630 | Open Graph / Twitter Card preview image |
 
-`npm run generate:pwa-assets` derives icons from `logo.png`, screenshots and `og-card.png` from [`resources/Babylon_Game_Starter_Banner.jpg`](resources/Babylon_Game_Starter_Banner.jpg).
+`npm run generate:pwa-assets` derives icons from `logo.png`, screenshots and `og-card.png` from [`resources/Babylon_Game_Starter_Banner.jpg`](../../resources/Babylon_Game_Starter_Banner.jpg).
 
 ---
 
 ## Runtime behavior
 
-- **Cache strategy:** CacheFirst (local-first) for static assets, branding files, GitHub-hosted models, and Babylon CDN scripts. Configured in [`vite.config.ts`](vite.config.ts).
+- **Cache strategy:** CacheFirst (local-first) for static assets, branding files, GitHub-hosted models, and Babylon CDN scripts. Configured in [`vite.config.ts`](../../vite.config.ts).
 - **Updates:** When a new build deploys, a versioned service worker waits in the background. **Settings → Update App** applies the update.
 - **Purge:** **Settings → Purge Cache** clears all caches, unregisters the service worker, and reloads. Use this once after a deploy if you see `importScripts` / Workbox errors from a stale service worker (common when `sw.js` was previously cached aggressively).
-- **Registration:** [`src/client/pwa/pwa_client.ts`](src/client/pwa/pwa_client.ts), wired from [`src/client/main.ts`](src/client/main.ts) only (deferred via `requestIdleCallback` so Babylon init is not blocked).
+- **Registration:** [`src/client/pwa/pwa_client.ts`](../../src/client/pwa/pwa_client.ts), wired from [`src/client/main.ts`](../../src/client/main.ts) only (deferred via `requestIdleCallback` so Babylon init is not blocked).
 
 ### iPad Safari install (Share → Add to Home Screen)
 
 iPadOS Safari does **not** support Chrome’s automatic install prompt. This starter implements the recommended coach pattern:
 
-- **iOS meta tags** — `mobile-web-app-capable`, `apple-mobile-web-app-capable`, `apple-mobile-web-app-title`, `apple-touch-icon` (set in [`branding_config.ts`](src/client/utils/branding_config.ts)).
+- **iOS meta tags** — `mobile-web-app-capable`, `apple-mobile-web-app-capable`, `apple-mobile-web-app-title`, `apple-touch-icon` (set in [`branding_config.ts`](../../src/client/utils/branding_config.ts)).
 - **Repeat-visit coach** — After the second visit in Safari on iPad (not already installed), a modal explains: *Tap Share → Add to Home Screen*.
 - **Settings → Install App** — On iPad Safari, opens the Share → Add to Home Screen coach modal. On Chromium (desktop/Android), triggers the browser’s native install prompt directly.
 
-Logic lives in [`src/client/utils/pwa_install_coach.ts`](src/client/utils/pwa_install_coach.ts) (playground-safe). Chromium capture is wired from [`src/client/pwa/pwa_install.ts`](src/client/pwa/pwa_install.ts) in `main.ts` only.
+Logic lives in [`src/client/utils/pwa_install_coach.ts`](../../src/client/utils/pwa_install_coach.ts) (playground-safe). Chromium capture is wired from [`src/client/pwa/pwa_install.ts`](../../src/client/pwa/pwa_install.ts) in `main.ts` only.
 
 ### Playground isolation
 
-The Babylon Playground export uses [`src/client/utils/pwa_runtime.ts`](src/client/utils/pwa_runtime.ts) stubs — no `pwa/` imports, no `workbox-window`. [`scripts/check-playground-export.mjs`](scripts/check-playground-export.mjs) fails if bundled code imports `pwa/`. The service worker excludes `playground.json` from precache.
+The Babylon Playground export uses [`src/client/utils/pwa_runtime.ts`](../../src/client/utils/pwa_runtime.ts) stubs — no `pwa/` imports, no `workbox-window`. [`scripts/check-playground-export.mjs`](../../scripts/check-playground-export.mjs) fails if bundled code imports `pwa/`. The service worker excludes `playground.json` from precache.
 
 ---
 
@@ -216,13 +216,13 @@ Runs `npm run build`, validates `config.json` and `dist/` artifacts, starts `vit
 
 ## Deployment
 
-Branding paths are relative to the Vite **`base`** URL (same as the rest of the static site). If favicon or loading-screen assets 404 after deploy, verify **`static.basePath`** in [`src/deployment/settings/settings.mjs`](src/deployment/settings/settings.mjs) matches the live URL.
+Branding paths are relative to the Vite **`base`** URL (same as the rest of the static site). If favicon or loading-screen assets 404 after deploy, verify **`static.basePath`** in [`src/deployment/settings/settings.mjs`](../../src/deployment/settings/settings.mjs) matches the live URL.
 
 For **social link previews**, set **`static.publicUrl`** on each deployment branch you ship — see [Social link previews](#social-link-previews).
 
 Host-specific guides:
 
-- [GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](docs/deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)
-- [NETLIFY_STATIC_SITE_DEPLOYMENT.md](docs/deployment/NETLIFY_STATIC_SITE_DEPLOYMENT.md)
-- [RENDER_DEPLOYMENT.md](docs/deployment/RENDER_DEPLOYMENT.md)
-- [src/deployment/DEPLOYMENT.md](src/deployment/DEPLOYMENT.md) — settings model and feature-tag sync
+- [GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](../deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)
+- [NETLIFY_STATIC_SITE_DEPLOYMENT.md](../deployment/NETLIFY_STATIC_SITE_DEPLOYMENT.md)
+- [RENDER_DEPLOYMENT.md](../deployment/RENDER_DEPLOYMENT.md)
+- [src/deployment/DEPLOYMENT.md](../../src/deployment/DEPLOYMENT.md) — settings model and feature-tag sync

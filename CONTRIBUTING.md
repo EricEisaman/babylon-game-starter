@@ -82,7 +82,7 @@ If you fork the repository and use GitHub Pages or the **`feature/**`** sync wor
 
 ## Coding standards
 
-The full TypeScript style policy is in [STYLE.md](STYLE.md). The short version:
+The full TypeScript style policy is in [STYLE.md](docs/development/STYLE.md). The short version:
 
 - Source files **MUST** be UTF-8.
 - First-party `*.ts` modules under `src/` **MUST** use **`snake_case`** filenames (e.g. `scene_manager.ts`, `game_config.ts`).
@@ -117,7 +117,7 @@ If your change touches code that ships inside `playground.json`, run:
 npm run export:playground
 ```
 
-The export pipeline is smoke-checked by `scripts/check-playground-export.mjs`. See [PLAYGROUND.md](PLAYGROUND.md) for the static-imports-only rule and the ambient `BABYLON` global guardrails.
+The export pipeline is smoke-checked by `scripts/check-playground-export.mjs`. See [PLAYGROUND.md](docs/development/PLAYGROUND.md) for the static-imports-only rule and the ambient `BABYLON` global guardrails.
 
 ---
 
