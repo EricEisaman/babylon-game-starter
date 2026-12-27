@@ -72,7 +72,7 @@ export interface CharacterState {
 
 /**
  * One row of item replication state. See
- * [MULTIPLAYER_SYNCH.md §5.2 / §8.2](../../../MULTIPLAYER_SYNCH.md#52-item-state)
+ * [docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2 / §8.2](../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#52-item-state)
  * for the normative shape.
  *
  * **Invariant P (pose-only transport).** The row carries the item's pose as exactly two
@@ -95,12 +95,12 @@ export interface CharacterState {
  * quaternion pose data on the item wire.
  *
  * Under the three-tier authority model
- * ([§4.7](../../../MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle) +
- * [§4.8](../../../MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle)):
+ * ([§4.7](../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle) +
+ * [§4.8](../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#48-environment-item-authority-lifecycle)):
  *
  * - For **dynamic items** (mass > 0, `collectible: false`), rows MUST be sent by the current
  *   resolved owner (explicit owner, else env-authority). The server silently drops rows from
- *   non-owners per [§7.5](../../../MULTIPLAYER_SYNCH.md#75-item-authority-authorization).
+ *   non-owners per [§7.5](../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#75-item-authority-authorization).
  * - For **collectible items** (`collectible: true`), transform rows are bootstrap-only and are
  *   emitted by the env-authority. Collection is driven by {@link ItemCollectionEvent}
  *   first-write-wins.
@@ -118,7 +118,7 @@ export interface ItemInstanceState {
   readonly isCollected: boolean;
   readonly collectedByClientId?: string;
   /**
-   * Server's view of item authority at broadcast time (MULTIPLAYER_SYNCH.md §8.2).
+   * Server's view of item authority at broadcast time (docs/multiplayer/MULTIPLAYER_SYNCH.md §8.2).
    * Absent/null when the item is unowned or when the server has not been upgraded.
    */
   readonly ownerClientId?: string | null;
@@ -207,13 +207,13 @@ export interface CharacterStateUpdate {
 
 /**
  * Bulk item updates broadcast via `item-state-update`
- * ([MULTIPLAYER_SYNCH.md §6.2](../../../MULTIPLAYER_SYNCH.md#62-item-state-update)).
+ * ([docs/multiplayer/MULTIPLAYER_SYNCH.md §6.2](../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#62-item-state-update)).
  *
  * Under the hybrid authority model this is NOT "synchronizer-only". Rows may originate from
  * multiple clients on the same tick — one row per dynamic `instanceId` from the current owner,
  * plus bootstrap rows for collectibles from the base synchronizer. The server applies the
  * per-row filter defined in
- * [§7.5](../../../MULTIPLAYER_SYNCH.md#75-item-authority-authorization) before broadcasting.
+ * [§7.5](../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#75-item-authority-authorization) before broadcasting.
  * `collections` is first-write-wins: any client may submit, the server keeps the first per
  * `instanceId`.
  */
@@ -294,7 +294,7 @@ export interface ServerErrorMessage {
 // ============================================================================
 
 // ============================================================================
-// ITEM AUTHORITY MESSAGES (MULTIPLAYER_SYNCH.md §8.6)
+// ITEM AUTHORITY MESSAGES (docs/multiplayer/MULTIPLAYER_SYNCH.md §8.6)
 // ============================================================================
 
 /** Request body for `PATCH /api/multiplayer/item-authority-claim` (§5.6). */

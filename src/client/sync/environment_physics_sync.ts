@@ -4,11 +4,11 @@
 //
 // Replicates transforms/velocities for `environment.physicsObjects` with mass > 0. Under the
 // hybrid authority model these are **per-item authority** — each instance is owned by at most
-// one client at a time and only its owner may publish rows. See MULTIPLAYER_SYNCH.md:
+// one client at a time and only its owner may publish rows. See docs/multiplayer/MULTIPLAYER_SYNCH.md:
 //   - §4.7 Item authority lifecycle
-//     (../../../MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle)
+//     (../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#47-item-authority-lifecycle)
 //   - §7.5 Item authority authorization
-//     (../../../MULTIPLAYER_SYNCH.md#75-item-authority-authorization)
+//     (../../../docs/multiplayer/MULTIPLAYER_SYNCH.md#75-item-authority-authorization)
 //
 // `setEnvironmentPhysicsMeshKinematic()` flips individual bodies between ANIMATED
 // (kinematic, receivers) and DYNAMIC (owner) as per-item authority changes.
@@ -43,7 +43,7 @@ export function meshNameFromEnvironmentInstanceId(
 /**
  * Builds serializable snapshots for configured environment physics meshes (mass > 0).
  * Each row carries the mesh pose as `{ pos, rot }` (Invariant P; no Euler, no separate
- * velocity, no world matrix — see MULTIPLAYER_SYNCH.md §5.2).
+ * velocity, no world matrix — see docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2).
  */
 export function sampleEnvironmentPhysicsStates(
   scene: BABYLON.Scene,
@@ -83,7 +83,7 @@ export function sampleEnvironmentPhysicsStates(
 /**
  * Applies an authoritative `{ pos, rot }` pose snapshot onto a replicated environment body.
  *
- * Per MULTIPLAYER_SYNCH.md §4.7 (non-owner kinematic invariant), Invariants P/E, and
+ * Per docs/multiplayer/MULTIPLAYER_SYNCH.md §4.7 (non-owner kinematic invariant), Invariants P/E, and
  * §B.9 (mesh-direct kinematic apply): the receiver writes the pose directly to the
  * mesh's local channels (`mesh.position` + `mesh.rotationQuaternion`). On the next
  * Havok tick the pre-step sync copies those channels onto the ANIMATED body, so

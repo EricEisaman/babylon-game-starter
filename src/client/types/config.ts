@@ -86,7 +86,7 @@ export interface MultiplayerConfig {
   readonly CONNECTION_TIMEOUT_MS: number;
   /** When no `VITE_MULTIPLAYER_HOST`: try `PRODUCTION_SERVER` before `LOCAL_SERVER`. */
   readonly PRODUCTION_FIRST: boolean;
-  /** Per-item authority proximity claim radius in world-space meters (MULTIPLAYER_SYNCH.md §4.7). */
+  /** Per-item authority proximity claim radius in world-space meters (docs/multiplayer/MULTIPLAYER_SYNCH.md §4.7). */
   readonly CLAIM_RADIUS_METERS: number;
   /** Grace period (ms) after bubble exit before the owner releases authority. */
   readonly CLAIM_GRACE_MS: number;

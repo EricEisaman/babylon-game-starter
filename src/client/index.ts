@@ -8,7 +8,7 @@
 // plugin via the playground's top-right "Add WASM plugin" menu. Multiplayer
 // targets the default shared server (`CONFIG.MULTIPLAYER.PRODUCTION_SERVER`);
 // append `?mp=host[:port]` or `#mp=host[:port]` to the playground URL to
-// point at an instructor-hosted server instead. See MULTIPLAYER.md for the
+// point at an instructor-hosted server instead. See docs/multiplayer/MULTIPLAYER.md for the
 // full classroom walkthrough.
 
 // /// <reference path="./types/babylon.d.ts" />

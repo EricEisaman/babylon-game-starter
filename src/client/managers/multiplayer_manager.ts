@@ -278,7 +278,7 @@ export class MultiplayerManager {
   }
 
   /**
-   * Sends item state update. Under the hybrid authority model (MULTIPLAYER_SYNCH.md §5.2)
+   * Sends item state update. Under the hybrid authority model (docs/multiplayer/MULTIPLAYER_SYNCH.md §5.2)
    * any connected client may PATCH this endpoint; the server filters rows per-instance:
    *   - Owner-owned rows (`instanceId` in server's itemOwners) are accepted only from the owner.
    *   - Unowned rows are accepted only from the base synchronizer (bootstrap / collectibles).
@@ -308,7 +308,7 @@ export class MultiplayerManager {
   }
 
   /**
-   * Claim per-item authority (MULTIPLAYER_SYNCH.md §5.6 / §4.7). Resolves with the server's
+   * Claim per-item authority (docs/multiplayer/MULTIPLAYER_SYNCH.md §5.6 / §4.7). Resolves with the server's
    * decision: `accepted=true` means this client now (or still) owns the `instanceId` and may
    * publish rows for it. `accepted=false` indicates a live owner held the lock; `currentOwnerId`
    * reports who.
@@ -348,7 +348,7 @@ export class MultiplayerManager {
   }
 
   /**
-   * Release per-item authority (MULTIPLAYER_SYNCH.md §5.7). Idempotent; returns the server's
+   * Release per-item authority (docs/multiplayer/MULTIPLAYER_SYNCH.md §5.7). Idempotent; returns the server's
    * echoed decision. A corresponding `item-authority-changed` SSE signal is broadcast only
    * when this call actually transitions ownership.
    */
@@ -390,7 +390,7 @@ export class MultiplayerManager {
    * env-authority for it, and `item-state-update` is never published for its items. Each
    * client then simulates physics (e.g. RV Life presents) independently and diverges.
    *
-   * Behavior (see MULTIPLAYER_SYNCH.md §4.8):
+   * Behavior (see docs/multiplayer/MULTIPLAYER_SYNCH.md §4.8):
    *  - Idempotent: a call with the current env resolves immediately with current auth.
    *  - Errors are logged and swallowed so single-player / offline / server-down paths keep
    *    working. The caller should always proceed to local `SettingsUI.changeEnvironment`.
@@ -633,7 +633,7 @@ export class MultiplayerManager {
       }
     );
 
-    // MULTIPLAYER_SYNCH.md §4.8: `env-item-authority-changed` carries the identity of the
+    // docs/multiplayer/MULTIPLAYER_SYNCH.md §4.8: `env-item-authority-changed` carries the identity of the
     // current env-authority for each environment. Without this subscription the signal is
     // emitted by the server but never reaches listeners, so `ItemAuthorityTracker.envAuthority`
     // stays empty, `isOwnedBySelf` never resolves tier 2, and every client keeps unclaimed

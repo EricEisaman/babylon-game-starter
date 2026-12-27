@@ -26,7 +26,10 @@
     "generate:pwa-assets": "node scripts/generate-pwa-assets.mjs",
     "social:test": "npm run build && PLAYWRIGHT_BROWSERS_PATH=0 node scripts/check-social-meta.mjs",
     "pwa:test": "npm run build && node scripts/check-pwa.mjs",
-    "deploy:prepare": "node src/deployment/scripts/prepare-deployment.mjs"
+    "deploy:prepare": "node src/deployment/scripts/prepare-deployment.mjs",
+    "docs:links": "node scripts/docs.mjs links",
+    "docs:refs": "node scripts/docs.mjs refs",
+    "docs:move": "node scripts/docs.mjs move"
   },
   "dependencies": {
     "@babylonjs/core": "^9.18.0",

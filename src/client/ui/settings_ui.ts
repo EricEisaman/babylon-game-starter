@@ -1202,7 +1202,7 @@ export class SettingsUI {
       return;
     }
 
-    // MULTIPLAYER_SYNCH.md §4.8 env-authority lifecycle: this is the single chokepoint for
+    // docs/multiplayer/MULTIPLAYER_SYNCH.md §4.8 env-authority lifecycle: this is the single chokepoint for
     // ALL env-change paths (portal via `switchToEnvironment`, the in-game settings
     // dropdown in `game_config.ts`, and the `environment_lock` fallback). Propagate the
     // change to the server BEFORE the cutscene / loadEnvironment kicks off so the PATCH
