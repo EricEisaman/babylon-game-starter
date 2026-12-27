@@ -49,7 +49,7 @@ jobs:
 
     steps:
       - name: Checkout full repository history
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -87,6 +87,39 @@ jobs:
 
           git switch --force-create "${{ steps.source.outputs.sync_branch }}" "origin/${TARGET_BRANCH}"
 
+          # Workflow files are canonical from the feature ref on every branch.
+          # Deployment branches may carry older workflow variants, so a merge
+          # conflict limited to workflow files resolves to the feature version.
+          # Any other conflict still fails the job for manual resolution.
+          resolve_canonical_workflow_conflicts() {
+            local conflicts file
+            conflicts="$(git diff --name-only --diff-filter=U)"
+            if [ -z "${conflicts}" ]; then
+              echo "Merge failed without unresolved paths." >&2
+              return 1
+            fi
+            while IFS= read -r file; do
+              case "${file}" in
+                .github/workflows/*.yml|.github/workflows/*.yaml)
+                  git checkout --theirs -- "${file}"
+                  git add -- "${file}"
+                  echo "Auto-resolved canonical workflow conflict from feature ref: ${file}"
+                  ;;
+                *)
+                  echo "Unresolved merge conflict: ${file}" >&2
+                  return 1
+                  ;;
+              esac
+            done <<< "${conflicts}"
+            test -z "$(git diff --name-only --diff-filter=U)"
+          }
+
+          merge_source_ref() {
+            if ! git merge --no-ff --no-commit "${{ steps.source.outputs.source_sha }}"; then
+              resolve_canonical_workflow_conflicts
+            fi
+          }
+
           if [ "${PRESERVE_SETTINGS}" = "true" ]; then
             settings_dir="$(mktemp -d)"
             settings_files=(
@@ -107,17 +140,14 @@ jobs:
             } >> .git/info/attributes
             git config merge.ours.driver true
 
-            git merge --no-ff --no-commit "${{ steps.source.outputs.source_sha }}"
+            merge_source_ref
 
             for file in "${settings_files[@]}"; do
               cp "${settings_dir}/${file}" "${file}"
               git add "${file}"
             done
           else
-            if ! git merge --no-ff --no-commit "${{ steps.source.outputs.source_sha }}"; then
-              echo "Merge failed (conflicts?). Resolve manually on a local branch." >&2
-              exit 1
-            fi
+            merge_source_ref
           fi
 
           if git diff --cached --quiet && git diff --quiet; then
@@ -131,9 +161,9 @@ jobs:
 
       - name: Setup Node
         if: steps.prepare.outputs.has_changes == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
