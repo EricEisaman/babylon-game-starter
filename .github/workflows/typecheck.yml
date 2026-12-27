@@ -1,11 +1,14 @@
 name: Typecheck
 
+# No pull_request trigger by design. Sync PRs are gated by the sync
+# workflow on the merged tree plus local predeploy. Bot sync PR runs
+# queue behind merges or require approval when workflow files change.
 on:
   push:
     branches:
       - main
       - 'feature/**'
-  pull_request:
+      - 'sync/**'
 
 jobs:
   typecheck:

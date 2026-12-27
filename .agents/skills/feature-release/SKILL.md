@@ -21,7 +21,7 @@ Normative docs: `docs/features/FEATURE_RELEASE.md` and the feature tag section o
 3. Tag the tip: `git tag feature/my-feature`, verify with `git log -1 --oneline refs/tags/feature/my-feature`.
 4. Push the tag: `git push origin refs/tags/feature/my-feature`.
 5. Watch the **Sync feature ref to main and deployment branches** workflow. It runs four matrix jobs and opens or updates sync PRs into `main`, `render-deploy`, `netlify-deployment`, and `gh-deploy`, from branches named `sync/<target>/feature-<slug>`.
-6. Merge each sync PR only after its pull_request Typecheck run has completed with success. Poll `gh run list --workflow typecheck.yml` for the sync head branch, or `gh pr checks <number> --watch --fail-fast`. No checks reported means the run is still queued and has not started. That is a wait state, never permission to merge. Merging while queued fails the run as a startup failure with no jobs.
+6. Merge the four sync PRs after the sync workflow succeeds. There is no pull_request Typecheck run by design: each sync job already ran export, typecheck, lint, and format on the merged sync tree, and predeploy gated the feature tip locally. Do not wait for PR checks and do not re-add a pull_request trigger. Bot sync PR runs queue behind merges or require approval when workflow files change.
 7. Merge with merge commits: `gh pr merge <number> --merge`. Do not squash; ancestry is the point.
 8. Verify the merges landed on all four target branches. Merging into `gh-deploy` publishes GitHub Pages.
 

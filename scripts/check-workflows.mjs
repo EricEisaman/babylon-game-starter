@@ -69,7 +69,7 @@ function requireText(file, needles) {
 }
 
 requireText("typecheck.yml", [
-  "pull_request:",
+  "sync/**",
   "main",
   "feature/**",
   "npm run format:check",
@@ -85,9 +85,16 @@ requireText("sync-feature-tag-to-deploy-branches.yml", [
   "npm run format:check"
 ]);
 requireText("deploy-github-pages.yml", [
+  "assert_deploy_branch",
+  "refs/heads/gh-deploy",
   "actions/upload-pages-artifact",
   "actions/deploy-pages"
 ]);
+
+const typecheckWorkflow = contents.get("typecheck.yml") ?? "";
+if (typecheckWorkflow.includes("pull_request:")) {
+  fail("typecheck.yml", "pull_request trigger reintroduces queued and approval-blocked sync PR runs");
+}
 
 if (errors.length > 0) {
   for (const error of errors) console.error(`workflow gate: ${error}`);
