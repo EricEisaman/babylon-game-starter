@@ -49,7 +49,7 @@ jobs:
 
     steps:
       - name: Checkout full repository history
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -131,9 +131,9 @@ jobs:
 
       - name: Setup Node
         if: steps.prepare.outputs.has_changes == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
