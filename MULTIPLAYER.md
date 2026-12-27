@@ -232,7 +232,7 @@ Use this as a classroom-ready smoke test right after pasting:
 - [ ] Chat button is visible; register or log in works. Network tab shows requests to `chat-slayer.onrender.com` (not `/chat/config.json` 404). See [`CHAT.md`](CHAT.md#babylon-playground).
 
 > [!NOTE]
-> The shared default server is best-effort. It is adequate for classroom demos but is **not** suitable for graded assessments or large cohorts. For either of those, stand up a per-class server (see [`RENDER_DEPLOYMENT.md`](RENDER_DEPLOYMENT.md)) and use the `?mp=` override.
+> The shared default server is best-effort. It is adequate for classroom demos but is **not** suitable for graded assessments or large cohorts. For either of those, stand up a per-class server (see [`docs/deployment/RENDER_DEPLOYMENT.md`](docs/deployment/RENDER_DEPLOYMENT.md)) and use the `?mp=` override.
 
 ## Data compression in the stack
 

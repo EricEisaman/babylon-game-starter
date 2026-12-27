@@ -2,7 +2,7 @@
 
 This guide walks through a concrete content change in [`src/client/config/assets.ts`](src/client/config/assets.ts) and the standard way to propagate that work to **`main`** and deployment branches using a **feature branch** and a **`feature/**` tag**.
 
-**Fork:** Pushing a tag to **your fork** opens sync PRs on **your fork**. Complete **[FORK_GITHUB_SETUP.md](FORK_GITHUB_SETUP.md)** first so Pages and Actions match upstream.
+**Fork:** Pushing a tag to **your fork** opens sync PRs on **your fork**. Complete **[FORK_GITHUB_SETUP.md](docs/deployment/FORK_GITHUB_SETUP.md)** first so Pages and Actions match upstream.
 
 ## Purpose
 
@@ -119,10 +119,10 @@ Merge those PRs when ready. For **GitHub Pages**, merge into **`gh-deploy`** so 
 
 In the GitHub UI: **Actions** → **Sync feature ref to main and deployment branches** → **Run workflow**. Set **`feature_ref`** to a branch name, tag, or commit SHA. The same matrix jobs and PR behavior apply as for a tag push.
 
-**Deploy GitHub Pages** is separate: manual redeploy only from **`gh-deploy`** ([GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)).
+**Deploy GitHub Pages** is separate: manual redeploy only from **`gh-deploy`** ([GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](docs/deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)).
 
 ## Related docs
 
-- **[FORK_GITHUB_SETUP.md](FORK_GITHUB_SETUP.md)** — One-time GitHub settings for forks
-- **[GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)** — Pages deploy and multiplayer
+- **[FORK_GITHUB_SETUP.md](docs/deployment/FORK_GITHUB_SETUP.md)** — One-time GitHub settings for forks
+- **[GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](docs/deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)** — Pages deploy and multiplayer
 - **[CONTRIBUTING.md](CONTRIBUTING.md)** — Local setup and PR expectations

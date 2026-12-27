@@ -10,13 +10,13 @@ Project sites are served under a repo subpath (for example `/babylon-game-starte
 
 | Trigger | Branch | Workflow |
 | ------- | ------ | -------- |
-| **Push** to deploy branch | **`gh-deploy`** (default) | [Deploy GitHub Pages](.github/workflows/deploy-github-pages.yml) |
+| **Push** to deploy branch | **`gh-deploy`** (default) | [Deploy GitHub Pages](../../.github/workflows/deploy-github-pages.yml) |
 | **Run workflow** (manual) | **Use workflow from** = **`gh-deploy`** | Same |
 | **Push** to **`main`** | — | Does **not** deploy Pages |
 
 **Do not** use **Settings → Pages → Deploy from a branch**. That runs GitHub’s built-in **`pages build and deployment`** on **`main`**, which is unrelated to **Deploy GitHub Pages** and commonly fails if the environment only allows **`gh-deploy`**.
 
-**Feature / sync PRs** into **`main`**, **`gh-deploy`**, **`netlify-deployment`**, and **`render-deploy`** use **[`sync-feature-tag-to-deploy-branches.yml`](.github/workflows/sync-feature-tag-to-deploy-branches.yml)** and a **`feature/**`** tag — see **[FEATURE_RELEASE.md](FEATURE_RELEASE.md)**. That is separate from redeploying Pages via **Deploy GitHub Pages**.
+**Feature / sync PRs** into **`main`**, **`gh-deploy`**, **`netlify-deployment`**, and **`render-deploy`** use **[`sync-feature-tag-to-deploy-branches.yml`](../../.github/workflows/sync-feature-tag-to-deploy-branches.yml)** and a **`feature/**`** tag — see **[FEATURE_RELEASE.md](../../FEATURE_RELEASE.md)**. That is separate from redeploying Pages via **Deploy GitHub Pages**.
 
 The generated workflow (from `npm run deploy:prepare`) includes:
 
@@ -29,7 +29,7 @@ The generated workflow (from `npm run deploy:prepare`) includes:
 
 ### 1. Deployment settings
 
-Edit [`src/deployment/settings/settings.mjs`](src/deployment/settings/settings.mjs):
+Edit [`src/deployment/settings/settings.mjs`](../../src/deployment/settings/settings.mjs):
 
 ```js
 const deploymentSettings = {
@@ -55,7 +55,7 @@ const deploymentSettings = {
 ```
 
 - **`basePath`**: repo subpath with slashes, or `'/'` for user/org site or custom domain at root.
-- **`publicUrl`**: canonical HTTPS URL for Open Graph / Twitter Card tags (see [BRANDING.md — Social link previews](BRANDING.md#social-link-previews)).
+- **`publicUrl`**: canonical HTTPS URL for Open Graph / Twitter Card tags (see [BRANDING.md — Social link previews](../../BRANDING.md#social-link-previews)).
 - **`githubPages`**: optional; defaults above if omitted.
 
 ### 2. Generate workflow
@@ -64,7 +64,7 @@ const deploymentSettings = {
 npm run deploy:prepare
 ```
 
-Writes [`.github/workflows/deploy-github-pages.yml`](.github/workflows/deploy-github-pages.yml). Commit it with your settings.
+Writes [`.github/workflows/deploy-github-pages.yml`](../../.github/workflows/deploy-github-pages.yml). Commit it with your settings.
 
 ### 3. GitHub repository settings
 
@@ -95,7 +95,7 @@ Published URL (project site): `https://<owner>.github.io/<repo>/`
 
 | Mode | Configuration |
 | ---- | ------------- |
-| **Disabled** | `CONFIG.MULTIPLAYER.ENABLED = false` in [`game_config.ts`](src/client/config/game_config.ts) |
+| **Disabled** | `CONFIG.MULTIPLAYER.ENABLED = false` in [`game_config.ts`](../../src/client/config/game_config.ts) |
 | **Shared demo** | Default `PRODUCTION_SERVER` (`babylon-game-starter.onrender.com`); no build env var |
 | **Custom host** | Repository variable `VITE_MULTIPLAYER_HOST` and add to workflow build job: `env: { VITE_MULTIPLAYER_HOST: ${{ vars.VITE_MULTIPLAYER_HOST }} }` |
 
@@ -105,17 +105,17 @@ Custom servers must allow CORS from `https://<owner>.github.io` (path is not par
 
 | Symptom | Action |
 | ------- | ------ |
-| Broken assets / favicon | Match **`basePath`** to the live URL; see [BRANDING.md](BRANDING.md) |
-| Weak or missing link previews (Discord, Slack) | Set **`static.publicUrl`** on **`gh-deploy`** to your Pages URL; see [BRANDING.md — Social link previews](BRANDING.md#social-link-previews) |
+| Broken assets / favicon | Match **`basePath`** to the live URL; see [BRANDING.md](../../BRANDING.md) |
+| Weak or missing link previews (Discord, Slack) | Set **`static.publicUrl`** on **`gh-deploy`** to your Pages URL; see [BRANDING.md — Social link previews](../../BRANDING.md#social-link-previews) |
 | **`pages build and deployment`** fails on **`main`** | **Pages → Source** = **GitHub Actions** ([fork checklist](FORK_GITHUB_SETUP.md)) |
 | **`main` not allowed** on **Deploy GitHub Pages** | Run from **`gh-deploy`**, not **`main`** |
 | **`gh-deploy` not allowed** | Add **`gh-deploy`** under **Environments → github-pages** |
 | **`assert_deploy_branch`** failed | Wrong branch for manual run or fix **`on.push.branches`** / **`deployBranch`** |
-| Chat blocked on Pages (CORS) | Add `https://<owner>.github.io` (**no path**) to Chat Slayer `web-demo` origins; see [CHAT.md — ALLOWED_CLIENTS](CHAT.md#clientid-and-allowed_clients). On Pages, `/chat-api` in config resolves to the build-time default upstream (not a host proxy) — see [src/deployment/DEPLOYMENT.md — Chat proxy](src/deployment/DEPLOYMENT.md#chat-proxy-chat-slayer). |
+| Chat blocked on Pages (CORS) | Add `https://<owner>.github.io` (**no path**) to Chat Slayer `web-demo` origins; see [CHAT.md — ALLOWED_CLIENTS](../../CHAT.md#clientid-and-allowed_clients). On Pages, `/chat-api` in config resolves to the build-time default upstream (not a host proxy) — see [src/deployment/DEPLOYMENT.md — Chat proxy](../../src/deployment/DEPLOYMENT.md#chat-proxy-chat-slayer). |
 
 ## See also
 
-- **[BRANDING.md](BRANDING.md)** — Loading screen, PWA, and [social link previews](BRANDING.md#social-link-previews) (`static.publicUrl`)
+- **[BRANDING.md](../../BRANDING.md)** — Loading screen, PWA, and [social link previews](../../BRANDING.md#social-link-previews) (`static.publicUrl`)
 - **[FORK_GITHUB_SETUP.md](FORK_GITHUB_SETUP.md)** — Fork one-time GitHub settings
-- **[FEATURE_RELEASE.md](FEATURE_RELEASE.md)** — **`feature/**`** tag → sync PRs
-- **[src/deployment/DEPLOYMENT.md](src/deployment/DEPLOYMENT.md)** — Settings model and other hosts
+- **[FEATURE_RELEASE.md](../../FEATURE_RELEASE.md)** — **`feature/**`** tag → sync PRs
+- **[src/deployment/DEPLOYMENT.md](../../src/deployment/DEPLOYMENT.md)** — Settings model and other hosts

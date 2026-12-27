@@ -35,7 +35,7 @@ If **Source** is **Deploy from a branch** (often **`main`**), GitHub runs the bu
 
 ### 4. Deployment settings in git
 
-Edit [`src/deployment/settings/settings.mjs`](src/deployment/settings/settings.mjs) for **your** fork:
+Edit [`src/deployment/settings/settings.mjs`](../../src/deployment/settings/settings.mjs) for **your** fork:
 
 ```js
 const deploymentSettings = {
@@ -98,7 +98,7 @@ Never use **Use workflow from** = **`main`** for **Deploy GitHub Pages**; the wo
 
 On **your fork**, push a tag matching **`feature/**`** (or run **Sync feature ref to main and deployment branches** with **`feature_ref`**). That opens PRs into **`main`**, **`gh-deploy`**, **`netlify-deployment`**, and **`render-deploy`** on **your fork**, not on upstream.
 
-See **[FEATURE_RELEASE.md](FEATURE_RELEASE.md)**.
+See **[FEATURE_RELEASE.md](../../FEATURE_RELEASE.md)**.
 
 ## Two different workflows
 
@@ -129,5 +129,5 @@ Pushes to **`main`** should **not** run **Deploy GitHub Pages**; they only updat
 ## Related docs
 
 - **[GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)** — Settings, multiplayer, deploy steps
-- **[FEATURE_RELEASE.md](FEATURE_RELEASE.md)** — Feature branch + **`feature/**`** tag flow
-- **[src/deployment/DEPLOYMENT.md](src/deployment/DEPLOYMENT.md)** — Settings model and **`deploy:prepare`**
+- **[FEATURE_RELEASE.md](../../FEATURE_RELEASE.md)** — Feature branch + **`feature/**`** tag flow
+- **[src/deployment/DEPLOYMENT.md](../../src/deployment/DEPLOYMENT.md)** — Settings model and **`deploy:prepare`**

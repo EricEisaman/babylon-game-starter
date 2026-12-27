@@ -514,7 +514,7 @@ async function determineMultiplayerUrl(): Promise<string> {
       `Failed to connect to multiplayer server "${productionServer}" from the Babylon playground. ` +
         `If DevTools shows CORS with no Access-Control-Allow-Origin, the host is often down ` +
         `(Render x-render-routing: no-server) — redeploy and leave MULTIPLAYER_CORS_ALLOW_ORIGIN unset ` +
-        `(see RENDER_DEPLOYMENT.md). Or steer the class with #mp=your-host on the playground URL.`
+        `(see docs/deployment/RENDER_DEPLOYMENT.md). Or steer the class with #mp=your-host on the playground URL.`
     );
   }
 
@@ -595,7 +595,7 @@ async function attemptServerConnection(server: string, timeoutMs: number): Promi
     console.log(
       `[Datastar] Server at ${server} unavailable (${errorMsg}). ` +
         `If this looks like CORS, confirm the host is deployed and MULTIPLAYER_CORS_ALLOW_ORIGIN is unset ` +
-        `(echo Origin) — see RENDER_DEPLOYMENT.md / MULTIPLAYER.md.`
+        `(echo Origin) — see docs/deployment/RENDER_DEPLOYMENT.md / MULTIPLAYER.md.`
     );
   } finally {
     clearTimeout(warmingUpTimer);

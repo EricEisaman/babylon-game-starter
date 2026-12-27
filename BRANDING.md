@@ -222,7 +222,7 @@ For **social link previews**, set **`static.publicUrl`** on each deployment bran
 
 Host-specific guides:
 
-- [GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)
-- [NETLIFY_STATIC_SITE_DEPLOYMENT.md](NETLIFY_STATIC_SITE_DEPLOYMENT.md)
-- [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md)
+- [GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md](docs/deployment/GITHUB_PAGES_STATIC_SITE_DEPLOYMENT.md)
+- [NETLIFY_STATIC_SITE_DEPLOYMENT.md](docs/deployment/NETLIFY_STATIC_SITE_DEPLOYMENT.md)
+- [RENDER_DEPLOYMENT.md](docs/deployment/RENDER_DEPLOYMENT.md)
 - [src/deployment/DEPLOYMENT.md](src/deployment/DEPLOYMENT.md) — settings model and feature-tag sync

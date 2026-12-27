@@ -72,7 +72,7 @@ export default deploymentSettings;
 - `host: 'netlify'` and `type: 'static'` are required.
 - `services` should include the multiplayer Go server entry with `localPort: 5000`. This tells the Vite dev server to proxy `/api/multiplayer/*` → `localhost:5000` when running `npm run dev` locally, so that `npm run dev:multiplayer` is reachable from the browser. **`localPort` is only used by the Vite dev proxy — it has no effect on the Netlify build or deployment.** Omitting the service entry (leaving `services: []`) causes every multiplayer API call to 404 in local dev.
 - `basePath` controls the deployed base URL if you publish to a subpath; `/` is the default.
-- `publicUrl` is the canonical HTTPS URL for Open Graph / Twitter Card tags at build time. Set it on the **`netlify-deployment`** branch (not only on `main`). See [BRANDING.md — Social link previews](BRANDING.md#social-link-previews).
+- `publicUrl` is the canonical HTTPS URL for Open Graph / Twitter Card tags at build time. Set it on the **`netlify-deployment`** branch (not only on `main`). See [BRANDING.md — Social link previews](../../BRANDING.md#social-link-previews).
 
 ### Step 2: Prepare deployment artifacts
 
@@ -107,9 +107,9 @@ to = "/index.html"
 status = 200
 ```
 
-The `/chat-api/*` redirect target is **generated** from [`src/deployment/chat-proxy.defaults.mjs`](src/deployment/chat-proxy.defaults.mjs) when you run prepare (default upstream shown above). Override with `CHAT_UPSTREAM_URL` in Netlify build environment variables before deploy if you use a non-default Chat Slayer host.
+The `/chat-api/*` redirect target is **generated** from [`src/deployment/chat-proxy.defaults.mjs`](../../src/deployment/chat-proxy.defaults.mjs) when you run prepare (default upstream shown above). Override with `CHAT_UPSTREAM_URL` in Netlify build environment variables before deploy if you use a non-default Chat Slayer host.
 
-When chat is enabled (`serviceUrl: "/chat-api"` in `chat/config.json`), the **`/chat-api/*`** redirect can proxy short Chat Slayer requests, but **not** the live SSE stream — Netlify’s HTTP/2 proxy fails on chunked responses (`ERR_HTTP2_PROTOCOL_ERROR`). The game client therefore connects to Chat Slayer **directly** on `*.netlify.app` (same pattern as multiplayer → `babylon-game-starter.onrender.com`). Keep the redirect for tooling/consistency; ensure `https://your-site.netlify.app` is in Chat Slayer `ALLOWED_CLIENTS`. Regenerate via `npm run deploy:prepare` on the **`netlify-deployment`** branch. See [CHAT.md](CHAT.md) and [src/deployment/DEPLOYMENT.md — Chat proxy](src/deployment/DEPLOYMENT.md#chat-proxy-chat-slayer).
+When chat is enabled (`serviceUrl: "/chat-api"` in `chat/config.json`), the **`/chat-api/*`** redirect can proxy short Chat Slayer requests, but **not** the live SSE stream — Netlify’s HTTP/2 proxy fails on chunked responses (`ERR_HTTP2_PROTOCOL_ERROR`). The game client therefore connects to Chat Slayer **directly** on `*.netlify.app` (same pattern as multiplayer → `babylon-game-starter.onrender.com`). Keep the redirect for tooling/consistency; ensure `https://your-site.netlify.app` is in Chat Slayer `ALLOWED_CLIENTS`. Regenerate via `npm run deploy:prepare` on the **`netlify-deployment`** branch. See [CHAT.md](../../CHAT.md) and [src/deployment/DEPLOYMENT.md — Chat proxy](../../src/deployment/DEPLOYMENT.md#chat-proxy-chat-slayer).
 
 `NODE_OPTIONS` raises the Node heap for Vite's production build; the `npm run build` script also sets the same heap limit so local and hosted builds behave consistently. The Babylon Inspector is loaded only in Vite development, so production builds should not bundle the Inspector's React/Fluent UI dependency graph.
 
@@ -172,13 +172,13 @@ Deploy the generated site through Netlify as usual:
 
 ## Troubleshooting
 
-- If the page loads without favicon or loading-screen logo, check that `static.basePath` matches the deployed path; branding assets under `src/client/public/branding/` use the same Vite base path as the rest of the build. See [BRANDING.md](BRANDING.md) for the full config reference and PWA asset requirements.
-- If shared links show no preview image or wrong URL, set **`static.publicUrl`** on **`netlify-deployment`** to your Netlify site URL and redeploy. See [BRANDING.md — Social link previews](BRANDING.md#social-link-previews).
+- If the page loads without favicon or loading-screen logo, check that `static.basePath` matches the deployed path; branding assets under `src/client/public/branding/` use the same Vite base path as the rest of the build. See [BRANDING.md](../../BRANDING.md) for the full config reference and PWA asset requirements.
+- If shared links show no preview image or wrong URL, set **`static.publicUrl`** on **`netlify-deployment`** to your Netlify site URL and redeploy. See [BRANDING.md — Social link previews](../../BRANDING.md#social-link-previews).
 - If the site loads but multiplayer fails, open the browser console and confirm the client is probing the expected host.
 - If using a custom host, confirm the server responds to `/api/multiplayer/health` and that CORS allows the site origin.
 - If multiplayer should be disabled, verify `CONFIG.MULTIPLAYER.ENABLED` is `false` and not overwritten by another build-time setting.
 
 ## See also
 
-- **[BRANDING.md](BRANDING.md)** — PWA, loading screen, and [social link previews](BRANDING.md#social-link-previews) (`static.publicUrl` on `netlify-deployment`)
-- **[src/deployment/DEPLOYMENT.md](src/deployment/DEPLOYMENT.md)** — Settings model and feature-tag sync
+- **[BRANDING.md](../../BRANDING.md)** — PWA, loading screen, and [social link previews](../../BRANDING.md#social-link-previews) (`static.publicUrl` on `netlify-deployment`)
+- **[src/deployment/DEPLOYMENT.md](../../src/deployment/DEPLOYMENT.md)** — Settings model and feature-tag sync
