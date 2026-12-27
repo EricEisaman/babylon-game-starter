@@ -84,7 +84,7 @@ The default game is unchanged. To try the optional **SynapticLab** simulation de
 
 Or set `CONFIG.SIMULATION.ENABLED: true` in [`src/client/config/game_config.ts`](src/client/config/game_config.ts) and switch to **SynapticLab** in Settings.
 
-See [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md), [docs/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md), and [docs/archive/evaluation/README.md](docs/archive/evaluation/README.md).
+See [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md), [docs/guides/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md), and [docs/archive/evaluation/README.md](docs/archive/evaluation/README.md).
 
 **Multiplayer:** `npm run dev` alone joins the shared production backend (`CONFIG.MULTIPLAYER.PRODUCTION_SERVER`). To develop against local Go, set `VITE_MULTIPLAYER_HOST=localhost:5000` in `.env.local` and run `npm run dev:fullstack` (or `dev:multiplayer` + `dev`). See `.env.example`.
 
@@ -162,7 +162,7 @@ resources/             # Banner art and RESOURCES.md
 
 - **[BRANDING.md](BRANDING.md)** — Loading screen, favicon, PWA manifest, and [social link previews](BRANDING.md#social-link-previews) via `public/branding/config.json` and `static.publicUrl`
 - **[docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md)** — `?sim=1`, SynapticLab gameplay, overlays, and playground testing
-- **[docs/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md)** — Particle, NME, and overlay catalog authoring
+- **[docs/guides/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md)** — Particle, NME, and overlay catalog authoring
 - **[USERS_GUIDE.md](docs/guides/USERS_GUIDE.md)** — Architecture, configuration, splat vs mesh environments, behaviors, fall respawn
 - **[MILESTONES.md](MILESTONES.md)** — Splat navmesh / click-to-move / NPC roadmap (Tropical Compound showcase)
 - **[PLAN.md](PLAN.md)** — Environment systems plan and implementation status
@@ -312,7 +312,7 @@ Released **May 2026**. Minor version: new optional simulation content and playgr
 - **SynapticLab** — Optional simulation environment ported from [circuit-hijack](https://github.com/EricEisaman/circuit-hijack): HUD meters (D1, D2, RPE, hunger, coupling, habit), volume zones, and collectibles (Dopamine Proxy crystals, PFC Exercise crate). Enable with [`?sim=1`](http://localhost:3000/?sim=1) or `CONFIG.SIMULATION.ENABLED`. See [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md).
 - **`OverlayManager`** — Catalog-driven **DOM/CSS overlays** (e.g. Drug Hunger Vignette on SynapticLab). Dev override: `?overlay=<catalog name>`.
 - **`simulation/` modules** — `simulation_bootstrap`, `StateSimulationManager`, and typed simulation config wired from behaviors and HUD.
-- **Docs** — [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md), [docs/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md), and [docs/archive/evaluation/](docs/archive/evaluation/) (circuit-hijack evaluation notes).
+- **Docs** — [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md), [docs/guides/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md), and [docs/archive/evaluation/](docs/archive/evaluation/) (circuit-hijack evaluation notes).
 
 #### Fixed
 
