@@ -46,7 +46,7 @@ Dimensions: **Reusability** · **Config-first fit** · **Maintenance / SemVer** 
 
 | # | Capability | R | C | M | P | **Total** | Recommendation |
 |---|------------|---|---|---|---|-----------|----------------|
-| D1 | Authoring docs + SFE link | 3 | 3 | 3 | 3 | **12** | **Ship** — `docs/AUTHORING_SNIPPETS.md` |
+| D1 | Authoring docs + SFE link | 3 | 3 | 3 | 3 | **12** | **Ship** — `docs/guides/AUTHORING_SNIPPETS.md` |
 | D2 | Expand particle snippet catalog | 3 | 3 | 3 | 3 | **12** | Low risk; designer-facing |
 | D3 | `materialSnippetId` without `#nm` mesh rename | 3 | 3 | 2 | 2 | **10** | Spike E |
 | D4 | `SmartFilterManager` + env `smartFilter` | 3 | 3 | 1 | 1 | **8** | Spike F; needs API spike |

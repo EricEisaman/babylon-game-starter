@@ -30,7 +30,7 @@ Babylon Game Starter provides a complete, ready-to-run foundation for building i
 - **Optional state simulation** — SynapticLab demo with `?sim=1`, behavior-driven meter updates, and DOM overlays
 - **Physics-based movement** — Havok integration for character movement, jumping, and boost
 - **Environment system** — Switchable 3D worlds with music, particles, items, sky, overlays, optional fall-respawn hooks
-- **Gaussian-splat environments + click-to-move** — Optional splat worlds (e.g. Tropical Compound): visible `.ply` splat, dedicated `*.collision.glb` for Havok/picks (not the splat), prebaked Recast `.nav`, hybrid tap-to-walk beside WASD/jump/boost; see [MILESTONES.md](MILESTONES.md) and [USERS_GUIDE.md](USERS_GUIDE.md#environments)
+- **Gaussian-splat environments + click-to-move** — Optional splat worlds (e.g. Tropical Compound): visible `.ply` splat, dedicated `*.collision.glb` for Havok/picks (not the splat), prebaked Recast `.nav`, hybrid tap-to-walk beside WASD/jump/boost; see [MILESTONES.md](MILESTONES.md) and [USERS_GUIDE.md](docs/guides/USERS_GUIDE.md#environments)
 - **Camera modes** — Per-environment third-person follow, top-down, or user-cyclable (`2` key / Settings "Camera View")
 - **Collectibles and inventory** — Pickup, credits, inventory, and temporary item effects
 - **Behavior system** — Proximity triggers, fall-out-of-world respawn, glow, `adjustCredits`, and environment `portal` actions
@@ -84,7 +84,7 @@ The default game is unchanged. To try the optional **SynapticLab** simulation de
 
 Or set `CONFIG.SIMULATION.ENABLED: true` in [`src/client/config/game_config.ts`](src/client/config/game_config.ts) and switch to **SynapticLab** in Settings.
 
-See [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md), [docs/AUTHORING_SNIPPETS.md](docs/AUTHORING_SNIPPETS.md), and [docs/archive/evaluation/README.md](docs/archive/evaluation/README.md).
+See [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md), [docs/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md), and [docs/archive/evaluation/README.md](docs/archive/evaluation/README.md).
 
 **Multiplayer:** `npm run dev` alone joins the shared production backend (`CONFIG.MULTIPLAYER.PRODUCTION_SERVER`). To develop against local Go, set `VITE_MULTIPLAYER_HOST=localhost:5000` in `.env.local` and run `npm run dev:fullstack` (or `dev:multiplayer` + `dev`). See `.env.example`.
 
@@ -162,8 +162,8 @@ resources/             # Banner art and RESOURCES.md
 
 - **[BRANDING.md](BRANDING.md)** — Loading screen, favicon, PWA manifest, and [social link previews](BRANDING.md#social-link-previews) via `public/branding/config.json` and `static.publicUrl`
 - **[docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md)** — `?sim=1`, SynapticLab gameplay, overlays, and playground testing
-- **[docs/AUTHORING_SNIPPETS.md](docs/AUTHORING_SNIPPETS.md)** — Particle, NME, and overlay catalog authoring
-- **[USERS_GUIDE.md](USERS_GUIDE.md)** — Architecture, configuration, splat vs mesh environments, behaviors, fall respawn
+- **[docs/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md)** — Particle, NME, and overlay catalog authoring
+- **[USERS_GUIDE.md](docs/guides/USERS_GUIDE.md)** — Architecture, configuration, splat vs mesh environments, behaviors, fall respawn
 - **[MILESTONES.md](MILESTONES.md)** — Splat navmesh / click-to-move / NPC roadmap (Tropical Compound showcase)
 - **[PLAN.md](PLAN.md)** — Environment systems plan and implementation status
 - **[MULTIPLAYER.md](MULTIPLAYER.md)** — Multiplayer onboarding, configuration, testing, and troubleshooting
@@ -245,13 +245,13 @@ Released **July 2026**. Minor version: splat-environment physics and local/playg
 
 #### Added
 
-- **Tropical Compound `*.collision.glb`** — splat-env `colliderMesh` points at the dedicated SplatWalk collision shell for Havok + click picks (Gaussian `.ply` visual unchanged). See [MILESTONES.md](MILESTONES.md) / [USERS_GUIDE.md](USERS_GUIDE.md#environments).
+- **Tropical Compound `*.collision.glb`** — splat-env `colliderMesh` points at the dedicated SplatWalk collision shell for Havok + click picks (Gaussian `.ply` visual unchanged). See [MILESTONES.md](MILESTONES.md) / [USERS_GUIDE.md](docs/guides/USERS_GUIDE.md#environments).
 - **Reactive iPad + keyboard hybrid detection** — live `DeviceDetector` heuristics + key latch; Settings **Screen Controls** can appear when hybrid becomes true; HUD presets follow the same source of truth.
 
 #### Changed
 
 - **`npm run dev` multiplayer** — with `VITE_MULTIPLAYER_HOST` unset, the client probes `CONFIG.MULTIPLAYER.PRODUCTION_SERVER` first (no local Go required). Use `VITE_MULTIPLAYER_HOST=localhost:5000` for local fullstack.
-- **Splat vs mesh env docs** — [USERS_GUIDE.md](USERS_GUIDE.md) and [MILESTONES.md](MILESTONES.md) document the separate `loadSplatEnvironment` vs `setupEnvironmentPhysics` control flows.
+- **Splat vs mesh env docs** — [USERS_GUIDE.md](docs/guides/USERS_GUIDE.md) and [MILESTONES.md](MILESTONES.md) document the separate `loadSplatEnvironment` vs `setupEnvironmentPhysics` control flows.
 
 #### Fixed
 
@@ -312,7 +312,7 @@ Released **May 2026**. Minor version: new optional simulation content and playgr
 - **SynapticLab** — Optional simulation environment ported from [circuit-hijack](https://github.com/EricEisaman/circuit-hijack): HUD meters (D1, D2, RPE, hunger, coupling, habit), volume zones, and collectibles (Dopamine Proxy crystals, PFC Exercise crate). Enable with [`?sim=1`](http://localhost:3000/?sim=1) or `CONFIG.SIMULATION.ENABLED`. See [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md).
 - **`OverlayManager`** — Catalog-driven **DOM/CSS overlays** (e.g. Drug Hunger Vignette on SynapticLab). Dev override: `?overlay=<catalog name>`.
 - **`simulation/` modules** — `simulation_bootstrap`, `StateSimulationManager`, and typed simulation config wired from behaviors and HUD.
-- **Docs** — [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md), [docs/AUTHORING_SNIPPETS.md](docs/AUTHORING_SNIPPETS.md), and [docs/archive/evaluation/](docs/archive/evaluation/) (circuit-hijack evaluation notes).
+- **Docs** — [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md), [docs/AUTHORING_SNIPPETS.md](docs/guides/AUTHORING_SNIPPETS.md), and [docs/archive/evaluation/](docs/archive/evaluation/) (circuit-hijack evaluation notes).
 
 #### Fixed
 

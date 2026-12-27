@@ -4,9 +4,9 @@
 
 **Babylon Game Starter** is a TypeScript game client built on **Babylon.js v9** and **Vite**. Configuration in `src/client/config/` drives characters, environments, items, HUD, input, and physics. The same sources can be exported to **`playground.json`** for the Babylon.js web editor (`npm run export:playground`).
 
-The codebase uses **strict TypeScript** and ESLint; Babylon and DOM edges are handled with documented ESLint pragmatics (see [STYLE.md](STYLE.md)), not blanket `any`.
+The codebase uses **strict TypeScript** and ESLint; Babylon and DOM edges are handled with documented ESLint pragmatics (see [STYLE.md](../../STYLE.md)), not blanket `any`.
 
-**Deployment:** [src/deployment/DEPLOYMENT.md](src/deployment/DEPLOYMENT.md) describes settings-driven scaffolds, Docker, and static vs web-service hosts.
+**Deployment:** [src/deployment/DEPLOYMENT.md](../../src/deployment/DEPLOYMENT.md) describes settings-driven scaffolds, Docker, and static vs web-service hosts.
 
 ---
 
@@ -24,7 +24,7 @@ The codebase uses **strict TypeScript** and ESLint; Babylon and DOM edges are ha
 | Overlays | `OverlayManager` — full-screen DOM overlays (cleared on every env switch) |
 | Materials | `NodeMaterialManager` for imported / scene meshes |
 | HUD / mobile | `HUDManager`, `MobileInputManager`, device classes from `game_config.ts` |
-| Optional simulation | SynapticLab + `?sim=1` — see [docs/SYNAPTIC_LAB.md](docs/SYNAPTIC_LAB.md) (off by default) |
+| Optional simulation | SynapticLab + `?sim=1` — see [docs/SYNAPTIC_LAB.md](../SYNAPTIC_LAB.md) (off by default) |
 
 ---
 
@@ -42,12 +42,12 @@ The codebase uses **strict TypeScript** and ESLint; Babylon and DOM edges are ha
 
 | File | Role |
 | ---- | ---- |
-| [src/client/config/assets.ts](src/client/config/assets.ts) | Characters, environments (spawn, sky, items, particles, optional `fallRespawn`, …) |
-| [src/client/config/game_config.ts](src/client/config/game_config.ts) | Speeds, physics (`MAX_STEP_HEIGHT`), HUD, performance (`ENGINE`: `'webgl'` \| `'webgpu'`; Vite override via `VITE_ENGINE` / `npm run dev:wgpu`), effects list |
-| [src/client/config/input_keys.ts](src/client/config/input_keys.ts) | Keyboard bindings |
-| [src/client/config/mobile_controls.ts](src/client/config/mobile_controls.ts) | Touch UI layout |
-| [src/client/config/character_states.ts](src/client/config/character_states.ts) | Animation state metadata |
-| [src/client/config/local_dev.ts](src/client/config/local_dev.ts) | Local-only overrides |
+| [src/client/config/assets.ts](../../src/client/config/assets.ts) | Characters, environments (spawn, sky, items, particles, optional `fallRespawn`, …) |
+| [src/client/config/game_config.ts](../../src/client/config/game_config.ts) | Speeds, physics (`MAX_STEP_HEIGHT`), HUD, performance (`ENGINE`: `'webgl'` \| `'webgpu'`; Vite override via `VITE_ENGINE` / `npm run dev:wgpu`), effects list |
+| [src/client/config/input_keys.ts](../../src/client/config/input_keys.ts) | Keyboard bindings |
+| [src/client/config/mobile_controls.ts](../../src/client/config/mobile_controls.ts) | Touch UI layout |
+| [src/client/config/character_states.ts](../../src/client/config/character_states.ts) | Animation state metadata |
+| [src/client/config/local_dev.ts](../../src/client/config/local_dev.ts) | Local-only overrides |
 
 ### Manager and loader roles
 
@@ -158,7 +158,7 @@ Each **Environment** in `assets.ts` may include `model`, `spawnPoint`, `spawnRot
 | `clickToMove` | `true` to enable hybrid tap-to-walk (requires `navmesh` + `colliderMesh`) |
 | `scale`, `navmeshOffsetY`, `floorMeshOffsetY` | Uniform scale + independent Y nudges for nav vs collider alignment |
 
-Splat, collider, and navmesh are authored in one untransformed left-handed space; the splat path skips GLB X-invert and lightmap. Do **not** put the collision GLB in `model` or omit `splat` — that would take the standard mesh physics path (wrong for a splat). See [MILESTONES.md](MILESTONES.md).
+Splat, collider, and navmesh are authored in one untransformed left-handed space; the splat path skips GLB X-invert and lightmap. Do **not** put the collision GLB in `model` or omit `splat` — that would take the standard mesh physics path (wrong for a splat). See [MILESTONES.md](../../MILESTONES.md).
 
 **Showcase — Tropical Compound** (default env): `tropical_compound.ply` + `tropical_compound.collision.glb` + `tropical_compound.nav`, `clickToMove: true`, `cameraMode: 'cycle'`, `initialCameraView: 'topDown'`.
 
@@ -198,7 +198,7 @@ Behaviors attach to meshes, physics objects, or particle emitters via `behavior`
 - **Default band:** `minSafeY = environment.spawnPoint.y - 100` when `fallRespawn.minSafeY` is omitted (`DEFAULT_FALL_DEPTH_BELOW_SPAWN` in `behavior_manager.ts`).
 - **Optional `environment.fallRespawn`:** `minSafeY`, `recoverSafeY`, `bounds`, `checkPeriod`, `respawnEnvironmentName` (cross-env respawn), `onRespawnedHandlerId` (string id for a hook).
 
-**Hooks** — [src/client/managers/fall_respawn_hooks.ts](src/client/managers/fall_respawn_hooks.ts):
+**Hooks** — [src/client/managers/fall_respawn_hooks.ts](../../src/client/managers/fall_respawn_hooks.ts):
 
 - `registerFallRespawnHandler(id, fn)` — implement handlers for ids referenced from assets.
 - `setGlobalOnFellOffMapHook(fn | null)` — optional callback for **every** fall respawn (same ordering as below).
@@ -266,7 +266,7 @@ particles: [
 ];
 ```
 
-Further reading: [resources/RESOURCES.md](resources/RESOURCES.md), _A Pattern Language_, _The Art of Game Design_.
+Further reading: [resources/RESOURCES.md](../../resources/RESOURCES.md), _A Pattern Language_, _The Art of Game Design_.
 
 ---
 
@@ -277,7 +277,7 @@ Further reading: [resources/RESOURCES.md](resources/RESOURCES.md), _A Pattern La
 - [Babylon.js Playground](https://playground.babylonjs.com/)
 - [Node Material Editor](https://nme.babylonjs.com/)
 - [Smart Filter Editor](https://sfe.babylonjs.com/)
-- [Authoring snippets (NME / particles / SFE)](docs/AUTHORING_SNIPPETS.md)
+- [Authoring snippets (NME / particles / SFE)](AUTHORING_SNIPPETS.md)
 - [AudioV2 — playing sounds and music](https://doc.babylonjs.com/features/featuresDeepDive/audio/playingSoundsMusic)
 
 ---

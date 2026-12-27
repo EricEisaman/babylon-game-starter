@@ -13,7 +13,7 @@ npm run dev
 
 | Goal | URL or action |
 |------|----------------|
-| **SynapticLab simulation** | [http://localhost:3000/?sim=1](http://localhost:3000/?sim=1) — see [SYNAPTIC_LAB.md](./SYNAPTIC_LAB.md) |
+| **SynapticLab simulation** | [http://localhost:3000/?sim=1](http://localhost:3000/?sim=1) — see [SYNAPTIC_LAB.md](../SYNAPTIC_LAB.md) |
 | Overlay dev test | `?overlay=Drug%20Hunger%20Vignette` (with `?sim=1` on SynapticLab) |
 | Manual | Settings → **SynapticLab** with `CONFIG.SIMULATION.ENABLED: true` |
 
@@ -56,7 +56,7 @@ Create or edit snippets at the [Babylon.js Playground](https://playground.babylo
 
 **Env switch:** `OverlayManager.clearAllOverlays()` runs at the start of every `loadEnvironment` — overlays never persist across worlds.
 
-**SynapticLab (`?sim=1`):** `Drug Hunger Vignette` (`kind: 'dom'`) with a simulation driver (`drugHunger > 0.7` and low ACC). See [SYNAPTIC_LAB.md](./SYNAPTIC_LAB.md).
+**SynapticLab (`?sim=1`):** `Drug Hunger Vignette` (`kind: 'dom'`) with a simulation driver (`drugHunger > 0.7` and low ACC). See [SYNAPTIC_LAB.md](../SYNAPTIC_LAB.md).
 
 | Dev query | Effect |
 |-----------|--------|
@@ -88,13 +88,13 @@ When `CONFIG.SIMULATION.ENABLED` is `true` **or** the URL has `?sim=1` (off by d
 - **Behaviors:** `simulationPulse`, `adjustSimulation`, `setCoupling` actions
 - **Interact key:** `INPUT_KEYS.INTERACT` (`f`)
 
-Full walkthrough: [SYNAPTIC_LAB.md](./SYNAPTIC_LAB.md). Reference implementation: [circuit-hijack](https://github.com/EricEisaman/circuit-hijack). Evaluation notes: [archive/evaluation/](./archive/evaluation/).
+Full walkthrough: [SYNAPTIC_LAB.md](../SYNAPTIC_LAB.md). Reference implementation: [circuit-hijack](https://github.com/EricEisaman/circuit-hijack). Evaluation notes: [archive/evaluation/](../archive/evaluation).
 
 ---
 
 ## Related docs
 
-- [SYNAPTIC_LAB.md](./SYNAPTIC_LAB.md) — `?sim=1` and SynapticLab gameplay
-- [USERS_GUIDE.md](../USERS_GUIDE.md) — managers and `assets.ts`
-- [PLAYGROUND.md](../PLAYGROUND.md) — export and static import rules
-- [archive/evaluation/evaluation-decision.md](./archive/evaluation/evaluation-decision.md) — port decision
+- [SYNAPTIC_LAB.md](../SYNAPTIC_LAB.md) — `?sim=1` and SynapticLab gameplay
+- [USERS_GUIDE.md](USERS_GUIDE.md) — managers and `assets.ts`
+- [PLAYGROUND.md](../../PLAYGROUND.md) — export and static import rules
+- [archive/evaluation/evaluation-decision.md](../archive/evaluation/evaluation-decision.md) — port decision

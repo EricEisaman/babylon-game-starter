@@ -10,6 +10,6 @@ Structured comparison of [circuit-hijack](https://github.com/EricEisaman/circuit
 | [evaluation-decision.md](./evaluation-decision.md) | 3–4 — decision (Option 2 + 2b) |
 | [spikes-outcomes.md](./spikes-outcomes.md) | 5 — spike results |
 
-**Authoring (D1):** [../../AUTHORING_SNIPPETS.md](../../AUTHORING_SNIPPETS.md)
+**Authoring (D1):** [../../guides/AUTHORING_SNIPPETS.md](../../guides/AUTHORING_SNIPPETS.md)
 
 **SHAs referenced in delta:** CH `bfd7160` · BGS `0f47b27` (update in delta doc if rebasing).

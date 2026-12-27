@@ -2,7 +2,7 @@
 
 **Editors:** [Node Material Editor (NME)](https://nme.babylonjs.com/) · [Smart Filter Editor (SFE)](https://sfe.babylonjs.com/)
 
-**BGS baseline:** `main` @ mobile UI + particle/NME hooks as documented in [USERS_GUIDE.md](../../../USERS_GUIDE.md).
+**BGS baseline:** `main` @ mobile UI + particle/NME hooks as documented in [USERS_GUIDE.md](../../guides/USERS_GUIDE.md).
 
 ---
 
@@ -42,7 +42,7 @@ See [capability-matrix.md](./capability-matrix.md) for scores. Summary:
 
 | Tier | Action | Phase 5 spike |
 |------|--------|---------------|
-| **D1** | `docs/AUTHORING_SNIPPETS.md` + links in USERS_GUIDE / RESOURCES | Docs (shipped) |
+| **D1** | `docs/guides/AUTHORING_SNIPPETS.md` + links in USERS_GUIDE / RESOURCES | Docs (shipped) |
 | **D2** | More entries in `PARTICLE_SNIPPETS` | Optional follow-up |
 | **D3** | `materialSnippetId` on item instances | **Spike E** |
 | **D4** | `SmartFilterManager` + `Environment.smartFilter` | **Spike F** (stub + `?sf=`) |
@@ -105,4 +105,4 @@ interface ItemInstance {
 - [circuit-hijack-delta.md](./circuit-hijack-delta.md)
 - [evaluation-decision.md](./evaluation-decision.md)
 - [spikes-outcomes.md](./spikes-outcomes.md)
-- [AUTHORING_SNIPPETS.md](../../AUTHORING_SNIPPETS.md)
+- [AUTHORING_SNIPPETS.md](../../guides/AUTHORING_SNIPPETS.md)

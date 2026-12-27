@@ -56,7 +56,7 @@ On-screen tips appear once when simulation starts.
 - **Rendering:** Full-screen CSS radial gradient on the canvas parent; strength lerps on the render loop (no `setTimeout`).
 - **Teardown:** `OverlayManager.clearAllOverlays()` runs at the **start of every** environment switch — the vignette never carries into Level Test, Mushroom Village, etc.
 
-GPU camera post-process or SFE graphs are **not** used for this effect in v1; see [AUTHORING_SNIPPETS.md](./AUTHORING_SNIPPETS.md).
+GPU camera post-process or SFE graphs are **not** used for this effect in v1; see [AUTHORING_SNIPPETS.md](guides/AUTHORING_SNIPPETS.md).
 
 ---
 
@@ -93,6 +93,6 @@ See [PLAYGROUND.md](../PLAYGROUND.md) and [MULTIPLAYER.md](../MULTIPLAYER.md) fo
 
 ## Related docs
 
-- [AUTHORING_SNIPPETS.md](./AUTHORING_SNIPPETS.md) — particles, NME, overlay catalog
-- [USERS_GUIDE.md](../USERS_GUIDE.md) — managers and config layout
+- [AUTHORING_SNIPPETS.md](guides/AUTHORING_SNIPPETS.md) — particles, NME, overlay catalog
+- [USERS_GUIDE.md](guides/USERS_GUIDE.md) — managers and config layout
 - [archive/evaluation/README.md](./archive/evaluation/README.md) — circuit-hijack port notes (optional reading)

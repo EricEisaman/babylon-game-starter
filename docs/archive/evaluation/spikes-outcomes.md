@@ -78,8 +78,8 @@
 
 ## D1 — Authoring docs
 
-- [docs/AUTHORING_SNIPPETS.md](../../AUTHORING_SNIPPETS.md)
-- Linked from [USERS_GUIDE.md](../../../USERS_GUIDE.md) and [resources/RESOURCES.md](../../../resources/RESOURCES.md)
+- [docs/guides/AUTHORING_SNIPPETS.md](../../guides/AUTHORING_SNIPPETS.md)
+- Linked from [USERS_GUIDE.md](../../guides/USERS_GUIDE.md) and [resources/RESOURCES.md](../../../resources/RESOURCES.md)
 
 ---
 
