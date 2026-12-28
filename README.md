@@ -135,7 +135,8 @@ See [docs/features/SYNAPTIC_LAB.md](docs/features/SYNAPTIC_LAB.md), [docs/guides
 | `npm run export:playground:webgpu` | Generate `playground-wgpu.json` (WebGPU engine) and smoke-check it |
 | `npm run check:playground`  | Re-run the export smoke check standalone (walks every import from the entry)|
 | `npm run playground:validator` | Static Playground manifest validation |
-| `npm run generate:pwa-assets` | Regenerate PWA icons and install screenshots from branding source art |
+| `npm run generate:icons` | Regenerate `logo.png` and PWA icons from `resources/icon-basis.png` |
+| `npm run generate:pwa-assets` | Regenerate logo, PWA icons, install screenshots, and OG card from branding source art |
 | `npm run social:test` | Build and validate social metadata |
 | `npm run pwa:test`          | Build and validate full PWA installability (manifest + Lighthouse audits) |
 | `npm run deploy:prepare`    | Validate deployment settings and scaffold host artifacts / `src/server/*`   |
