@@ -24,6 +24,7 @@
     "check:playground": "node scripts/check-playground-export.mjs",
     "playground:validator": "node scripts/validate-playground.mjs",
     "generate:pwa-assets": "node scripts/generate-pwa-assets.mjs",
+    "generate:icons": "node scripts/generate-pwa-assets.mjs --icons-only",
     "social:test": "npm run build && PLAYWRIGHT_BROWSERS_PATH=0 node scripts/check-social-meta.mjs",
     "pwa:test": "npm run build && node scripts/check-pwa.mjs",
     "deploy:prepare": "node src/deployment/scripts/prepare-deployment.mjs",
