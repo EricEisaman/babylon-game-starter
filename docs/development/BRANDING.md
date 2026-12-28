@@ -15,8 +15,8 @@ src/client/public/branding/
   config.json           ← loadscreen + PWA manifest metadata
   images/
     Babylon_logo.png    ← loading screen logo
-    logo.png            ← favicon
-  icons/                ← PWA install icons (192, 512, maskable)
+    logo.png            ← favicon, derived from resources/icon-basis.png
+  icons/                ← PWA install icons (192, 512, maskable), derived
   screenshots/          ← install dialog previews (wide + narrow) + og-card.png
 ```
 
@@ -137,13 +137,15 @@ If you cannot set `publicUrl` on a deploy branch yet, add **`social.siteUrl`** t
 
 ## Rebranding walkthrough
 
-1. Replace `public/branding/images/logo.png` and `Babylon_logo.png`.
+1. Replace `resources/icon-basis.png` and `public/branding/images/Babylon_logo.png`. Do not edit derived `public/branding/images/logo.png` directly.
 2. Edit `public/branding/config.json` (title, colors, PWA name, paths).
-3. Regenerate PWA icons and screenshots:
+3. Regenerate the logo, PWA icons, screenshots, and OG card:
 
    ```sh
    npm run generate:pwa-assets
    ```
+
+   For the logo and icons only, run `npm run generate:icons` instead. Screenshots and the OG card stay untouched.
 
 4. Build and preview:
 
@@ -171,7 +173,7 @@ If you cannot set `publicUrl` on a deploy branch yet, add **`social.siteUrl`** t
 | `mobile-narrow.png` | 390×844 | Install dialog screenshot (mobile) |
 | `og-card.png` | 1200×630 | Open Graph / Twitter Card preview image |
 
-`npm run generate:pwa-assets` derives icons from `logo.png`, screenshots and `og-card.png` from [`resources/Babylon_Game_Starter_Banner.jpg`](../../resources/Babylon_Game_Starter_Banner.jpg).
+`npm run generate:icons` derives `logo.png` and the icons from [`resources/icon-basis.png`](../../resources/icon-basis.png). `npm run generate:pwa-assets` does that plus screenshots and `og-card.png` from [`resources/Babylon_Game_Starter_Banner.jpg`](../../resources/Babylon_Game_Starter_Banner.jpg).
 
 ---
 
