@@ -1,6 +1,6 @@
 ---
 name: codespaces-safe-command-blocks
-description: Safe paste-ready Codespaces terminal blocks. Use when guiding command, file-edit, commit, push, or crash-recovery steps.
+description: Safe paste-ready Codespaces terminal blocks. Use when composing or guiding command, file-edit, commit, push, or crash-recovery steps.
 ---
 
 # Codespaces Safe Command Blocks
@@ -15,6 +15,15 @@ Crash cause stays unverified unless output proves it.
 - Target 25 lines or fewer. Split larger writes into chunks.
 - Keep lines short. Prefer plain ASCII in pasted literals.
 - No heredocs for file creation or editing.
+
+## Composition check
+
+- Exactly one fenced block carries the action.
+- Count backtick runs in the payload before sending.
+- The outer fence is longer than the longest inner run.
+- Triple-backtick payload requires a four-backtick wrapper.
+- Verify quotes, brackets, braces, and fences close once.
+- If it renders as fragments, stop, recompose, and chunk the write.
 
 ## Paste hazards
 
