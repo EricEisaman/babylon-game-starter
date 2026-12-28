@@ -20,6 +20,7 @@ dist
 !src/client/public/branding/icons/*.png
 !src/client/public/branding/screenshots/*.png
 !resources/wizard.png
+!resources/icon-basis.png
 
 # Go multiplayer build output
 /src/server/multiplayer/multiplayer
